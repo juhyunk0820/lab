@@ -1,0 +1,55 @@
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+!**/.env.example
+.secrets/
+.credentials/
+secrets/
+.ssh/
+id_rsa*
+id_ed25519*
+*.pem
+*.key
+*.p12
+*.pfx
+*.tfstate
+*.tfstate.*
+
+# Dependencies and build output: install separately on each computer
+node_modules/
+.next/
+out/
+dist/
+build/
+coverage/
+.turbo/
+.venv/
+__pycache__/
+
+# Runtime state and backups: never synchronize databases through Git
+/data/
+/volumes/
+/pgdata/
+/backups/
+/runtime/
+/uploads/
+*.dump
+*.backup
+*.sql.gz
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite*-wal
+*.sqlite*-shm
+*.log
+
+# Local scratch work and generated deliverables
+work/
+outputs/
+.local/
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
