@@ -118,6 +118,13 @@ jobs:
         run: |
           ./ops/delivery/tests/Test-Delivery.ps1
           ./ops/release/tests/Test-DeliveryPolicy.ps1
+          ./ops/control/tests/Test-Control.ps1
+          powershell.exe -NoProfile -NonInteractive -STA -ExecutionPolicy Bypass -File ./ops/control/tests/Test-Control.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          powershell.exe -NoProfile -NonInteractive -STA -ExecutionPolicy Bypass -File ./ops/control/Open-LabControl.ps1 -ValidateOnly
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File ./ops/control/Install-LabControl.ps1 -ValidateOnly
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python ./ops/delivery/tests/test_archive.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 

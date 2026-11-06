@@ -112,6 +112,10 @@ function Assert-DocumentationOnly($old,$sha) {
 }
 
 function Invoke-Cycle {
+    # A local owner's deliberate web stop survives CI and Windows logon.
+    # Existence is fail-closed; only the local control tool clears its marker.
+    $operatorStop=Join-Path $env:USERPROFILE '.lab-server/lab-prod/control/manual-stop.json'
+    if($profile.id -ceq 'lab' -and (Test-Path -LiteralPath $operatorStop)) { return 'Operator stopped lab-prod/web; deployment deferred.' }
     $headers=Get-LabApiHeaders -Repository $repo
     $main=Repo-Api $headers ('/commits/' + $production)
     $sha=$main.sha

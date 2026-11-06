@@ -2,7 +2,7 @@
 
 Windows 데스크탑에서 운영하는 강주현의 개인 Lab이다. 어느 화면에서든 왼쪽 위 **Juhkang Lab**을 누르면 스튜디오로 돌아간다. 오른쪽 메뉴에서 프로젝트와 접을 수 있는 최근 활동, 하단 로그인 입구로 이동한다. 관리 화면은 서버가 확인한 오너에게만 제공한다. 데스크탑에는 다른 프로젝트도 독립적으로 배포할 수 있다. [현재 검증 결과와 다음 작업](docs/STATUS.md) · [프로젝트별 운영·저장소 설계](docs/platform.md)
 
-[조회 전용 오너 콘솔](docs/design/owner-console/README.md), 포트폴리오 프로젝트 10개와 [홈 GitHub 기여표](docs/github-contributions.md)를 제공한다. develop에서 검증한 변경을 main에 병합하면 데스크탑에 자동 배포한다. 일반 회원가입과 웹에서의 배포·재시작은 제공하지 않는다. 2026-11-07 요청으로 공개 HTTPS의 오너 로그인 연결을 진행하며, 실제 검증·배포 상태는 STATUS를 기준으로 한다.
+[조회 전용 오너 콘솔](docs/design/owner-console/README.md), 포트폴리오 프로젝트 10개와 [홈 GitHub 기여표](docs/github-contributions.md)를 제공한다. develop에서 검증한 변경을 main에 병합하면 데스크탑에 자동 배포한다. 일반 회원가입과 웹에서의 배포·재시작은 제공하지 않는다. 정확히 등록한 공개 HTTPS에서 오너 로그인을 제공하며 [접근·전환 계약](docs/public-owner-access.md)과 실제 검증·배포 상태는 STATUS를 기준으로 한다.
 
 ## 데스크탑에서 열기
 
@@ -39,5 +39,6 @@ Windows PowerShell 7에서 아래 절차를 사용한다. DB 초기화 도구는
 | 전체 순서 | [로드맵](docs/00-lab-roadmap.md) |
 | 콘텐츠·링크 | [프로젝트 게시와 비공개 소스 표시](docs/lab-content.md) |
 | 세션 인계 | [아카이브·문서 점검표](docs/session-handoff.md) · [Porkbun 안내 보존본](docs/porkbun-signup.md) |
+| 바탕화면 제어 | [Lab 서버 관리 실행기](docs/server-control.md) |
 
 GitHub에는 코드·잠금 파일·구성 예시·검증 기록을 올린다. 비밀번호·실행 데이터·운영 로그·백업은 각 환경에 둔다. 작업 종료 시 [STATUS](docs/STATUS.md)에 실행 결과와 미확인 사항을 기록하고 두 컴퓨터가 같은 커밋에서 이어갈 수 있게 한다.
