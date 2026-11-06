@@ -36,6 +36,7 @@ export function validateCatalog(catalog) {
     assert(Array.isArray(project.tags) && project.tags.every(nonempty), `Invalid tags: ${project.id}`);
     assert(project.role === undefined || nonempty(project.role), `Invalid role: ${project.id}`);
     assert(project.kind === undefined || ["career", "personal", "team", "collaboration"].includes(project.kind), `Invalid project kind: ${project.id}`);
+    assert(project.clientOwnedCode === undefined || typeof project.clientOwnedCode === "boolean", `Invalid code ownership: ${project.id}`);
     for (const field of ["organization", "engagement"]) assert(project[field] === undefined || nonempty(project[field]), `Invalid ${field}: ${project.id}`);
     if (project.sourceUrl !== undefined) {
       assert(nonempty(project.sourceUrl), `Invalid source URL: ${project.id}`);
@@ -48,6 +49,7 @@ export function validateCatalog(catalog) {
       const destinations = new Set();
       for (const link of project.links) {
         assert(link && Object.hasOwn(projectLinkLabels, link.kind) && nonempty(link.url) && getProjectLinkUrl(link), `Untrusted project link: ${project.id}`);
+        assert(!project.clientOwnedCode || !link.kind.startsWith("github"), `Client-owned source links must not be published: ${project.id}`);
         assert(link.label === undefined || (nonempty(link.label) && link.label.length <= 32), `Invalid project link label: ${project.id}`);
         assert(!destinations.has(link.url), `Duplicate project link: ${project.id}`);
         destinations.add(link.url);

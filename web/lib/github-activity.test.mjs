@@ -67,6 +67,7 @@ test("other authors, private/unverified repositories, excluded project and unsaf
     commit({ repository: { full_name: "owner/private-project", private: true } }),
     commit({ repository: { full_name: "owner/unverified-project" } }),
     commit({ repository: { full_name: "juhyunk0820/lab", private: false } }),
+    commit({ repository: { full_name: "juhyunk0820/AI_PetDoctor", private: false, visibility: "public" } }),
     commit({ repository: { full_name: "../../internal", private: false } }),
     commit({ sha: "../../forged" }),
   ];

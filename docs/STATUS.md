@@ -2,6 +2,14 @@
 
 기준일: 2026-11-06 (Asia/Seoul).
 
+## 외주 소스 소유권과 링크 공개 범위 정정 · 2026-11-06
+
+사용자가 AI 펫닥터·Healing Sound는 대모산개발단 외주이며 **소스는 클라이언트 소유 비공개**라고 확인했다. 프로젝트 소개는 공개하되 홈·목록·상세에 `Private` 배지와 소유 안내를 표시한다. 앞선 GitHub 개발 기록 버튼도 제거했고, 자동 커밋 피드에서 관련 저장소가 다시 노출되지 않게 제외한다. 공개 저장소 발견을 게시 허가로 판단했던 기준을 정정했다.
+
+AI 펫닥터는 확인된 Google Play·App Store 링크만 유지한다. Malsami는 실제 스토어 주소가 없고 프로젝트 GitHub 버튼도 생략한다. Artiv는 [Organization](https://github.com/Artiv-Juhkang) 한 개만 표시하고 FE/BE 개별 링크를 제거했다. Healing Sound의 코드·Malsami의 스토어 주소는 더 이상 입력 대기 사항이 아니다. [현재 게시 기준과 편집 방법](lab-content.md#프로젝트-외부-링크) · [자동 피드 제외](github-activity.md).
+
+개발 검증: 타입 검사, 콘텐츠·게시 정책 8개, GitHub 피드 9개 검사 통과. 개발 Docker의 공개 페이지 12개 200·미등록/비공개 6개 404·DB 준비 200. 실제 목록에서 Private 2개, AI 펫닥터의 스토어 2개, Artiv Organization 1개, Malsami 링크 없음과 상세의 소스 비공개 안내를 대조했다. 320px 목록 5개 카드가 276.7×276.7px로 넘침 없이 표시된다. CI·운영 적용 결과와 캡처는 검증 후 이어 기록한다.
+
 ## 최근 활동 하위 메뉴와 정사각형 프로젝트 · 2026-11-06
 
 **운영 자동 반영 완료: 19:29 KST, `103761f`.** [PR #9](https://github.com/juhyunk0820/lab/pull/9)의 [개발 CI](https://github.com/juhyunk0820/lab/actions/runs/42202124561)·[PR CI](https://github.com/juhyunk0820/lab/actions/runs/42202157332)와 [main CI](https://github.com/juhyunk0820/lab/actions/runs/42202547205)가 모두 6개 작업과 필수 gate까지 통과했다. 데스크탑 자동 배포 `7597897470`의 성공과 실제 이미지 revision·healthy 상태를 대조했다.
@@ -14,7 +22,7 @@ AI 펫닥터의 스토어 2개와 공개 개발 기록, Artiv의 FE/BE, Malsami�
 
 운영 HTTPS에서 홈·목록·세 프로젝트 상세 5개 200 및 각 페이지의 검토된 링크, 정적 자원 11개 200, 로그인·관리·로그·DB 준비 경로 4개 404를 확인했다. 실제 공개 커밋 5개가 표시됐다. 1280px 홈과 320px 목록의 카드 비율·넘침, 두 하위 메뉴 이동과 닫힘·활성 표시, 다크 유지도 운영 브라우저에서 재확인했다. 운영 웹은 `b0605d71f739`, 이미지 `sha256:da8091ea02eef27d7f8d0e89146ccf747d95e88845c63a893c8ccf2d184f706c`다. DB·게이트웨이·터널의 ID와 시작 시각은 배포 전과 같으며 공개 주소도 유지됐다.
 
-[운영 라이트 카드](design/studio-links/live-cards-light.jpg) · [운영 다크 활동 메뉴](design/studio-links/live-activity-menu-dark.jpg) · [320px 다크 목록](design/studio-links/live-mobile-dark.jpg). 이 실측 결과와 캡처만 추가하는 문서 PR의 CI·웹 재시작 생략 결과는 해당 PR의 최종 기록에 남긴다. 다음 입력 대기는 Healing Sound의 공개 코드 주소와 Malsami의 실제 스토어 주소이며, 고정 주소 전환과 외부 맥북 사설 관리 접속 시험은 별도 후속 과제다.
+[당시 운영 라이트 카드](design/studio-links/live-cards-light.jpg) · [당시 다크 활동 메뉴](design/studio-links/live-activity-menu-dark.jpg) · [당시 320px 다크 목록](design/studio-links/live-mobile-dark.jpg). 당시 링크 구성은 위 소유권 정정으로 대체됐다. 이 실측 결과와 캡처만 추가한 [문서 PR #10의 최종 기록](https://github.com/juhyunk0820/lab/pull/10)에 문서 전용 CI·웹 재시작 생략 결과를 남겼다. 고정 주소 전환과 외부 맥북 사설 관리 접속 시험은 별도 후속 과제다.
 
 ## 공통 CI/CD와 UX 동작 · 2026-11-06
 
