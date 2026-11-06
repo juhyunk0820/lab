@@ -1,0 +1,12 @@
+{
+  "projects": [
+    { "id": "fixture-public", "slug": "fixture-public-project", "publication": "published", "progress": "complete", "title": "AI 펫닥터", "summary": "승인된 공개 이름을 차단하지 않는 회귀 자료", "tags": ["TypeScript"], "art": "pet", "updatedAt": "2026-11-06", "role": "공개한 역할 설명", "kind": "collaboration", "sourceUrl": "https://juhyunkang-portfolio.notion.site/", "sections": [{ "heading": "결과", "paragraphs": ["테스트용 공개 본문"] }], "evidence": ["synthetic publication fixture"] },
+    { "id": "fixture-private", "slug": "private-fixture-project", "publication": "draft", "progress": "in-progress", "title": "PRIVATE_PROJECT_CANARY_7E64", "summary": "미발행 프로젝트 검사 자료", "tags": [], "art": "rings", "updatedAt": "2026-11-06", "sections": [{ "heading": "비공개", "paragraphs": ["테스트용 비공개 본문"] }], "evidence": ["synthetic private fixture"] }
+  ],
+  "notes": [
+    { "id": "fixture-development", "slug": "fixture-development", "publication": "published", "title": "분류 없는 기존 개발 글", "summary": "기존 데이터 호환", "publishedAt": "2026-11-06", "projectId": "fixture-public", "sections": [{ "heading": "결과", "paragraphs": ["테스트용 개발 기록"] }], "evidence": ["synthetic publication fixture"] },
+    { "id": "fixture-story", "slug": "fixture-independent-story", "publication": "published", "title": "프로젝트 없는 이야기", "summary": "독립 글 검사", "publishedAt": "2026-11-05", "projectId": null, "category": "story", "sections": [{ "heading": "이야기", "paragraphs": ["테스트용 독립 글"] }], "evidence": ["synthetic publication fixture"] },
+    { "id": "fixture-private-note", "slug": "private-fixture-note", "publication": "draft", "title": "PRIVATE_NOTE_CANARY_7E64", "summary": "미발행 글 검사 자료", "publishedAt": "2026-11-06", "projectId": "fixture-public", "sections": [{ "heading": "초안", "paragraphs": ["테스트용 비공개 글"] }], "evidence": ["synthetic private fixture"] },
+    { "id": "fixture-hidden-project-note", "slug": "private-project-note", "publication": "published", "title": "PRIVATE_RELATION_CANARY_7E64", "summary": "비공개 프로젝트의 글 검사 자료", "publishedAt": "2026-11-06", "projectId": "fixture-private", "sections": [{ "heading": "초안", "paragraphs": ["테스트용 비공개 연결"] }], "evidence": ["synthetic private fixture"] }
+  ]
+}

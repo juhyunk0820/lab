@@ -2,7 +2,19 @@
 
 기준일: 2026-11-06 (Asia/Seoul).
 
-## 오너 로그인과 개발·운영 배포 · 2026-11-06
+## 공개 포트폴리오와 Lab 이야기 · 2026-11-06
+
+개인 홈랩과 포트폴리오 공개 작업 4개의 담당 역할·결과를 [원문과 대조](lab-content.md)했다. 프로젝트 상세와 독립적인 글을 함께 싣는 구조로 변경했고, 기존 프로젝트·글의 상세 주소는 유지한다. Lab에 새 글을 추가하는 방법, 공식 원문과 내부 문서의 구분은 [콘텐츠 인계](lab-content.md)에 적었다.
+
+고정 도메인은 보류한다. 도메인클럽에서 1년 옵션을 확인했지만 주문·결제·DNS 변경은 하지 않았다. 당분간 무료 임시 HTTPS로 공개 화면을 공유한다. 다음은 장기 공유용 주소가 필요할 때 등록·연결, 외부 맥북의 사설 관리 접속 시험, 별도 매체 백업 복원이다.
+
+개발 Docker에서 홈·두 목록·상세 9개는 HTTP 200, 미공개 경로는 404, DB 준비 응답은 200이었다. 첫 브라우저 검사에서 개발 리소스 요청이 루프백 출처 검사로 거절됐다. 개발 출처를 `127.0.0.1`·`localhost`로 지정해 재빌드한 후 Chrome에서 다크 전환, 목록→상세 이동 후 테마 유지, AI 펫닥터의 담당 역할과 원문 링크를 확인했다. 새 분류 화면은 해당 버전의 CI에서 검사하고, 운영 복구 검사는 직전 버전의 기존 목록에도 사용할 수 있게 했다.
+
+## 이전 배포: 오너 로그인과 개발·운영 분리 · 2026-11-06
+
+**최종 운영 버전은 `1f101b0`이다.** [PR #2](https://github.com/juhyunk0820/lab/pull/2)의 [develop 테스트](https://github.com/juhyunk0820/lab/actions/runs/42179288760)와 [PR 테스트](https://github.com/juhyunk0820/lab/actions/runs/42179316964) 후 머지했고, [main CI](https://github.com/juhyunk0820/lab/actions/runs/42179659470)가 통과하자 데스크탑 예약 작업이 수동 재시도 없이 운영을 교체했다. 16:20 KST에 GitHub 배포 7594695104의 성공과 실행 중인 이미지의 revision·healthy·감시 허용 ID를 대조했다. 운영·개발의 DB 준비 응답은 각각 200, 외부 HTTPS 홈은 200, 공개 입구의 로그인·로그는 404, 데스크탑 익명 관리 요청은 401이었다. DB·게이트웨이·터널 컨테이너의 ID와 시작 시각은 첫 전환 전과 같았다.
+
+고정 도메인은 구매 전이다. 희망 주소는 `lab.juhkang.kr`이며 16:15 KST에 공식 WHOIS에서 상위 이름이 미등록으로 조회됐다. [도메인 등록과 비용 비교](domain-registration.md)에서 실제 결제 전 확인할 가격·기간과 공개 게이트웨이 연결 절차를 이어간다.
 
 **운영 확인.** [PR #1](https://github.com/juhyunk0820/lab/pull/1)을 통해 `develop`의 `fda986e`를 `main`에 머지했다. [개발 CI](https://github.com/juhyunk0820/lab/actions/runs/42177865926), [PR CI](https://github.com/juhyunk0820/lab/actions/runs/42177870695), [운영 머지 CI](https://github.com/juhyunk0820/lab/actions/runs/42178224921)가 모두 성공했다. 데스크탑에 해당 버전 `8cf28f3`이 기동됐고 실행 이미지의 revision과 검증된 로컬 ID가 일치했다. 공개 HTTPS 홈 200, 외부 관리자 경로 404, 로컬 익명 관리자 경로 401, 운영 DB 준비 응답 200을 확인했다. [GitHub 배포 이력](https://github.com/juhyunk0820/lab/deployments/lab-desktop)
 

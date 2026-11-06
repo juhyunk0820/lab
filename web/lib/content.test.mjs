@@ -1,0 +1,74 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { registerHooks } from "node:module";
+import test from "node:test";
+import { validateCatalog } from "../scripts/check-content.mjs";
+
+const fixture = JSON.parse(await readFile(new URL("./fixtures/private-content.json", import.meta.url), "utf8"));
+const catalog = await readFile(new URL("../content/public.json", import.meta.url), "utf8");
+const hook = registerHooks({
+  resolve(specifier, context, next) {
+    if (specifier === "server-only") return { url: "data:text/javascript,export {};", shortCircuit: true };
+    if (specifier === "@/content/public.json") return { url: `data:text/javascript,${encodeURIComponent(`export default ${catalog}`)}`, shortCircuit: true };
+    return next(specifier, context);
+  },
+});
+const content = await import("./content.ts");
+hook.deregister();
+
+test("unpublished projects, drafts and notes attached to a private project never reach public selectors", () => {
+  assert.deepEqual(content.getProjects(fixture).map((p) => p.id), ["fixture-public"]);
+  assert.deepEqual(content.getNotes(fixture).map((n) => n.id), ["fixture-development", "fixture-story"]);
+  assert.equal(content.getProject("private-fixture-project", fixture), undefined);
+  assert.equal(content.getNote("private-fixture-note", fixture), undefined);
+  assert.equal(content.getNote("private-project-note", fixture), undefined);
+  assert(!JSON.stringify([content.getProjects(fixture), content.getNotes(fixture)]).includes("CANARY_7E64"));
+});
+
+test("legacy categories/kinds default safely and independent stories retain no project relation", () => {
+  const legacy = structuredClone(fixture);
+  delete legacy.projects[0].kind;
+  delete legacy.projects[0].role;
+  assert.equal(content.getProjects(legacy)[0].kind, "personal");
+  assert.equal(content.getNotes(legacy)[0].category, "development");
+  const story = content.getNote("fixture-independent-story", legacy);
+  assert.equal(story.category, "story");
+  assert.equal(story.projectId, null);
+  assert.equal(content.getProjects(fixture)[0].role, "공개한 역할 설명");
+  assert.equal(content.getProjects(fixture)[0].kind, "collaboration");
+});
+
+test("publication validator accepts approved names/optional fields and rejects private or inconsistent data", () => {
+  const publicOnly = { projects: fixture.projects.slice(0, 1), notes: fixture.notes.slice(0, 2) };
+  assert.deepEqual(validateCatalog(publicOnly), { projects: 1, notes: 2 });
+  const legacy = structuredClone(publicOnly);
+  delete legacy.projects[0].role;
+  delete legacy.projects[0].kind;
+  assert.doesNotThrow(() => validateCatalog(legacy));
+  assert.throws(() => validateCatalog(fixture), /Only reviewed publication/);
+  for (const [collection, field, value] of [["projects", "kind", "invalid"], ["projects", "role", 5], ["notes", "category", "invalid"], ["notes", "projectId", "missing"], ["notes", "publishedAt", "2026-02-31"]]) {
+    const invalid = structuredClone(publicOnly);
+    invalid[collection][0][field] = value;
+    assert.throws(() => validateCatalog(invalid), `${collection}.${field} must be validated`);
+  }
+});
+
+test("source links accept only the approved HTTPS Notion origin without credentials or alternate ports", () => {
+  const allowed = "https://juhyunkang-portfolio.notion.site/";
+  assert.equal(content.getPortfolioSourceUrl(allowed), allowed);
+  assert.equal(content.getPortfolioSourceUrl(), null);
+  for (const sourceUrl of ["javascript:alert(1)", "http://juhyunkang-portfolio.notion.site/", "https://juhyunkang-portfolio.notion.site.evil.example/", "https://evil.example/", "https://user:pass@juhyunkang-portfolio.notion.site/", "https://juhyunkang-portfolio.notion.site:8443/", "invalid"]) {
+    assert.equal(content.getPortfolioSourceUrl(sourceUrl), null);
+    const invalid = { projects: [{ ...fixture.projects[0], sourceUrl }], notes: [] };
+    assert.throws(() => validateCatalog(invalid));
+  }
+});
+
+test("current published content remains reachable and categorized", () => {
+  for (const project of content.getProjects()) assert.equal(content.getProject(project.slug)?.id, project.id);
+  for (const note of content.getNotes()) {
+    assert.equal(content.getNote(note.slug)?.id, note.id);
+    assert(["development", "story"].includes(note.category));
+    assert(note.projectId === null || content.getProjects().some((project) => project.id === note.projectId));
+  }
+});

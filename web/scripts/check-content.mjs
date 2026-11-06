@@ -1,28 +1,58 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
-const catalog = JSON.parse(readFileSync(new URL("../content/public.json", import.meta.url), "utf8"));
+const nonempty = (value) => typeof value === "string" && value.trim().length > 0;
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-for (const [kind, entries] of Object.entries(catalog)) {
-  assert(Array.isArray(entries), `${kind} must be an array`);
-  const ids = new Set();
-  const slugs = new Set();
-  for (const entry of entries) {
-    assert(entry.publication === "published", `Only reviewed publication snapshots belong in public.json: ${entry.id}`);
-    assert(!ids.has(entry.id) && !slugs.has(entry.slug), `Duplicate ID/slug: ${entry.id}`);
-    assert(slugPattern.test(entry.slug), `Invalid slug: ${entry.slug}`);
-    assert(entry.title?.trim() && entry.summary?.trim(), `Missing public copy: ${entry.id}`);
-    assert(entry.evidence?.length, `Missing repository evidence: ${entry.id}`);
-    assert(entry.sections?.length && entry.sections.every((section) => section.heading?.trim() && section.paragraphs?.length && section.paragraphs.every((p) => typeof p === "string" && p.trim())), `Missing article: ${entry.id}`);
-    const date = entry.publishedAt ?? entry.updatedAt;
-    assert(/^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(`${date}T00:00:00Z`)), `Invalid date: ${entry.id}`);
-    ids.add(entry.id);
-    slugs.add(entry.slug);
+
+export function validateCatalog(catalog) {
+  assert(catalog && typeof catalog === "object", "Missing public catalog");
+  for (const kind of ["projects", "notes"]) {
+    const entries = catalog[kind];
+    assert(Array.isArray(entries), `${kind} must be an array`);
+    const ids = new Set();
+    const slugs = new Set();
+    for (const entry of entries) {
+      assert(entry && typeof entry === "object", `Invalid ${kind} entry`);
+      assert(entry.publication === "published", `Only reviewed publication snapshots belong in public.json: ${entry.id}`);
+      assert(nonempty(entry.id) && !ids.has(entry.id) && !slugs.has(entry.slug), `Duplicate/missing ID or slug: ${entry.id}`);
+      assert(typeof entry.slug === "string" && slugPattern.test(entry.slug), `Invalid slug: ${entry.id}`);
+      assert(nonempty(entry.title) && nonempty(entry.summary), `Missing public copy: ${entry.id}`);
+      assert(Array.isArray(entry.evidence) && entry.evidence.length && entry.evidence.every(nonempty), `Missing publication evidence: ${entry.id}`);
+      assert(Array.isArray(entry.sections) && entry.sections.length && entry.sections.every((section) => nonempty(section.heading) && Array.isArray(section.paragraphs) && section.paragraphs.length && section.paragraphs.every(nonempty)), `Missing article: ${entry.id}`);
+      const date = kind === "notes" ? entry.publishedAt : entry.updatedAt;
+      assert(typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(`${date}T00:00:00Z`)) && new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10) === date, `Invalid date: ${entry.id}`);
+      ids.add(entry.id);
+      slugs.add(entry.slug);
+    }
   }
+  for (const project of catalog.projects) {
+    assert(["profile", "rings", "prism", "tiles", "mobile", "pet", "host"].includes(project.art), `Unknown art: ${project.id}`);
+    assert(["in-progress", "complete"].includes(project.progress), `Unknown progress: ${project.id}`);
+    assert(Array.isArray(project.tags) && project.tags.every(nonempty), `Invalid tags: ${project.id}`);
+    assert(project.role === undefined || nonempty(project.role), `Invalid role: ${project.id}`);
+    assert(project.kind === undefined || ["personal", "collaboration"].includes(project.kind), `Invalid project kind: ${project.id}`);
+    if (project.sourceUrl !== undefined) {
+      assert(nonempty(project.sourceUrl), `Invalid source URL: ${project.id}`);
+      let source;
+      try { source = new URL(project.sourceUrl); } catch { assert.fail(`Invalid source URL: ${project.id}`); }
+      assert(source.protocol === "https:" && source.hostname === "juhyunkang-portfolio.notion.site" && !source.port && !source.username && !source.password, `Untrusted source URL: ${project.id}`);
+    }
+  }
+  for (const note of catalog.notes) {
+    assert(note.projectId === null || (typeof note.projectId === "string" && catalog.projects.some((project) => project.id === note.projectId)), `Unknown project: ${note.id}`);
+    assert(note.category === undefined || ["development", "story"].includes(note.category), `Invalid note category: ${note.id}`);
+  }
+  return { projects: catalog.projects.length, notes: catalog.notes.length };
 }
-for (const note of catalog.notes) assert(catalog.projects.some((project) => project.id === note.projectId), `Unknown project: ${note.id}`);
-for (const project of catalog.projects) {
-  assert(["profile", "rings", "prism", "tiles"].includes(project.art), `Unknown art: ${project.id}`);
-  assert(["in-progress", "complete"].includes(project.progress), `Unknown progress: ${project.id}`);
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const catalog = JSON.parse(readFileSync(new URL("../content/public.json", import.meta.url), "utf8"));
+  const counts = validateCatalog(catalog);
+  // CI mounts the HTTP verifier alone; publication regressions run at prebuild here.
+  const tests = spawnSync(process.execPath, ["--test", fileURLToPath(new URL("../lib/content.test.mjs", import.meta.url))], { stdio: "inherit" });
+  assert.equal(tests.status, 0, "Content publication regressions failed");
+  console.log(`Public catalog OK: ${counts.projects} project(s), ${counts.notes} note(s).`);
 }
-console.log(`Public catalog OK: ${catalog.projects.length} project(s), ${catalog.notes.length} note(s).`);

@@ -1,0 +1,31 @@
+# Lab에 프로젝트와 글 싣기
+
+홈에서 강주현의 작업을 처음 보는 사람이 **누가 만들었는지 → 어떤 작업을 했는지 → 그 과정에서 무엇을 기록했는지** 이어서 읽을 수 있게 구성했다. [참고 Lab](https://lab.suhsaechan.kr/)에서는 소개·프로젝트·글을 바로 발견하는 방식을, [공개 포트폴리오](https://juhyunkang-portfolio.notion.site/)에서는 개인 작업과 협업, 맡은 역할을 구별하는 방식을 참고했다. 실버 스튜디오 A의 밝은 배경과 다크 모드를 함께 사용한다.
+
+| 방문할 곳 | 읽는 내용 |
+|---|---|
+| 홈 `/`, 소개 `/#about` | 짧은 개발자 소개, 포트폴리오 원문, 프로젝트와 최근 이야기 |
+| 프로젝트 `/projects` | 개인·협업 프로젝트. 상세에서 작업 범위, 담당 역할, 결과와 관련 글을 확인 |
+| 이야기 `/blog` | 개발 기록과 다양한 이야기. 프로젝트와 연결한 글, 독립적으로 쓴 글을 모두 발행 |
+| 오너 관리 | 사설 입구로 로그인하면 같은 홈에서 관리 버튼을 통해 운영 이벤트를 확인. 공개 터널에는 노출하지 않음 |
+
+## 이번에 소개한 작업
+
+| 프로젝트 | 요약의 출처와 공개 범위 |
+|---|---|
+| 개인 홈랩 | [서버 이력](STATUS.md)과 [배포 절차](delivery.md). 실행한 시험과 앞으로 할 일을 구분 |
+| AI 펫닥터 | [포트폴리오 원문](https://juhyunkang-portfolio.notion.site/AI-348595a00da980a0b5e1fd30a93893ac?pvs=25) · 8인 팀의 앱 프론트엔드 전담, 양대 스토어 v2.0 출시 |
+| Healing Sound | [포트폴리오 원문](https://juhyunkang-portfolio.notion.site/Healing-Sound-348595a00da980d4aca8d543536a8835?pvs=25) · BLE 기기 타이머·로컬 사용 기록, Android 시연 및 시제품 납품 |
+| Artiv | [포트폴리오 원문](https://juhyunkang-portfolio.notion.site/Artiv-3b2595a00da9808d8a92c1eb73f5fb49?pvs=25) · 개인 창작물 커뮤니티의 DB·권한·웹·앱. 로컬 개발 단계 |
+| Malsami | [포트폴리오 원문](https://juhyunkang-portfolio.notion.site/Malsami-40c595a00da98158a3c6c45fa640e0ee?pvs=25) · 자료 게시판 앱 확장에 참여한 범위. 앱 전체의 상용 출시를 뜻하지 않음 |
+
+## 다음 글을 올릴 때
+
+1. 맥북이나 데스크탑에서 최신 `develop`을 받고 [공개 카탈로그](../web/content/public.json)를 편집한다. 공개에 동의한 요약과 원문 링크만 넣는다. 프로필의 연락처·주소, 사내 자료, 비공개 저장소, 운영 로그를 옮기지 않는다. 임시 주소는 글이나 메뉴의 내부 링크로 쓰지 않는다.
+2. 프로젝트는 고유한 `id`·`slug`, `role`(담당), `kind`(personal/collaboration), 진행 상태, 요약·본문, 출처를 작성한다. 참여를 끝낸 프로젝트는 상세에 실제 결과를 적는다. `updatedAt`은 Lab에서 소개를 갱신한 날짜다.
+3. 글은 `category`를 `development` 또는 `story`로 지정한다. 관련 프로젝트가 있으면 `projectId`를 연결하고, 독립 글은 `null`로 둔다. 이미 공유한 상세 주소의 slug는 유지한다. 새 내용은 Notion과 별개로 Lab에 직접 쓸 수 있다.
+4. [개발 검사](../web/README.md)에서 본문·원문 링크·연관 글과 모바일 두 테마를 확인한다. [CI/CD](delivery.md)를 거쳐 공개한다. 현재 편집 원본은 Git이며, 오너 웹의 글쓰기 편집기는 후속 과제다.
+
+## 주소를 정할 때
+
+콘텐츠가 적은 지금은 **무료 임시 HTTPS**로 확인하고 단기 공유한다. 터널을 다시 만들면 호스트 이름이 바뀌며, 예전 링크를 새 주소로 돌릴 권한도 없다. 이력서·명함처럼 오래 유지할 링크가 필요해질 때 `juhkang.kr`의 등록 가능 여부를 다시 확인하고 `lab.juhkang.kr`을 기존 공개 게이트웨이에 연결한다. 글·DB를 옮길 필요는 없다. [도메인 조사와 전환 절차](domain-registration.md) · [Cloudflare Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
