@@ -1,0 +1,54 @@
+name: Lab CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lab-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Linux tests and one release image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      LAB_CI_COMMIT: ${{ github.sha }}
+      LAB_CI_PUBLISH: ${{ github.repository == 'juhyunk0820/lab' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop') && github.event_name == 'push' }}
+    steps:
+      - name: Checkout tested commit without persisted credentials
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Select Node 24 without shared package cache
+        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Verify sources, isolated dev, and the single release image
+        run: bash ops/ci/run.sh
+
+      - name: Preserve tested develop/main image and Windows manifest
+        if: success() && env.LAB_CI_PUBLISH == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lab-web-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/lab-ci-${{ github.run_id }}-${{ github.run_attempt }}/artifact/lab-web.tar.gz
+            ${{ runner.temp }}/lab-ci-${{ github.run_id }}-${{ github.run_attempt }}/artifact/manifest.json
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+          overwrite: false
+          include-hidden-files: false

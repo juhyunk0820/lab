@@ -1,0 +1,122 @@
+# Only the disposable GitHub-hosted job uses this file. No host ports or real state.
+x-database: &database
+  image: postgres:18.6-bookworm@sha256:f1ea2a1a4fb7b68d4836be1fdcb8a6466a89b072158bf9d97663600538c294c5
+  environment:
+    POSTGRES_USER: postgres
+    POSTGRES_DB: lab
+    POSTGRES_PASSWORD_FILE: /run/secrets/db_admin_password
+    POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    PGDATA: /var/lib/postgresql/18/docker
+  command: [postgres, -c, max_connections=30, -c, shared_buffers=64MB, -c, password_encryption=scram-sha-256]
+  healthcheck:
+    test: [CMD-SHELL, 'pg_isready -U postgres -d lab']
+    interval: 3s
+    timeout: 3s
+    retries: 30
+    start_period: 10s
+  mem_limit: 512m
+  shm_size: 128m
+  pids_limit: 160
+
+x-web: &web
+  init: true
+  healthcheck:
+    test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/health/live',{signal:AbortSignal.timeout(3000)}).then(async r=>{const b=await r.json();process.exit(r.status===200&&b.status==='ok'&&b.service==='lab-web'?0:1)}).catch(()=>process.exit(1))"]
+    interval: 5s
+    timeout: 5s
+    retries: 30
+    start_period: 30s
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  pids_limit: 256
+
+services:
+  dev-db:
+    <<: *database
+    profiles: [dev]
+    networks: [dev]
+    volumes:
+      - dev-data:/var/lib/postgresql
+      - type: bind
+        source: ${LAB_CI_REPO:?CI checkout required}/ops/db
+        target: /opt/lab-db
+        read_only: true
+    secrets:
+      - {source: dev-admin, target: db_admin_password}
+      - {source: dev-public, target: db_public_password}
+      - {source: dev-editor, target: db_editor_password}
+
+  dev-web:
+    <<: *web
+    profiles: [dev]
+    build:
+      context: ../../web
+      target: dev
+    environment:
+      HOSTNAME: 0.0.0.0
+      NEXT_TELEMETRY_DISABLED: '1'
+      LAB_DB_HOST: dev-db
+      LAB_DB_PUBLIC_PASSWORD_FILE: /run/secrets/db_public_password
+    networks: [dev]
+    secrets:
+      - {source: dev-public, target: db_public_password}
+    mem_limit: 1536m
+
+  smoke-db:
+    <<: *database
+    profiles: [smoke]
+    networks: [smoke]
+    volumes:
+      - smoke-data:/var/lib/postgresql
+      - type: bind
+        source: ${LAB_CI_REPO:?CI checkout required}/ops/db
+        target: /opt/lab-db
+        read_only: true
+    secrets:
+      - {source: smoke-admin, target: db_admin_password}
+      - {source: smoke-public, target: db_public_password}
+      - {source: smoke-editor, target: db_editor_password}
+
+  smoke-web:
+    <<: *web
+    profiles: [smoke]
+    image: ${LAB_CI_IMAGE:?The one tested image tag is required}
+    pull_policy: never
+    environment:
+      NODE_ENV: production
+      HOSTNAME: 0.0.0.0
+      LAB_DB_HOST: smoke-db
+      LAB_DB_PUBLIC_PASSWORD_FILE: /run/secrets/db_public_password
+    networks: [smoke]
+    secrets:
+      - {source: smoke-public, target: db_public_password}
+    volumes:
+      - type: bind
+        source: ${LAB_CI_REPO:?CI checkout required}/web/scripts/check-http.mjs
+        target: /ci/check-http.mjs
+        read_only: true
+    mem_limit: 768m
+
+networks:
+  dev:
+    internal: true
+  smoke:
+    internal: true
+
+volumes:
+  dev-data:
+  smoke-data:
+
+secrets:
+  dev-admin:
+    file: ${LAB_CI_ROOT:?Temporary CI root required}/secrets/dev/admin-password
+  dev-public:
+    file: ${LAB_CI_ROOT:?Temporary CI root required}/secrets/dev/public-password
+  dev-editor:
+    file: ${LAB_CI_ROOT:?Temporary CI root required}/secrets/dev/editor-password
+  smoke-admin:
+    file: ${LAB_CI_ROOT:?Temporary CI root required}/secrets/smoke/admin-password
+  smoke-public:
+    file: ${LAB_CI_ROOT:?Temporary CI root required}/secrets/smoke/public-password
+  smoke-editor:
+    file: ${LAB_CI_ROOT:?Temporary CI root required}/secrets/smoke/editor-password
