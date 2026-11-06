@@ -55,7 +55,7 @@ Windows 데스크탑
       → 웹 앱, API, DB, 필요할 때 추가하는 프록시
 ```
 
-- 사용자는 Windows 11 Home PC를 게임용으로도 사용한다. 우선 Home을 유지하면서 WSL2 Ubuntu + Docker Engine을 쓰는 학습 경로를 제안하되, 일반 Linux VM과 상시 운영 특성을 비교한다.
+- 사용자는 Windows 11 Pro PC를 게임용으로도 사용한다. 기존 환경을 유지하면서 WSL2 Ubuntu + Docker Engine을 쓰는 학습 경로를 제안하되, 일반 Linux VM과 상시 운영 특성을 비교한다.
 - Windows Home에는 Hyper-V 역할을 기본 설치할 수 없다. Home을 이유로 유료 업그레이드를 먼저 요구하지 않는다. Pro 업그레이드+Hyper-V와 별도 Linux 장비는 필요가 입증될 때의 대안이다.
 - WSL2의 systemd 지원과 Windows 부팅 후 무로그인 상태에서 서비스가 계속 운영되는지는 별개의 검증 항목이다.
 - 맥북에서의 초기 관리 경로는 Windows 호스트의 Tailscale + 일반 OpenSSH → WSL을 제안한다. Windows와 WSL에 Tailscale을 동시에 설치하는 구성을 기본으로 하지 않는다. 상세 근거와 검증은 [04 안내서](04-two-computers.md)에 있다.
@@ -64,6 +64,16 @@ Windows 데스크탑
 - DB는 PostgreSQL을 기본 후보로 두고 MySQL/MariaDB·SQLite·MongoDB와 역할과 차이를 비교한다.
 - 단일 호스트의 Compose는 고가용성을 제공하지 않는다. VM도 Windows 재시작·정전·집 인터넷 단절의 영향을 받는다.
 - 정적 포트폴리오는 별도 외부 호스팅을 나중에 선택할 수 있지만, 홈서버 운영 학습을 대체하지 않는다.
+
+## Docker 개발·배포 계획 (2026-11-06 갱신)
+
+| 단계 | 구성과 완료 기준 |
+| --- | --- |
+| 개발 | 기존 Windows Docker Desktop을 사용한다. 첫 앱과 함께 Dockerfile의 개발 단계를 만들고 Compose 프로젝트 lab-dev에서 소스 마운트와 자동 새로고침을 확인한다. 맥북에서도 같은 커밋과 잠금 파일로 실행해 같은 페이지가 열려야 한다. |
+| 내부 배포 시험 | 같은 Dockerfile의 배포 단계에서 실행에 필요한 파일만 포함해 linux/amd64 이미지를 빌드한다. 소스 마운트 없이 이미지 digest로 실행하고 HTTP 상태와 본문을 확인한다. 이전 digest로 되돌리는 시험을 포함한다. |
+| 운영 | lab-prod 전용 설정·비밀값·볼륨을 분리한다. 개발용 Compose를 내려도 운영 데이터와 서비스가 유지돼야 한다. 호스트 재부팅 뒤 로그인 없이 응답하는지 시험해 운영 런타임을 결정한다. 통과하기 전에는 내부 시험으로 유지한다. |
+
+Windows의 기존 Ubuntu와 Docker Desktop에서 시작한다. 재설치보다 [실측과 남은 검증](STATUS.md)을 우선한다. 운영용 Linux와 Docker Engine의 배치는 재부팅 복구 및 게임 공존 시험 결과로 결정한다.
 
 ## 실제 진행 순서와 완료 조건
 
@@ -78,8 +88,8 @@ Windows 데스크탑
 
 ## 사용자가 확인해 준 환경과 요구사항
 
-- Intel i5 13세대, RAM 32GB, 저장장치 1TB. 정확한 CPU 모델·저장장치 종류·여유 용량은 미확인이다.
-- Windows 11 Home.
+- i5-13400F, Windows 인식 메모리 31.8 GiB, SATA SSD의 C: 여유 315.0 GiB (11월 6일 측정).
+- Windows 11 Pro (실측).
 - 게임용으로도 자주 사용하지만 매우 무거운 게임은 주로 하지 않는다.
 - 익숙한 기술: JavaScript / TypeScript / React.
 - 현재 컴퓨터는 macOS 맥북이며, 집 Windows 데스크탑에서도 같은 프로젝트 작업을 이어간다. 두 컴퓨터 모두에서 홈서버의 상태를 확인하고 관리할 수 있어야 한다.
