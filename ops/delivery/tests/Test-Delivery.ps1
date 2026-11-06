@@ -90,6 +90,56 @@ $wrongLast = $mappedLast.Clone(); $wrongLast.artifactImageId = $old
 $failed = $false
 try { $null = Get-DeliveryDecision $wrongLast $mappedManifest $mapped } catch { $failed = $true }
 Assert-DeliveryTest $failed 'same SHA rejects changed CI artifact identity even if local ID is unchanged'
+$releaseRecord = New-DeliveryReleaseRecord ('f' * 40) $mapped ('a' * 64) ('0' * 40) $old
+Assert-DeliveryTest ($releaseRecord.imageId -ceq $runtimeId -and $releaseRecord.artifactImageId -ceq $configId -and $releaseRecord.configId -ceq $configId -and $releaseRecord.previousImageId -ceq $old) 'shared normal/manual release record keeps local runtime and CI identities separate'
+Assert-DeliveryTest ((Get-DeliveryDecision $releaseRecord $mappedManifest $mapped) -ceq 'already-active') 'recorded mapped identity remains idempotent'
+
+# Exercise import orchestration with module-local I/O doubles, never a real engine.
+$originalDocker = & $module { ${function:Invoke-DeliveryDocker} }
+$originalProof = & $module { ${function:Get-DeliveryArchiveIdentity} }
+$importState = @{ loaded = $false; loads = 0; inspect = $inspection; timeout = $false }
+try {
+  & $module {
+    param($state,$archiveProof)
+    $script:DeliveryImportTestState = $state
+    $script:DeliveryImportTestProof = $archiveProof
+    function script:Get-DeliveryArchiveIdentity { param($Artifact) return $script:DeliveryImportTestProof }
+    function script:Invoke-DeliveryDocker {
+      param([string[]]$Arguments,[hashtable]$Environment=@{},[int]$Timeout=30,[switch]$AllowFailure)
+      if ($Arguments[0] -eq 'image' -and $Arguments[1] -eq 'inspect') {
+        if (-not $script:DeliveryImportTestState.loaded) { return @{ code=1; output=''; error='' } }
+        return @{ code=0; output=(ConvertTo-Json -InputObject @($script:DeliveryImportTestState.inspect) -Depth 10); error='' }
+      }
+      if ($Arguments[0] -eq 'image' -and $Arguments[1] -eq 'load') {
+        $script:DeliveryImportTestState.loads++
+        $script:DeliveryImportTestState.loaded=$true
+        if ($script:DeliveryImportTestState.timeout) { throw 'Injected CLI timeout after server-side load.' }
+        return @{ code=0; output='loaded'; error='' }
+      }
+      throw 'Unexpected test Docker command.'
+    }
+  } $importState $proof
+  $fakeArtifact = @{ manifest=$mappedManifest; tag=('lab-web:git-' + ('f' * 40)); archive='not-a-real-archive' }
+  $firstImport = Import-LabDeliveryImage $fakeArtifact
+  $secondImport = Import-LabDeliveryImage $fakeArtifact
+  Assert-DeliveryTest ($importState.loads -eq 1 -and -not $firstImport.reused -and $secondImport.reused -and $fakeArtifact.localImageId -ceq $runtimeId) 'new mapped import loads once and retry verifies/reuses the exact OCI image'
+  $manualIdentity = Resolve-LabLoadedImage $fakeArtifact
+  Assert-DeliveryTest ($importState.loads -eq 1 -and $manualIdentity.localImageId -ceq $runtimeId) 'manual identity resolution validates without loading or replacing anything'
+  $importState.inspect = $inspection.Clone(); $importState.inspect.Id=$old
+  $failed=$false
+  try { $null=Import-LabDeliveryImage $fakeArtifact } catch { $failed=$true }
+  Assert-DeliveryTest ($failed -and $importState.loads -eq 1) 'an unproven existing commit tag is refused without overwriting it'
+  $importState.inspect=$inspection; $importState.loaded=$false; $importState.timeout=$true; $importState.loads=0
+  $ambiguous = Import-LabDeliveryImage $fakeArtifact
+  Assert-DeliveryTest ($importState.loads -eq 1 -and $ambiguous.localImageId -ceq $runtimeId) 'ambiguous load timeout succeeds only after descriptor and layer proof'
+} finally {
+  & $module {
+    param($dockerFunction,$proofFunction)
+    Set-Item -Path Function:script:Invoke-DeliveryDocker -Value $dockerFunction
+    Set-Item -Path Function:script:Get-DeliveryArchiveIdentity -Value $proofFunction
+    Remove-Variable -Scope Script -Name DeliveryImportTestState,DeliveryImportTestProof -ErrorAction SilentlyContinue
+  } $originalDocker $originalProof
+}
 $changes = Get-LabReleaseChangeKinds @('ops/delivery/Promote-Lab.ps1','ops/Enable-LabMonitor.ps1','ops/db/Backup-LabDatabase.ps1','web/app/page.tsx')
 Assert-DeliveryTest ($changes.schema.Count -eq 0 -and $changes.host.Count -eq 0 -and $changes.tools.Count -eq 3) 'operator tooling changes are not mislabeled as schema migrations'
 $changes = Get-LabReleaseChangeKinds @('ops/db/migrations/002_posts.sql','ops/db/roles.sql','compose.preview.yaml')
@@ -114,6 +164,9 @@ try {
   Write-DeliveryJson $path @{ imageId = $old }
   Write-DeliveryJson $path @{ imageId = $new }
   Assert-DeliveryTest ((Read-DeliveryJson $path).imageId -ceq $new) 'atomic release record replacement works'
+  Write-DeliveryJson $path $releaseRecord
+  $roundTrip = Read-DeliveryJson $path
+  Assert-DeliveryTest ($roundTrip.imageId -ceq $runtimeId -and $roundTrip.artifactImageId -ceq $configId -and (Get-DeliveryDecision $roundTrip $mappedManifest $mapped) -ceq 'already-active') 'mapped release provenance survives disk roundtrip for normal and manual records'
   $inputDirectory = Join-Path $temporary 'input'
   [IO.Directory]::CreateDirectory($inputDirectory) | Out-Null
   [IO.File]::WriteAllText((Join-Path $inputDirectory 'lab-web.tar.gz'),'deliberately-not-an-image')

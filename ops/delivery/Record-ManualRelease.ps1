@@ -29,8 +29,10 @@ try {
   $previousCommit = 'a579272e6c4b7d67be20f69b7a800d3a485229db'
   if (Test-Path -LiteralPath $lastPath) { $previousCommit = (Read-DeliveryJson $lastPath).commit }
   $changes = Get-LabReleaseChanges $repository $previousCommit $Commit
-  Write-DeliveryJson $lastPath @{ commit = $Commit; imageId = $identity.localImageId; artifactImageId = $identity.artifactImageId; configId = $identity.configId; artifactSha256 = $artifact.manifest.sha256; previousCommit = $previousCommit
-    completedUtc = [datetime]::UtcNow.ToString('o'); manuallyCompleted = $true; reviewedSchemaPaths = $changes.schema; reviewedHostPaths = $changes.host }
+  $record = New-DeliveryReleaseRecord $Commit $identity $artifact.manifest.sha256 $previousCommit
+  $record.manuallyCompleted = $true
+  $record.reviewedSchemaPaths = $changes.schema; $record.reviewedHostPaths = $changes.host
+  Write-DeliveryJson $lastPath $record
   @{ outcome = 'manual-release-recorded'; commit = $Commit; imageId = $identity.localImageId; artifactImageId = $identity.artifactImageId; configId = $identity.configId } | ConvertTo-Json -Compress
 } finally {
   foreach ($name in @('lab-web.tar.gz','manifest.json')) {

@@ -428,6 +428,22 @@ function Get-DeliveryDecision {
   return 'candidate-required'
 }
 
+function New-DeliveryReleaseRecord {
+  param([string]$Commit, [hashtable]$Identity, [string]$ArtifactSha256, [string]$PreviousCommit, [string]$PreviousImageId = '')
+  if ($Commit -cnotmatch '^[0-9a-f]{40}$' -or $PreviousCommit -cnotmatch '^[0-9a-f]{40}$' -or $ArtifactSha256 -cnotmatch '^[0-9a-f]{64}$') { throw 'Invalid release record provenance.' }
+  foreach ($field in @('localImageId','artifactImageId','configId')) {
+    if ($Identity[$field] -cnotmatch '^sha256:[0-9a-f]{64}$') { throw 'Release records require a verified local/CI/config identity.' }
+  }
+  $record = @{ commit = $Commit; imageId = $Identity.localImageId; artifactImageId = $Identity.artifactImageId
+    configId = $Identity.configId; artifactSha256 = $ArtifactSha256; previousCommit = $PreviousCommit
+    completedUtc = [datetime]::UtcNow.ToString('o') }
+  if ($PreviousImageId) {
+    if ($PreviousImageId -cnotmatch '^sha256:[0-9a-f]{64}$') { throw 'Invalid previous local image ID.' }
+    $record.previousImageId = $PreviousImageId
+  }
+  return $record
+}
+
 function Invoke-LabPromotion {
   param([string]$Repository, [string]$ArtifactDirectory, [string]$Commit, [string]$RuntimeRoot,
     [scriptblock]$BeforeCutover, [switch]$CandidateOnly)
@@ -525,7 +541,9 @@ function Invoke-LabPromotion {
     $changed = $true
     $result = Invoke-DeliveryTransition $stack.web.Image $imageId $apply $verify $setAllowlist $restoreAllowlist
     if ((Get-DeliveryHash $stack.monitorPath) -cne $owned.updatedHash) { throw 'Monitor changed after activation.' }
-    Write-DeliveryJson $lastPath @{ commit = $Commit; imageId = $imageId; artifactImageId = $identity.artifactImageId; configId = $identity.configId; artifactSha256 = $artifact.manifest.sha256; previousCommit = $previousCommit; previousImageId = $stack.web.Image; completedUtc = [datetime]::UtcNow.ToString('o'); sessionImpact = 'web replacement clears in-memory sessions' }
+    $record = New-DeliveryReleaseRecord $Commit $identity $artifact.manifest.sha256 $previousCommit $stack.web.Image
+    $record.sessionImpact = 'web replacement clears in-memory sessions'
+    Write-DeliveryJson $lastPath $record
     $settled = $true
     try { [IO.File]::Delete($pendingPath) } catch { Write-Warning 'Activated release journal needs manual cleanup.' }
     return @{ outcome = $result.outcome; commit = $Commit; imageId = $imageId; artifactImageId = $identity.artifactImageId; configId = $identity.configId; operatorToolsChanged = $changes.tools; sessionImpact = 'Owner may need to sign in again.' }
@@ -567,3 +585,4 @@ Export-ModuleMember -Function Invoke-LabPromotion, Invoke-DeliveryTransition
 Export-ModuleMember -Function Get-LabReleaseChangeKinds
 Export-ModuleMember -Function Invoke-DeliveryCutoverHook, Get-DeliveryDecision
 Export-ModuleMember -Function Resolve-DeliveryLocalIdentity, Resolve-LabLoadedImage
+Export-ModuleMember -Function New-DeliveryReleaseRecord
