@@ -4,11 +4,17 @@
 
 ## 최근 활동 하위 메뉴와 정사각형 프로젝트 · 2026-11-06
 
-개발 적용과 검증을 마쳤다. 운영 반영은 `develop → main`의 CI와 자동 배포 결과를 이 절에 이어 기록한다. 공통 메뉴는 ‘최근 활동’ 아래 ‘최근 작업 기록’·‘최근 GitHub 커밋’을 묶는다. 홈·프로젝트 목록은 표지·한 줄 소개·외부 링크를 담은 정사각형 카드이며 상세에서도 같은 링크 버튼을 제공한다. [메뉴 구조](design/studio-shell.md) · [카드 구성](design/studio-sections.md) · [공개 주소 근거와 추가 방법](lab-content.md#프로젝트-외부-링크).
+**운영 자동 반영 완료: 19:29 KST, `103761f`.** [PR #9](https://github.com/juhyunk0820/lab/pull/9)의 [개발 CI](https://github.com/juhyunk0820/lab/actions/runs/42202124561)·[PR CI](https://github.com/juhyunk0820/lab/actions/runs/42202157332)와 [main CI](https://github.com/juhyunk0820/lab/actions/runs/42202547205)가 모두 6개 작업과 필수 gate까지 통과했다. 데스크탑 자동 배포 `7597897470`의 성공과 실제 이미지 revision·healthy 상태를 대조했다.
+
+공통 메뉴는 ‘최근 활동’ 아래 ‘최근 작업 기록’·‘최근 GitHub 커밋’을 묶는다. 홈·프로젝트 목록은 표지·한 줄 소개·외부 링크를 담은 정사각형 카드이며 상세에서도 같은 링크 버튼을 제공한다. [메뉴 구조](design/studio-shell.md) · [카드 구성](design/studio-sections.md) · [공개 주소 근거와 추가 방법](lab-content.md#프로젝트-외부-링크).
 
 AI 펫닥터의 스토어 2개와 공개 개발 기록, Artiv의 FE/BE, Malsami의 Expo 저장소를 원문·공개 여부와 대조했다. 앱스토어 버튼을 눌러 실제 앱이 새 탭에서 열리는 것을 확인했다. 주소가 확인되지 않은 Healing Sound·Malsami 스토어는 문의했고, 개인 홈랩의 비공개 저장소는 공개하지 않았다.
 
 로컬 타입 검사, 콘텐츠 검사 7개와 공통 셸 검사 12개가 통과했다. 개발 Docker에서 공개 페이지 12개 200, 미공개/미등록 경로 6개 404, DB 준비 200을 확인했다. 브라우저의 1280px 홈 카드 335.6×335.6px, 320px 홈 247.3×247.3px와 목록 276.7×276.7px, 700px 목록 319.3×319.3px는 가로 넘침과 카드 내부 넘침이 없었다. 라이트/다크, 하위 메뉴의 기록→커밋 이동·활성 표시·선택 후 닫힘, 카드 본문→상세, 상세의 외부 버튼도 확인했다.
+
+운영 HTTPS에서 홈·목록·세 프로젝트 상세 5개 200 및 각 페이지의 검토된 링크, 정적 자원 11개 200, 로그인·관리·로그·DB 준비 경로 4개 404를 확인했다. 실제 공개 커밋 5개가 표시됐다. 1280px 홈과 320px 목록의 카드 비율·넘침, 두 하위 메뉴 이동과 닫힘·활성 표시, 다크 유지도 운영 브라우저에서 재확인했다. 운영 웹은 `b0605d71f739`, 이미지 `sha256:da8091ea02eef27d7f8d0e89146ccf747d95e88845c63a893c8ccf2d184f706c`다. DB·게이트웨이·터널의 ID와 시작 시각은 배포 전과 같으며 공개 주소도 유지됐다.
+
+[운영 라이트 카드](design/studio-links/live-cards-light.jpg) · [운영 다크 활동 메뉴](design/studio-links/live-activity-menu-dark.jpg) · [320px 다크 목록](design/studio-links/live-mobile-dark.jpg). 이 실측 결과와 캡처만 추가하는 문서 PR의 CI·웹 재시작 생략 결과는 해당 PR의 최종 기록에 남긴다. 다음 입력 대기는 Healing Sound의 공개 코드 주소와 Malsami의 실제 스토어 주소이며, 고정 주소 전환과 외부 맥북 사설 관리 접속 시험은 별도 후속 과제다.
 
 ## 공통 CI/CD와 UX 동작 · 2026-11-06
 
