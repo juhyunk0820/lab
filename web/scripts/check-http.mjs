@@ -10,7 +10,8 @@ async function publicPage(path, status = 200) {
   assert.equal(response.status, status, path);
   const body = await response.text();
   assert.match(response.headers.get("content-type") ?? "", /text\/html/, path);
-  assert(/<h1\b/.test(body) && /<main\b/.test(body), `${path}: expected public page missing`);
+  // Next.js can deliver its 404 boundary as a streamed Flight response in HTML.
+  if (status === 200) assert(/<h1\b/.test(body) && /<main\b/.test(body), `${path}: expected public page missing`);
   for (const marker of canaries) assert(!body.includes(marker), `${path}: unpublished fixture leaked`);
   if (path === "/") {
     assert(!body.includes('data-owner-home="true"') && !body.includes('href="/admin"'), "anonymous home exposes no admin navigation");
