@@ -73,6 +73,10 @@ README 자동 갱신 명목으로 `develop`의 미승인 기능을 main에 합�
 
 `Publish-LabReleaseNotes -Repository juhyunk0820/lab -Checkout <성공 checkout> -Commit <성공 SHA> -ReleaseType patch|minor|major -Headers <기존 GCM 헤더> -RuntimeRoot <private runtime>`가 진입점이다. PR 유형/통합/CI 검증은 기존 총괄 호출자가 맡고, 게시기는 실제 성공 증거를 추가 대조한다. 기존 [GitHub API 모듈](../ops/release/GitHub.psm1)을 인접 설치 또는 저장소 상대 경로에서 읽는다. 새 토큰을 발급하거나 CI에 쓰기 권한을 추가하지 않는다. 기존 호스트 자격의 해당 저장소 Contents write가 필요하다. 권한이 없으면 고정 오류로 게시가 실패하고 앱 성공은 유지돼야 한다. [Git refs 생성](https://docs.github.com/en/rest/git/refs#create-a-reference) · [Release 생성](https://docs.github.com/en/rest/releases/releases#create-a-release).
 
+프로세스 중단 복구를 위한 별도 export는 **`Get-LabSuccessfulReleaseEvidence -RuntimeRoot <절대 일반 디렉터리> -Commit <40자 소문자 hex>`**다. 기존 `Get-NotesSuccess`로 private last-success와 현재 Docker 이미지/revision/running/healthy를 대조한 뒤 `{commit,imageId,completedUtc}` 3필드만 반환한다. 헤더·checkout·릴리스 유형을 요구하지 않으며 API 호출·파일 쓰기·lock/intent/feed 생성이 없다. commit 형식 오류는 `LAB_RELEASE_NOTES_IDENTITY`, 기록/현재 불일치는 기존 `SUCCESS_MISMATCH`/`RUNTIME_MISMATCH`, 그 밖의 예상외 예외는 `LAB_RELEASE_NOTES_FAILED` 고정 코드다. private 성공 기록의 추가 계정·경로·진단 필드는 반환하지 않는다.
+
+시도한 커밋과 현재 성공 커밋이 다를 수 있는 복구에는 **`Get-LabCurrentSuccessfulReleaseEvidence -RuntimeRoot <절대 일반 디렉터리>`**를 제공한다. pathguard 뒤 bounded last-success JSON에서40자 소문자 hex commit을 읽고, 그 커밋으로 기존 `Get-NotesSuccess`를 다시 호출해 현재 Docker 증거를 검증한다. 정상 반환은 같은 최소3필드다. 첫 조회와 재검증 사이 커밋이 바뀌면 불일치를 거절한다. 잘못된 commit은 `SUCCESS_MISMATCH`, 잘못된 JSON/누락 파일/경로는 기존 `JSON`/`MISSING_FILE`/`PATH` 계열 고정 코드다. GitHub API·파일 쓰기·게시 상태 생성은 없고 not-applied/rollback/unknown 판단도 수행하지 않는다. 총괄이 현재 성공 commit과 고정 attemptStartedAt을 비교하여 복구 분기를 결정한다.
+
 - 매 호출과 공개 feed 쓰기 직전에 `delivery/last-success.json`의 commit/imageId/completedUtc와 실제 `lab-prod-web-1`의 이미지·revision·Compose 프로젝트/서비스·running/healthy를 대조한다. 운영 컨테이너를 조작하지 않는다.
 - 최초 intent는 Checkout HEAD와 원본이 그 HEAD에서 수정되지 않았음을 확인한다. 소스 전체를 스키마 검사한 뒤 최신 공개 요약을 고정한다. 빈 기록은 호스트 게시에서 거절한다.
 - `delivery/release-notes-intent.json`에 버전·커밋·유형·공개 요약·digest를 **첫 API 쓰기 전에** 원자 저장한다. digest는 sourceId/title/summary/changes를 고정 키 순서로 정규화한 SHA256이며 JSON 공백·날짜 변화에 의존하지 않는다. 재시도는 intent의 검토 요약을 사용해 checkout이 옮겨져도 내용을 바꾸지 않는다. 유형 변경·intent 손상은 거절한다.
@@ -97,8 +101,8 @@ GitHub Release가 비공개 저장소에 속하면 익명 방문자의 releaseUr
 | 실행 | 결과 |
 |---|---|
 | `node --test ops/changelog/generate.test.mjs` | **13개 통과**. 원본/파생물 동기화·빈 기록·스키마/공개 필드·날짜·중복/정렬·Markdown/HTML 문자 처리·README 마커 외/CRLF 보존·불일치 비수정 실패·CLI 오용 거절. |
-| `pwsh -NoProfile -File ops/changelog/tests/Test-ReleaseNotes.ps1` | **62개 assertion 통과**. 합성 API·실제 임시 파일 원자 교체·모형 Docker/성공 증거로 유형별 버전·다음 성공·동일SHA·API 응답 유실·feed 저장 실패·타입 고정·태그/본문 충돌·운영 불일치·이력 페이지 상한·intent 손상/복원·feed20개 상한·대량 한글 UTF-8 256KiB trim/상한 거절·이모지 UTF-16 한도·ACL 보존/상속·재진입 잠금·소스 추적/변경 검증·모형 reparse 거절·인접 설치 모듈 로딩 확인. |
-| 실제 Windows junction fixture | 생성 자체를 샌드박스가 거절하여 **1개 환경 의존 시험 미실행**. 이를 실제 junction 통과로 표시하지 않는다. 모형 reparse 거절은 위62개에 포함. |
+| `pwsh -NoProfile -File ops/changelog/tests/Test-ReleaseNotes.ps1` | **99개 assertion 통과**. 합성 API·실제 임시 파일 원자 교체·모형 Docker/성공 증거로 유형별 버전·다음 성공·동일SHA·API 응답 유실·feed 저장 실패·타입 고정·태그/본문 충돌·운영 불일치·이력 페이지 상한·intent 손상/복원·feed20개 상한·대량 한글 UTF-8 256KiB trim/상한 거절·이모지 UTF-16 한도·ACL 보존/상속·재진입 잠금·소스 추적/변경 검증·모형 reparse 거절·인접 설치 모듈 로딩·배열 반환·지정 커밋/현재 커밋의 읽기 전용 성공 증거 조회 회귀 확인. |
+| 실제 Windows junction fixture | 이번 제한 환경에서는 생성 자체를 거절하여 **1개 환경 의존 시험 미실행**. 모형 reparse 거절은 위99개에 포함. 총괄이 이전 일반 로컬 실행에서 실제 junction을 포함한63개를 통과한 기록과 구분한다. |
 | `node ops/changelog/generate.mjs --write --changelog-only`와 `--check --changelog-only` | 소유한 CHANGELOG를 원본3개 항목으로 재생성했고 일치 확인. README는 수정하지 않음. |
 | 일반 `node ops/changelog/generate.mjs --check` | 총괄의 README 생성 구간 동기화 전에는 **불일치를 정확히 거절**함. 총괄이 마지막에 `--write` 후 기본 `--check`를 실행해야 한다. |
 | 파일/구문 점검 | Node 구문·PowerShell import/구문 확인, 담당 Markdown3개의 상대 파일 링크 존재 확인 통과. |
@@ -106,3 +110,24 @@ GitHub Release가 비공개 저장소에 속하면 익명 방문자의 releaseUr
 테스트는 `.local/lab-notes-tests-*` 및 Node의 임시 폴더에서 실행했고 생성 폴더를 정리했다. Windows 사용자 temp에서 원자 rename이 거절되어 PowerShell fixture는 작업 공간 내부 Git 제외 경로로 옮겨 동일 원자 교체를 시험했다. **실제 GitHub tag/Release·운영 feed·컨테이너·운영 DB는 변경하지 않았다.** checkout/reset/commit/push·설치·Next 빌드·배포를 실행하지 않았다. 병행 담당의 파일 변경은 보존했다.
 
 유형 출처는 PR 라벨로 확정됐고 총괄이 CI·pending·설치 연결을 구현했다고 인계했다. 남은 인수는 해당 통합의 최종 검사, README 생성 동기화, 실제 공개 페이지/SVG·운영 feed 읽기와 원격 배포 확인이다. 이 문서의 로컬 시험 결과를 원격 CI·실제 배포 성공으로 표시하지 않는다. STATUS는 총괄 소유로 최종 인계 결과를 합쳐 기록한다.
+
+## 실제 API 배열 반환 회귀 보완 · 2026-11-07
+
+총괄의 실제 읽기 전용 사전 조회에서 빈 `/tags` 응답 `[]`가 기존 `Get-NotesPages` 안에서는1개로 계산되는 문제를 확인했다. 기존 합성 API는 배열을 열거해 반환했으므로 `Invoke-RestMethod`가 JSON 배열을 한 파이프라인 객체로 내보내는 차이를 놓쳤다. `@(<API 명령>)`는 빈 배열조차 내부 원소가0개인 배열 객체 하나로 감쌀 수 있다. 총괄은 모듈에서 응답을 먼저 변수에 대입한 뒤 null 검사와 `@($response)`로 실제 배열 원소를 정규화하도록 수정했다. 본 담당은 게시 모듈을 추가 수정하지 않았다.
+
+합성 `/tags`는 이제 **모든 배열 응답을 `Write-Output -NoEnumerate`로 반환**한다. 빈 배열·한 개·여러 개·100개 페이지·다음 빈 페이지가 같은 실제 반환 경계를 거친다. 추가15개 assertion은 다음을 확인한다.
+
+- 0/1/3개 응답 각각이 실제로 파이프라인 객체 한 개 안의 배열인지 확인한 뒤, 게시기의 조회 결과가0/1/3개 평평한 레코드인지 검사한다.
+- 100개 배열 다음에 빈 배열이 오면 정확히100개를 유지하고2번째 페이지에서 조회를 종료한다.
+- 빈 태그의 최초 patch/minor/major 발행이 각각0.1.1/0.2.0/1.0.0이며1페이지에서 종료된다. 기존 같은 SHA 재시도 검사도 이 반환 모형을 사용한다.
+- 한 태그2.3.4에서 minor2.4.0, 여러 태그0.1.1/2.9.9/2.10.0에서 minor2.11.0으로 계산한다. 기존 태그를 유지하고 새 태그·Release를 각각 한 번만 만든다.
+
+최신 실행은 **77개 assertion 통과·실제 junction 생성1개 미실행**이다. 담당 시험은 합성 API와 임시 runtime에 한정한다. 실제 원격 태그0개 확인·main 병합·배포기 일시 중지·재활성화·최종 tag/Release/운영 배포는 총괄 범위이며 여기서 실행하거나 성공으로 표시하지 않았다. 이번 담당 변경은 시험 파일·이 계획·로컬 인계 기록뿐이며 총괄의 모듈 및 배포기 변경을 보존했다.
+
+## 중단 복구용 성공 증거 조회 · 2026-11-07
+
+독립 검토에서 ‘실제 앱 성공 기록 뒤 coordinator 성공/pending 저장 전에 중단 + 새 main 도착’의 경계를 발견했다고 총괄이 인계했다. `in_progress`/`failure` 문자열만으로 성공을 가정하지 않도록 위 읽기 전용 `Get-LabSuccessfulReleaseEvidence`를 추가했다. 정상 반환은 실제 기록과 Docker 증거가 일치한 시점의 최소 증거이며 coordinator 상태를 직접 복원하거나 게시하지 않는다. 복원 정책·durable pending 저장 순서·통합 회귀는 총괄 소유다.
+
+추가13개 assertion은 정상 값3개/추가 private 필드 제외, runtime 파일 목록·원문·수정 시각 보존, API0회, 다른 commit·이미지·revision·중지·unhealthy 거절, 잘못된 SHA·상대 경로·파일 경로 거절, 예상외 진단 문자열의 고정 오류 변환을 확인한다. 전체 **90개 통과·실제 junction 생성1개 미실행**이며 실제 Docker/API·운영 파일·배포 task는 호출하거나 변경하지 않았다. 총괄의 Invoke/coordinator 시험 변경을 보존했고 이 결과를 실제 중단 복구·배포 인수로 표시하지 않는다.
+
+추가 복구 경계에서는 실패 상태에서 증거를 일시 조회하지 못한 상황과 검증된 과거 성공의 정상 실행을 구분해야 한다고 총괄이 인계했다. 이를 위해 현재 성공 증거 조회를 추가했으며 미적용/롤백 판단은 호출자에 남겼다. 추가9개 assertion은 시도한 A와 다른 현재 성공 C의 실제 검증·최소3필드·API0회/파일 불변, 이미지 오류, 잘못된 commit/JSON/누락 파일/상대 경로/파일 경로 거절을 확인한다. 최신 전체는 **99개 통과·실제 junction 생성1개 미실행**이다. 실제 상태 판정·task 재개·운영 변경은 이 시험에 포함하지 않는다.

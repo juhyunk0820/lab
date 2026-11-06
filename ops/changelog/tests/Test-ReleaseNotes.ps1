@@ -22,7 +22,7 @@ function New-NotesFixture {
   [IO.File]::WriteAllText((Join-Path $folder 'runtime/delivery/last-success.json'),(@{commit=$sha;imageId=$image;completedUtc='2026-11-07T01:02:03.0000000Z'}|ConvertTo-Json))
   & $module {
     param($Commit,$Image)
-    $script:mock=@{sha=$Commit;image=$Image;head=$Commit;dirty=$false;tracked=$true;tags=@{};releases=@{};writes=0;mode='';dockerMismatch=$false;runtimeMoved=$false;dockerCalls=0;failFeed=$false;fullPages=$false}
+    $script:mock=@{sha=$Commit;image=$Image;head=$Commit;dirty=$false;tracked=$true;tags=@{};tagPages=@{};tagRequests=@();releases=@{};apiCalls=0;writes=0;mode='';dockerMismatch=$false;dockerRunning=$true;dockerHealth='healthy';dockerFailure=$false;runtimeMoved=$false;dockerCalls=0;failFeed=$false;fullPages=$false}
     function script:git {
       if ($args -contains 'rev-parse') { $global:LASTEXITCODE=0; return $script:mock.head }
       if ($args -contains 'ls-files') { $global:LASTEXITCODE=if($script:mock.tracked){0}else{1};return 'web/content/releases.json' }
@@ -31,8 +31,9 @@ function New-NotesFixture {
     }
     function script:Get-NotesDockerEvidence {
       $script:mock.dockerCalls++
+      if($script:mock.dockerFailure){throw 'private fixture diagnostic must not escape'}
       $revision=if($script:mock.dockerMismatch -or ($script:mock.runtimeMoved -and $script:mock.dockerCalls -gt 1)){'c'*40}else{$script:mock.sha}
-      return @{image=$script:mock.image;revision=$revision;project='lab-prod';service='web';running=$true;health='healthy'}
+      return @{image=$script:mock.image;revision=$revision;project='lab-prod';service='web';running=$script:mock.dockerRunning;health=$script:mock.dockerHealth}
     }
     function script:Throw-Notes404 {
       $exception=[Exception]::new('fake private URL and credential must not escape')
@@ -42,11 +43,19 @@ function New-NotesFixture {
     function script:Invoke-LabRepoApi {
       [CmdletBinding()]
       param($Headers,$Repository,$Path,$Method='GET',$Body)
+      $script:mock.apiCalls++
       if($Repository -cne 'juhyunk0820/lab'){throw 'wrong repo'}
       if($Path -match '^/tags\?per_page=100&page=([0-9]+)$') {
-        if($script:mock.fullPages){return @(1..100|ForEach-Object{@{name='ignored';commit=@{sha=('f'*40)}}})}
-        if($Matches[1] -ne '1'){return @()}
-        return @($script:mock.tags.Keys|ForEach-Object{@{name=$_;commit=@{sha=$script:mock.tags[$_]}}})
+        $page=[int]$Matches[1];$script:mock.tagRequests+=,$page
+        if($script:mock.fullPages){$batch=@(1..100|ForEach-Object{@{name='ignored';commit=@{sha=('f'*40)}}})}
+        elseif($script:mock.tagPages.Count){$batch=if($script:mock.tagPages.ContainsKey($page)){$script:mock.tagPages[$page]}else{@()}}
+        elseif($page -eq 1){$batch=@($script:mock.tags.Keys|ForEach-Object{@{name=$_;commit=@{sha=$script:mock.tags[$_]}}})}
+        else{$batch=@()}
+        # Match Invoke-RestMethod: JSON []/[item]/[items] is one pipeline object,
+        # including the empty array. Returning an enumerated mock hid this bug.
+        if($null -eq $batch){$batch=@()}
+        Write-Output -NoEnumerate -InputObject ([object[]]$batch)
+        return
       }
       if($Path -match '^/git/ref/tags/(v[0-9.]+)$') {
         $tag=$Matches[1]
@@ -82,10 +91,82 @@ function New-NotesFixture {
   return @{Repository='juhyunk0820/lab';Checkout=(Join-Path $folder 'checkout');Commit=$sha;ReleaseType='patch';Headers=@{Authorization='placeholder'};RuntimeRoot=(Join-Path $folder 'runtime')}
 }
 try {
+  $p=New-NotesFixture
+  $lastPath=Join-Path $p.RuntimeRoot 'delivery/last-success.json'
+  $last=Get-Content -LiteralPath $lastPath -Raw|ConvertFrom-Json -AsHashtable
+  $last.completedUtc='2026-11-07T01:02:03.0000000Z'
+  $last['privateAccount']='placeholder';$last['privateDiagnostic']='placeholder'
+  [IO.File]::WriteAllText($lastPath,($last|ConvertTo-Json))
+  $before=[IO.File]::ReadAllText($lastPath);$beforeTime=[IO.File]::GetLastWriteTimeUtc($lastPath)
+  $beforeFiles=@([IO.Directory]::GetFiles($p.RuntimeRoot,'*',[IO.SearchOption]::AllDirectories)|Sort-Object) -join "`n"
+  $evidence=Get-LabSuccessfulReleaseEvidence -RuntimeRoot $p.RuntimeRoot -Commit $p.Commit
+  Assert-NotesTest ($evidence.commit -ceq $p.Commit -and $evidence.imageId -ceq ('sha256:'+('b'*64)) -and $evidence.completedUtc -ceq '2026-11-07T01:02:03.0000000Z') 'read-only success evidence matches the durable record and actual runtime'
+  Assert-NotesTest ((@($evidence.PSObject.Properties.Name|Sort-Object) -join ',') -ceq 'commit,completedUtc,imageId') 'success evidence exposes exactly three fields and omits private record data'
+  $afterFiles=@([IO.Directory]::GetFiles($p.RuntimeRoot,'*',[IO.SearchOption]::AllDirectories)|Sort-Object) -join "`n"
+  Assert-NotesTest ($beforeFiles -ceq $afterFiles -and [IO.File]::ReadAllText($lastPath) -ceq $before -and [IO.File]::GetLastWriteTimeUtc($lastPath) -eq $beforeTime) 'evidence read creates no lock, intent, feed, or success-file rewrite'
+  Assert-NotesTest ((& $module {$script:mock.apiCalls -eq 0 -and $script:mock.writes -eq 0}) -eq $true) 'evidence read never calls the GitHub API'
+  Reject-NotesTest {Get-LabSuccessfulReleaseEvidence -RuntimeRoot $p.RuntimeRoot -Commit ('c'*40)} 'SUCCESS_MISMATCH'
+  Reject-NotesTest {Get-LabSuccessfulReleaseEvidence -RuntimeRoot $p.RuntimeRoot -Commit 'invalid'} 'IDENTITY'
+  Reject-NotesTest {Get-LabSuccessfulReleaseEvidence -RuntimeRoot 'relative/runtime' -Commit $p.Commit} 'PATH'
+  Reject-NotesTest {Get-LabSuccessfulReleaseEvidence -RuntimeRoot $lastPath -Commit $p.Commit} 'PATH'
+  $p=New-NotesFixture;& $module {$script:mock.image='sha256:'+('c'*64)}
+  Reject-NotesTest {Get-LabSuccessfulReleaseEvidence -RuntimeRoot $p.RuntimeRoot -Commit $p.Commit} 'RUNTIME_MISMATCH'
+  $p=New-NotesFixture;& $module {$script:mock.dockerMismatch=$true}
+  Reject-NotesTest {Get-LabSuccessfulReleaseEvidence -RuntimeRoot $p.RuntimeRoot -Commit $p.Commit} 'RUNTIME_MISMATCH'
+  $p=New-NotesFixture;& $module {$script:mock.dockerRunning=$false}
+  Reject-NotesTest {Get-LabSuccessfulReleaseEvidence -RuntimeRoot $p.RuntimeRoot -Commit $p.Commit} 'RUNTIME_MISMATCH'
+  $p=New-NotesFixture;& $module {$script:mock.dockerHealth='unhealthy'}
+  Reject-NotesTest {Get-LabSuccessfulReleaseEvidence -RuntimeRoot $p.RuntimeRoot -Commit $p.Commit} 'RUNTIME_MISMATCH'
+  $p=New-NotesFixture;& $module {$script:mock.dockerFailure=$true}
+  Reject-NotesTest {Get-LabSuccessfulReleaseEvidence -RuntimeRoot $p.RuntimeRoot -Commit $p.Commit} 'FAILED'
+
+  $p=New-NotesFixture
+  $lastPath=Join-Path $p.RuntimeRoot 'delivery/last-success.json'
+  $currentCommit='c'*40
+  [IO.File]::WriteAllText($lastPath,(@{commit=$currentCommit;imageId=('sha256:'+('b'*64));completedUtc='2026-11-06T01:02:03.0000000Z';privateAccount='placeholder'}|ConvertTo-Json))
+  & $module {param($Commit)$script:mock.sha=$Commit} $currentCommit
+  $before=[IO.File]::ReadAllText($lastPath);$beforeTime=[IO.File]::GetLastWriteTimeUtc($lastPath)
+  $beforeFiles=@([IO.Directory]::GetFiles($p.RuntimeRoot,'*',[IO.SearchOption]::AllDirectories)|Sort-Object) -join "`n"
+  $evidence=Get-LabCurrentSuccessfulReleaseEvidence -RuntimeRoot $p.RuntimeRoot
+  Assert-NotesTest ($evidence.commit -ceq $currentCommit -and $evidence.commit -cne $p.Commit -and $evidence.imageId -ceq ('sha256:'+('b'*64)) -and $evidence.completedUtc -ceq '2026-11-06T01:02:03.0000000Z') 'current evidence validates a different current successful commit without assuming the attempted commit'
+  Assert-NotesTest ((@($evidence.PSObject.Properties.Name|Sort-Object) -join ',') -ceq 'commit,completedUtc,imageId') 'current evidence projects exactly three fields without the private record'
+  $afterFiles=@([IO.Directory]::GetFiles($p.RuntimeRoot,'*',[IO.SearchOption]::AllDirectories)|Sort-Object) -join "`n"
+  Assert-NotesTest ($beforeFiles -ceq $afterFiles -and [IO.File]::ReadAllText($lastPath) -ceq $before -and [IO.File]::GetLastWriteTimeUtc($lastPath) -eq $beforeTime -and (& $module {$script:mock.apiCalls -eq 0 -and $script:mock.writes -eq 0})) 'current evidence performs no API calls or runtime file writes'
+  Reject-NotesTest {Get-LabCurrentSuccessfulReleaseEvidence -RuntimeRoot 'relative/runtime'} 'PATH'
+  Reject-NotesTest {Get-LabCurrentSuccessfulReleaseEvidence -RuntimeRoot $lastPath} 'PATH'
+  $p=New-NotesFixture;& $module {$script:mock.image='sha256:'+('c'*64)}
+  Reject-NotesTest {Get-LabCurrentSuccessfulReleaseEvidence -RuntimeRoot $p.RuntimeRoot} 'RUNTIME_MISMATCH'
+  $p=New-NotesFixture;$lastPath=Join-Path $p.RuntimeRoot 'delivery/last-success.json'
+  [IO.File]::WriteAllText($lastPath,'{"commit":"invalid"}')
+  Reject-NotesTest {Get-LabCurrentSuccessfulReleaseEvidence -RuntimeRoot $p.RuntimeRoot} 'SUCCESS_MISMATCH'
+  [IO.File]::WriteAllText($lastPath,'{broken')
+  Reject-NotesTest {Get-LabCurrentSuccessfulReleaseEvidence -RuntimeRoot $p.RuntimeRoot} 'JSON'
+  [IO.File]::Delete($lastPath)
+  Reject-NotesTest {Get-LabCurrentSuccessfulReleaseEvidence -RuntimeRoot $p.RuntimeRoot} 'MISSING_FILE'
+
+  foreach($count in @(0,1,3)) {
+    $p=New-NotesFixture
+    & $module {param($Count)for($index=1;$index -le $Count;$index++){$script:mock.tags["v0.1.$index"]='f'*40}} $count
+    $wire=@(& $module {Invoke-LabRepoApi -Headers @{} -Repository 'juhyunk0820/lab' -Path '/tags?per_page=100&page=1'})
+    Assert-NotesTest ($wire.Count -eq 1 -and $wire[0] -is [array] -and $wire[0].Count -eq $count) "API mock emits boxed JSON array of $count tag(s)"
+    $records=& $module {Get-NotesPages @{} 'juhyunk0820/lab' 'tags'}
+    Assert-NotesTest ($records -is [array] -and $records.Count -eq $count) "boxed $count tag(s) normalize to the actual record count"
+    if($count){Assert-NotesTest ($records[0] -is [System.Collections.IDictionary]) 'normalized tag items are records rather than nested arrays'}
+  }
+  $p=New-NotesFixture
+  & $module {
+    $script:mock.tagPages[1]=@(1..100|ForEach-Object{@{name="ignored-$_";commit=@{sha=('f'*40)}}})
+    $script:mock.tagPages[2]=@()
+  }
+  $records=& $module {Get-NotesPages @{} 'juhyunk0820/lab' 'tags'}
+  Assert-NotesTest ($records.Count -eq 100 -and @($records|Where-Object{$_ -is [array]}).Count -eq 0) 'full boxed page followed by boxed empty page keeps exactly one hundred records'
+  Assert-NotesTest ((& $module {$script:mock.tagRequests -join ','}) -ceq '1,2') 'boxed empty second page terminates pagination'
+
   foreach($case in @(@('patch','v0.1.1'),@('minor','v0.2.0'),@('major','v1.0.0'))) {
     $p=New-NotesFixture;$p.ReleaseType=$case[0]
     $result=Publish-LabReleaseNotes @p
     Assert-NotesTest ($result.version -ceq $case[1]) "correct $($case[0]) version"
+    Assert-NotesTest ((& $module {$script:mock.tagRequests -join ','}) -ceq '1') 'first publication with boxed empty tags stops after the first page'
     $feed=Get-Content -LiteralPath (Join-Path $p.RuntimeRoot 'events/lab-releases.json') -Raw|ConvertFrom-Json -AsHashtable
     Assert-NotesTest ($feed.releases.Count -eq 1 -and $feed.releases[0].commit -ceq $p.Commit -and $feed.releases[0].summary -ceq '공개 요약') 'safe feed matches reviewed source and actual success'
     $second=Publish-LabReleaseNotes @p
@@ -95,6 +176,11 @@ try {
   & $module {$script:mock.tags['v2.3.4']='f'*40}
   $p.ReleaseType='minor'
   Assert-NotesTest ((Publish-LabReleaseNotes @p).version -ceq 'v2.4.0') 'highest existing semantic version is the baseline'
+  $p=New-NotesFixture
+  & $module {$script:mock.tags['v2.9.9']='f'*40;$script:mock.tags['v2.10.0']='e'*40;$script:mock.tags['v0.1.1']='d'*40}
+  $p.ReleaseType='minor'
+  Assert-NotesTest ((Publish-LabReleaseNotes @p).version -ceq 'v2.11.0') 'boxed multiple existing tags use numeric SemVer ordering for the next release'
+  Assert-NotesTest ((& $module {$script:mock.writes -eq 2 -and $script:mock.tags.Count -eq 4}) -eq $true) 'multiple-tag publication creates one new tag and one release'
   Assert-NotesTest ((& $module {Get-NextNotesVersion 'v2.3.4' 'major'}) -ceq 'v3.0.0') 'major resets both minor and patch'
   Assert-NotesTest ((& $module {Get-NextNotesVersion 'v2.3.4' 'patch'}) -ceq 'v2.3.5') 'patch retains major and minor'
   Assert-NotesTest ((& $module {ConvertTo-NotesMarkdown '<img> [x](javascript:alert(1))'}) -ceq '&lt;img&gt; \[x\]\(javascript:alert\(1\)\)') 'published Markdown treats HTML and links as literal text'
