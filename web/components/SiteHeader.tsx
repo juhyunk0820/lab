@@ -4,7 +4,7 @@ import { PendingLink as Link } from "@/components/PendingLink";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { STUDIO_NAME, STUDIO_NAV, STUDIO_MARK, STUDIO_MENU_ICON, activeStudioItem, installStudioControls } from "@/lib/studio-shell";
+import { STUDIO_NAME, STUDIO_PRIMARY_NAV, STUDIO_ACTIVITY_NAV, STUDIO_ACTIVITY_LABEL, STUDIO_MARK, STUDIO_MENU_ICON, activeStudioItem, installStudioControls } from "@/lib/studio-shell";
 
 export function SiteHeader({ isOwner = false }: { isOwner?: boolean }) {
   const pathname = usePathname();
@@ -17,7 +17,11 @@ export function SiteHeader({ isOwner = false }: { isOwner?: boolean }) {
       <div id="studio-navigation" className="studio-menu" hidden>
         <p className="studio-menu-title">탐색</p>
         <nav className="site-nav" aria-label="사이트 탐색">
-          {STUDIO_NAV.map(item => <Link key={item.key} href={item.href} aria-current={active === item.key ? "page" : undefined}>{item.label}</Link>)}
+          {STUDIO_PRIMARY_NAV.map(item => <Link key={item.key} href={item.href} aria-current={active === item.key ? "page" : undefined}>{item.label}</Link>)}
+          <div className="studio-activity-group" role="group" aria-labelledby="studio-activity-title">
+            <p id="studio-activity-title" className="studio-activity-label">{STUDIO_ACTIVITY_LABEL}</p>
+            <div className="studio-activity-children">{STUDIO_ACTIVITY_NAV.map(item => <Link key={item.key} href={item.href} aria-current={active === item.key ? "page" : undefined}>{item.label}</Link>)}</div>
+          </div>
           {isOwner
             ? <Link className="studio-account-link" data-owner-home="true" href="/admin" prefetch={false}>관리자 화면</Link>
             : <a id="studio-login" className="studio-account-link" hidden>로그인</a>}

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { SilverArt } from "@/components/SilverArt";
 import { ContentSections } from "@/components/ContentSections";
 import { NoteList } from "@/components/NoteList";
+import { ProjectLinks } from "@/components/ProjectLinks";
 import { formatDate, getNotes, getProject, getProjects, getPortfolioSourceUrl, projectKindLabels } from "@/lib/content";
 import styles from "../projects.module.css";
 
@@ -36,6 +37,7 @@ export default async function ProjectPage({ params }: Props) {
         <div className={styles.visual}><SilverArt variant={project.art} /></div>
         <dl><div><dt>상태</dt><dd>{project.progress === "complete" ? "완료" : "진행 중"}</dd></div><div><dt>유형</dt><dd>{projectKindLabels[project.kind ?? "personal"]}</dd></div>{project.organization && <div><dt>진행 조직</dt><dd>{project.organization}</dd></div>}{project.engagement && <div><dt>계약 형태</dt><dd>{project.engagement}</dd></div>}<div><dt>기록 기준</dt><dd><time dateTime={project.updatedAt}>{formatDate(project.updatedAt)}</time></dd></div></dl>
         <h2>사용 기술</h2><div className="tags">{project.tags.map((tag) => <span className="tag" key={tag}>{tag}</span>)}</div>
+        <ProjectLinks links={project.links} title={project.title} />
         <Link href="#related-notes">관련 글 {notes.length}편 보기</Link>
         {sourceUrl && <a href={sourceUrl} target="_blank" rel="noopener noreferrer">포트폴리오 원문 보기</a>}
       </aside>

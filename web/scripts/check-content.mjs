@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { getProjectLinkUrl, projectLinkLabels } from "../lib/project-links.ts";
 
 const nonempty = (value) => typeof value === "string" && value.trim().length > 0;
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -41,6 +42,16 @@ export function validateCatalog(catalog) {
       let source;
       try { source = new URL(project.sourceUrl); } catch { assert.fail(`Invalid source URL: ${project.id}`); }
       assert(source.protocol === "https:" && source.hostname === "juhyunkang-portfolio.notion.site" && !source.port && !source.username && !source.password, `Untrusted source URL: ${project.id}`);
+    }
+    if (project.links !== undefined) {
+      assert(Array.isArray(project.links), `Invalid project links: ${project.id}`);
+      const destinations = new Set();
+      for (const link of project.links) {
+        assert(link && Object.hasOwn(projectLinkLabels, link.kind) && nonempty(link.url) && getProjectLinkUrl(link), `Untrusted project link: ${project.id}`);
+        assert(link.label === undefined || (nonempty(link.label) && link.label.length <= 32), `Invalid project link label: ${project.id}`);
+        assert(!destinations.has(link.url), `Duplicate project link: ${project.id}`);
+        destinations.add(link.url);
+      }
     }
   }
   for (const note of catalog.notes) {

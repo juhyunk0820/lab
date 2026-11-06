@@ -1,11 +1,15 @@
 /** Static shared UI only. Never put credentials, form values or private content here. */
 export const STUDIO_NAME = "Juhkang Lab";
-export const STUDIO_NAV = [
+export const STUDIO_PRIMARY_NAV = [
   { key: "studio", href: "/", label: "스튜디오" },
   { key: "projects", href: "/projects", label: "프로젝트" },
-  { key: "blog", href: "/blog", label: "최근 작업 기록" },
-  { key: "github", href: "/#github-activity", label: "GitHub 커밋" },
 ] as const;
+export const STUDIO_ACTIVITY_LABEL = "최근 활동";
+export const STUDIO_ACTIVITY_NAV = [
+  { key: "blog", href: "/blog", label: "최근 작업 기록" },
+  { key: "github", href: "/#github-activity", label: "최근 GitHub 커밋" },
+] as const;
+export const STUDIO_NAV = [...STUDIO_PRIMARY_NAV, ...STUDIO_ACTIVITY_NAV] as const;
 
 export const STUDIO_MARK = `<svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true" focusable="false"><defs><linearGradient id="studio-silver" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f5f6f7"/><stop offset=".42" stop-color="#b8bdc4"/><stop offset=".66" stop-color="#e5e7ea"/><stop offset="1" stop-color="#8b929c"/></linearGradient></defs><path d="M7 9 24 4l6 5v19l-17 5-6-5Z" fill="url(#studio-silver)" stroke="currentColor" stroke-width="1"/><path d="m7 9 6 5 17-5M13 14v19" fill="none" stroke="currentColor" stroke-width=".8" opacity=".6"/><path d="M21 13v8c0 4-2 6-5 5m8-12v10l3-1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 export const STUDIO_THEME_ICON = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><g class="studio-sun"><circle cx="12" cy="12" r="3.8"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g><path class="studio-moon" d="M20.4 14a8.5 8.5 0 0 1-10.4-10.4A8.5 8.5 0 1 0 20.4 14Z"/></svg>`;
@@ -177,6 +181,9 @@ export const STUDIO_SHELL_CSS = `
 .studio-menu .site-nav a{display:flex;align-items:center;min-height:44px;padding:10px 12px;border:1px solid transparent;border-radius:4px;color:var(--muted);font-size:13px;text-decoration:none}
 .studio-menu .site-nav a:is(:hover,:focus-visible){border-color:var(--interactive-edge,var(--edge));background:var(--interactive-surface,var(--bg));color:var(--ink);box-shadow:0 2px 8px #0000000a}
 .studio-menu .site-nav a[aria-current]{border-color:var(--edge);background:var(--panel,var(--bg));color:var(--ink);font-weight:600}
+.studio-activity-group{margin-top:12px;padding-top:16px;border-top:1px solid var(--edge)}
+.studio-activity-label{margin:0 12px 10px;color:var(--ink);font-size:13px;font-weight:600}
+.studio-activity-children{display:grid;gap:4px;margin-left:18px;padding-left:10px;border-left:1px solid var(--edge)}
 .studio-menu .site-nav .studio-account-link{margin-top:8px;border-top-color:var(--edge);color:var(--ink)}
 .site-header [hidden]{display:none!important}.site-header :where(a,button):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 :root{scroll-padding-top:90px;scroll-behavior:smooth}.skip-link{z-index:100}
@@ -193,7 +200,8 @@ body,.site-header,.app-shell :where(.panel,.box,.site-footer,input,textarea,sele
 /** Uses only fixed UI strings and a trusted server boolean; no input is echoed. */
 export function studioHeaderHtml(page: string, isOwner: boolean): string {
   const active = activeStudioItem(page);
-  const links = STUDIO_NAV.map((item) => `<a href="${item.href}"${item.key === active ? ' aria-current="page"' : ""}>${item.label}</a>`).join("");
+  const renderLink = (item: (typeof STUDIO_NAV)[number]) => `<a href="${item.href}"${item.key === active ? ' aria-current="page"' : ""}>${item.label}</a>`;
+  const links = STUDIO_PRIMARY_NAV.map(renderLink).join("") + `<div class="studio-activity-group" role="group" aria-labelledby="studio-activity-title"><p id="studio-activity-title" class="studio-activity-label">${STUDIO_ACTIVITY_LABEL}</p><div class="studio-activity-children">${STUDIO_ACTIVITY_NAV.map(renderLink).join("")}</div></div>`;
   const account = isOwner ? `<a class="studio-account-link" data-owner-home="true" href="/admin"${page.startsWith("/admin") ? ' aria-current="page"' : ""}>관리자 화면</a>` : `<a id="studio-login" class="studio-account-link"${page === "/login" ? ' aria-current="page"' : ""} hidden>로그인</a>`;
   return `<header class="site-header"><div id="studio-header-inner" class="studio-header-inner"><a id="studio-brand" class="studio-brand" href="/" aria-label="Juhkang Lab 홈">${STUDIO_MARK}<span>${STUDIO_NAME}</span></a><div class="studio-actions"><button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false" aria-label="다크 테마" title="다크로 보기" hidden>${STUDIO_THEME_ICON}<span id="theme-label" class="studio-control-label">다크로 보기</span></button><button id="studio-menu-toggle" class="studio-menu-toggle" type="button" aria-label="탐색 메뉴" aria-expanded="false" aria-controls="studio-navigation" title="메뉴 열기" hidden>${STUDIO_MENU_ICON}</button></div><div id="studio-navigation" class="studio-menu" hidden><p class="studio-menu-title">탐색</p><nav class="site-nav" aria-label="사이트 탐색">${links}${account}</nav></div></div></header>`;
 }

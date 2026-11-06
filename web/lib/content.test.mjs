@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import { validateCatalog } from "../scripts/check-content.mjs";
+import { getProjectLinkUrl } from "./project-links.ts";
 
 const fixture = JSON.parse(await readFile(new URL("./fixtures/private-content.json", import.meta.url), "utf8"));
 const catalog = await readFile(new URL("../content/public.json", import.meta.url), "utf8");
@@ -83,4 +84,30 @@ test("owner-confirmed career, personal and team projects retain the freelance co
       assert.equal(project.engagement, "프리랜서 계약");
     }
   }
+});
+
+test("project destinations reject executable URLs, lookalike hosts and mismatched store entries", () => {
+  const valid = [
+    { kind: "github", url: "https://github.com/Artiv-Juhkang/Artiv-FE" },
+    { kind: "googlePlay", url: "https://play.google.com/store/apps/details?id=com.anlicy.petdoctor" },
+    { kind: "appStore", url: "https://apps.apple.com/kr/app/id6484592134" },
+  ];
+  for (const link of valid) assert.equal(getProjectLinkUrl(link), link.url);
+  const rejected = [
+    { kind: "github", url: "javascript:alert(1)" },
+    { kind: "github", url: "https://github.com.evil.example/owner/repo" },
+    { kind: "github", url: "https://user:pass@github.com/owner/repo" },
+    { kind: "github", url: "https://github.com:8443/owner/repo" },
+    { kind: "github", url: "http://github.com/owner/repo" },
+    { kind: "github", url: "https://github.com/login" },
+    { kind: "googlePlay", url: "https://play.google.com/store/apps/details" },
+    { kind: "appStore", url: "https://apps.apple.com/kr/app/unknown" },
+    { kind: "github", url: valid[1].url },
+    { kind: "unknown", url: valid[0].url },
+  ];
+  for (const link of rejected) {
+    assert.equal(getProjectLinkUrl(link), null, link.url);
+    assert.throws(() => validateCatalog({ projects: [{ ...fixture.projects[0], links: [link] }], notes: [] }), /Untrusted project link/);
+  }
+  assert.throws(() => validateCatalog({ projects: [{ ...fixture.projects[0], links: [valid[0], valid[0]] }], notes: [] }), /Duplicate project link/);
 });

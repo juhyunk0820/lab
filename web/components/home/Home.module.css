@@ -83,7 +83,7 @@
 .projectCollection :global(.cards) { gap: 16px; }
 .projectCollection :global(.project-card) { border: 1px solid color-mix(in srgb, var(--edge) 72%, var(--bg)); border-radius: 8px; background: var(--bg); }
 .projectCollection :global(.card) { border-radius: 8px; }
-.projectCollection :global(.project-cover) { height: 120px; margin: 0; border-radius: 7px 7px 0 0; }
+.projectCollection :global(.project-cover) { margin: 0; }
 .projectCollection :global(.project-card-copy) { padding: 14px 14px 13px; }
 .projectCollection :global(.project-card-copy h3) { font-size: 18px; margin: 0 0 5px; }
 .projectCollection :global(.project-card-copy p) { line-height: 1.8; }
@@ -129,8 +129,6 @@
   .sectionHeading p { max-width: 32ch; font-size: 11px; }
   .sectionAction { font-size: 11px; }
   .projectCollection :global(.cards) { gap: 12px; }
-  .projectCollection :global(.card) { grid-template-columns: 78px minmax(0,1fr); gap: 0; }
-  .projectCollection :global(.project-cover) { height: 82px; margin: 14px 0 0 10px; border-radius: 5px; }
   .projectCollection :global(.project-card-copy) { padding: 12px; }
   .projectCollection :global(.project-card-copy h3) { font-size: 17px; }
   .noteCollection :global(.row) { grid-template-columns: 69px minmax(0,1fr) 10px; gap: 8px; padding-block: 14px; }
@@ -141,8 +139,6 @@
   .name { font-size: 38px; }
   .role { font-size: 15px; }
   .section { padding: 20px 14px; }
-  .projectCollection :global(.card) { grid-template-columns: 61px minmax(0,1fr); }
-  .projectCollection :global(.project-cover) { height: 66px; margin-left: 8px; }
   .projectCollection :global(.project-card-copy) { padding-inline: 10px; }
   .noteCollection :global(.row) { grid-template-columns: 61px minmax(0,1fr) 8px; gap: 6px; }
   .noteCollection :global(.note-row time) { font-size: 9px; }

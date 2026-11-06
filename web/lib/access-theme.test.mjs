@@ -17,6 +17,12 @@ const login = await import("../app/login/route.ts");
 hook.deregister();
 
 const pages = ["/login", "/admin", "/admin/logs"];
+test("public and private headers retain named activity children within one navigation group", () => {
+  const html = studioHeaderHtml("/blog", false);
+  assert.match(html, /role="group" aria-labelledby="studio-activity-title"/);
+  assert.match(html, /id="studio-activity-title"[^>]*>최근 활동<\/p>/);
+  assert.match(html, /class="studio-activity-children"><a href="\/blog" aria-current="page">최근 작업 기록<\/a><a href="\/#github-activity">최근 GitHub 커밋<\/a>/);
+});
 async function output(page) {
   const response = ownerHtml("테마 검사", '<p>private-content-canary</p>', "GET", page);
   const html = await response.text();
