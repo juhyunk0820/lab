@@ -1,6 +1,6 @@
-# Silver A · 실제 앱 UI 계약
+# 개인 Lab · 실제 앱 UI 계약과 검증
 
-## 개인 Lab 홈 개편 · 2026-11-06 (구현 중)
+## 개인 Lab 홈 개편 · 2026-11-06 (최신)
 
 이번 사용자 요청은 Silver A 단순 시안을 실제 개인 서비스로 확장하는 것이다. 기존 검증은 아래 이력에 보존하며, 이번 코드와 브라우저 검증은 이 절에 통합한다. 디자인 담당은 홈·공통 레이아웃/CSS·헤더·테마·프로젝트/기록 컴포넌트와 필요한 인라인 그림을 수정한다. 콘텐츠·목록 라우트·권한·운영 배포는 각 담당 범위다.
 
@@ -13,13 +13,35 @@
 - 컴포넌트 계약: `ProjectCards`는 기존 `projects`에 선택 `notes`, `layout="gallery"|"featured"`를 추가한다. `NoteList`는 기존 `notes/projects`에 선택 `variant="default"|"home"`를 추가한다. 공개 자료만 전달하며 초안이나 관리자 상태를 받지 않는다. 기존 호출은 그대로 동작한다.
 - 권한 계약: `layout`의 `getOwnerSession`, `force-dynamic`, Node 런타임과 `isOwner` 전달을 보존한다. 오너 링크의 `data-owner-home`, `prefetch={false}`와 외부 임시 입구의 로그인 숨김을 유지한다. CSS로 권한을 판정하지 않는다.
 
-이번 구현·검증 완료 후 실제 결과와 남은 통합 작업을 여기에 기록한다.
+### 구현한 화면과 시각 자산
+
+- [실제 홈](../../web/app/page.tsx)은 `/#about`의 짧은 소개·포트폴리오 링크, 입체 작업대, 대표 프로젝트 세 개, 최근 글 세 편과 두 이야기 갈래로 구성했다. 전체 프로젝트·글 수는 발행 데이터에서 읽는다. 현재는 **전체 5개/4편**을 표시한다.
+- [프로젝트 카드](../../web/components/ProjectCards.tsx)는 개인/협업 구분과 `role`의 맡은 일을 표시한다. `complete`는 서비스 운영 종료를 뜻하지 않는 **‘작업 완료’**로 표기한다. 실제 관련 글만 별도 링크로 연결하고 중첩 링크를 만들지 않는다. 한 프로젝트만 있을 때는 넓은 가로 카드로 배치하는 분기를 갖췄다.
+- [인라인 그림](../../web/components/LabArtwork.tsx)은 `LabArtwork`와 `ProjectArtwork`를 제공한다. 작업대 외에 Lab은 서버 패널, AI 펫닥터는 발바닥 오브제, Healing Sound는 헤드폰, Artiv는 캔버스, Malsami는 책으로 구분했다. 외부 이미지·폰트·신규 공개 자산 경로 없이 모드별 CSS 변수와 고유 SVG ID를 사용한다. 장식 그림이며 실제 앱 화면이나 운영 상태 수치가 아니다.
+- [공통 헤더](../../web/components/SiteHeader.tsx)는 프로젝트·이야기·소개와 계정/테마 동작을 구분한다. 서버가 확인한 `isOwner`, `data-owner-home`, 관리자·로그인 `prefetch={false}`를 유지했다. [루트 레이아웃](../../web/app/layout.tsx)의 세션 검사·동적 렌더링·Node 런타임은 그대로다.
+- [CSS](../../web/app/silver.css)는 현재 클래스 계약을 구현한다. `.profile-workbench`, `.workbench-stage`, `.section-heading`, `.project-gallery--featured`, `.project-card-copy`, `.project-role`, `.journal-layout`, `.note-row`, `.journal-directory`가 새 홈의 주요 경계다. 목록·상세 담당의 CSS Modules와 전역 `header`/`nav` 규칙이 충돌하지 않도록 사이트 헤더만 지정한다.
+
+### 실제 검증과 인계
+
+| 검증 | 실제 결과 |
+| --- | --- |
+| 타입·콘텐츠·프로덕션 빌드 | TypeScript 검사와 `npm run build` 통과. 기존 공개 콘텐츠 검사 5개도 통과했다. 처음 샌드박스 빌드는 Windows 정션 생성 권한으로 실패했으며, 동일 소스를 일반 실행 권한으로 빌드해 통과했다. |
+| 실제 standalone | 생성된 standalone을 별도의 임시 루프백 포트에서 실행했다. 개발·운영 컨테이너의 빌드·교체·중지는 하지 않았다. 현재 발행 프로젝트 5개와 글 4편을 사용하는 실제 Next 페이지로 검사했다. |
+| 두 테마와 hydration | standalone의 로그인 링크 표시, 다크 전환·새로고침 유지·라이트 복귀가 정상이다. 개발 입구에서는 초기 hydration 정지를 재현했고, 총괄이 `allowedDevOrigins`의 루프백 허용을 적용하고 재빌드한 뒤 로그인 링크·테마 저장이 동작함을 다시 확인했다. 설정 파일은 디자인 담당이 변경하지 않았다. |
+| 반응형 | 1280/768/740/390/320px을 확인했다. 740px에서 그림이 8px 넘치던 문제는 작업대의 `overflow: hidden`으로, 320px에서 스크롤바 폭만큼 넘치던 문제는 루트 고정 최소 너비를 제거해 수정했다. 최종 320px에서 실제 내용 폭과 스크롤 폭은 모두 305px이었다. 홈·5개 카드 목록·이야기에서 가로 넘침이 없다. |
+| 링크·키보드 | 홈의 전체 5개 링크, 다섯 카드의 서로 다른 그림·맡은 일, `/#about`, `/blog#stories` 이동과 개발/이야기 앵커를 확인했다. 첫 Tab은 건너뛰기 링크에 초점을 주며 테두리가 보인다. 외부 포트폴리오 링크에는 새 탭 안내를 제공한다. |
+| HTTP·공개 경계 | 기존 `check:http`로 홈·목록·프로젝트 5개·글 4개·미발행/미등록 경로 404·생존 JSON·익명 관리자 진입 링크 부재·`no-store`를 검사해 통과했다. 임시 standalone은 DB 비밀을 연결하지 않아 readiness는 예상한 503 `not-ready`였다. 실제 운영 DB 실패로 판정하지 않는다. |
+| 콘솔·마무리 | 최종 standalone 및 재빌드된 개발 탭에 warning/error 콘솔 항목이 없었다. 뷰포트 임시 설정을 해제하고 테마를 라이트로 복귀했다. 임시 미리보기 프로세스와 로컬 `next dev`가 생성한 미추적 안내 파일은 검증 후 정리했다. |
+
+실제 브라우저에서 확인한 로컬 빌드: [데스크탑 라이트](silver-a/lab-redesign-light.jpg) · [홈 전체](silver-a/lab-redesign-full.jpg) · [모바일 다크](silver-a/lab-redesign-mobile-dark.jpg). 로컬 화면에는 로그인 링크가 있다. 공개 터널에는 표시하지 않는다. 운영 배포 시점과 외부 주소에서의 결과는 [통합 운영 기록](../STATUS.md)에서 확인한다.
 
 ---
 
+## 초기 Silver A 구현·검증 (이력)
+
 기준: 2026-11-06. 사용자가 선택한 [Silver A 인계서](silver-a-handoff.md)와 [원본 시안](silver-a/index.html)을 그대로 옮긴다. 화면 담당 소유 파일은 [앱 CSS](../../web/app/silver.css), [그래픽 컴포넌트](../../web/components/SilverArt.tsx), 이 문서 세 개다. STATUS와 전체 앱 검증은 총괄에서 통합한다.
 
-**현재 상태:** 같은 날 재배포한 버전에서 외부 RSC 응답 형식과 내부 로그인 테마의 두 실패를 재검증해 모두 통과했다. 아래의 최초 실패는 이력이며, 마지막 ‘재배포 재검증’이 현재 판정이다. 실제 계정 로그인·오너 데이터·서비스 자동복구는 이번 UI 재검증 범위가 아니다.
+**당시 판정:** 같은 날 재배포한 버전에서 외부 RSC 응답 형식과 내부 로그인 테마의 두 실패를 재검증해 모두 통과했다. 아래는 초기 Silver A 구현의 검증 이력이다. 최신 홈 개편 판정은 문서 맨 위를 따른다.
 
 ## 그래픽과 가져오기
 
@@ -94,7 +116,7 @@ Windows Chrome 실제 탭에서 데스크탑 루프백 운영 입구와 총괄�
 
 최초 화면 증거는 저장소 밖에 `lab-live-public-desktop.jpg`, `lab-live-public-mobile.jpg`, `lab-live-internal-mobile-dark.jpg`, `lab-live-internal-login-320.jpg`로 보관했다. 저장소 문서는 이 로컬 이미지나 특정 컴퓨터의 절대 경로 없이도 다음 검증을 이어갈 수 있게 유지한다.
 
-## 재배포 재검증 · 2026-11-06 (현재 상태)
+## 재배포 재검증 · 2026-11-06 (초기 버전 이력)
 
 총괄이 같은 입구에 재배포한 뒤 Chrome 탭을 새로고침해 확인했다. 빈 `_rsc` 리디렉션 처리를 추가한 마지막 게이트웨이 배포 이후에도 목록 → 프로젝트 → 글 → 뒤로 가기 흐름을 다시 검사했다. 임시 호스트명은 기록하지 않는다.
 

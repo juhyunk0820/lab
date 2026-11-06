@@ -69,6 +69,18 @@
 
 무료이면서 터널을 다시 켜도 같은 주소가 꼭 필요해지면, ngrok의 계정당 자동 배정 개발 도메인도 비교할 수 있다. 이름을 직접 고를 수 없고 무료 HTML에는 방문 안내 화면이 붙는다. 현재 Lab에는 설치·연결하지 않았다. 기존 임시 링크로 충분하면 바꿀 필요가 없다. [ngrok 무료 플랜 제한](https://ngrok.com/docs/pricing-limits/free-plan-limits)
 
+Windows에서 마지막 재기동 **이후에 발급된** 무료 주소만 확인하려면 아래 PowerShell을 쓴다. 출력이 없으면 최신 주소가 아직 발급 또는 기록되지 않은 상태다. 지난 주소를 영구 링크로 저장하지 않는다.
+
+```powershell
+$tunnelName = 'lab-prod-preview-tunnel-1'
+$tunnelStart = docker --context desktop-linux inspect --format '{{.State.StartedAt}}' $tunnelName
+if ($LASTEXITCODE -eq 0) {
+    docker --context desktop-linux logs --since $tunnelStart $tunnelName 2>&1 |
+        Select-String -Pattern 'https://[a-z0-9-]+\.trycloudflare\.com\b' -AllMatches |
+        ForEach-Object { $_.Matches.Value } | Select-Object -Last 1
+}
+```
+
 **제안:** 이름을 계속 쓸 생각이 확실하다면 `juhkang.kr`만 1년 등록하고, 부담을 더 줄이고 싶다면 임시 주소로 검토를 이어간다. 1년 등록은 당장 낼 돈이 작지만 갱신 관리와 향후 가격 변동을 감수한다. 5년 선납은 관리 횟수를 줄이고 등록한 기간을 확보하지만 초기 지출이 크고 이름을 바꾸면 남은 기간이 아까울 수 있다. 보류 중에는 다른 사람이 먼저 등록할 가능성이 있다. 이는 선택지 설명이며 구매 결정은 아니다.
 
 ## 5. 구매하기로 정했을 때의 순서
