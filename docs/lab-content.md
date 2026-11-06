@@ -33,7 +33,7 @@
 | AI 펫닥터 | 대모산개발단에서 수행한 외주이며 소스는 클라이언트 소유다. 카드·상세에 **Private**와 소유 안내를 표시하고, 코드·개발 기록 모두 GitHub 버튼은 표시하지 않는다. 확인된 [Google Play](https://play.google.com/store/apps/details?id=com.anlicy.petdoctor)·[App Store](https://apps.apple.com/kr/app/id6484592134)만 유지한다. |
 | Artiv | 사용자 지정 [Organization](https://github.com/Artiv-Juhkang) 한 개만 표시한다. 개별 FE/BE 저장소 버튼은 제거했다. 로컬 개발 단계로 스토어 버튼은 없다. |
 | Malsami | 사용자가 실제 스토어 주소가 없음을 확인했다. 스토어·GitHub 버튼 모두 표시하지 않는다. |
-| Healing Sound | 대모산개발단에서 수행한 클라이언트 소유 외주다. 카드·상세에 **Private**와 소유 안내를 표시하며 GitHub 링크를 게시하지 않는다. 스토어 주소도 없다. |
+| Healing Sound | 대모산개발단에서 수행한 클라이언트 소유 외주다. 카드·상세에 **Private**와 소유 안내를 표시하며 GitHub 링크를 게시하지 않는다. 확인된 스토어 주소가 없어 스토어 버튼도 생략한다. |
 | 개인 홈랩 | Lab 저장소는 비공개 상태다. 공개 여부를 변경하거나 방문자용 GitHub 링크를 넣지 않았다. |
 
 새 링크는 소유자가 게시를 허용한 범위에서만 `web/content/public.json`에 추가한다. `clientOwnedCode: true`는 페이지 공개 여부와 별개로 **클라이언트 소유 비공개 코드**를 뜻한다. 이 값이 참이면 GitHub 종류의 링크를 빌드 전 거절하고, 공개 조회 함수에서도 제거한다. 따라서 사용자 지정을 바꾸지 않고 외주 저장소 링크를 다시 넣지 않는다. 일반 형식 예시는 다음과 같다.
