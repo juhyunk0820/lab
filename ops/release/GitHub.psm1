@@ -1,17 +1,25 @@
 #requires -Version 7.0
-$repoApi = 'https://api.github.com/repos/juhyunk0820/lab'
+function Assert-DeliveryRepository {
+    param([string]$Repository)
+    if ($Repository -cnotmatch '^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}/[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$') { throw 'Invalid GitHub repository identity.' }
+}
 
 function Get-LabApiHeaders {
+    param([string]$Repository = 'juhyunk0820/lab')
+    Assert-DeliveryRepository $Repository
     $env:GCM_INTERACTIVE = 'never'
     $env:GIT_TERMINAL_PROMPT = '0'
-    $query = "protocol=https`nhost=github.com`npath=juhyunk0820/lab.git`n"
+    $query = "protocol=https`nhost=github.com`npath=$Repository.git`n"
     $record = ConvertFrom-StringData (($query | git credential fill) -join "`n")
     if ($LASTEXITCODE -ne 0 -or -not $record.password) { throw 'GitHub repository authentication unavailable.' }
     return @{ Authorization = 'Bearer ' + $record.password; Accept = 'application/vnd.github+json'; 'User-Agent' = 'Lab-desktop-delivery' }
 }
 
 function Invoke-LabRepoApi {
-    param([hashtable]$Headers, [string]$Path, [ValidateSet('GET','POST','PUT')][string]$Method='GET', $Body)
+    param([hashtable]$Headers, [string]$Path, [ValidateSet('GET','POST','PUT')][string]$Method='GET', $Body,
+      [string]$Repository = 'juhyunk0820/lab')
+    Assert-DeliveryRepository $Repository
+    $repoApi = "https://api.github.com/repos/$Repository"
     if ($Path -notmatch '^/[a-zA-Z0-9_./?=&%-]+$' -or $Path -match '(^|/)\.\.(/|$)') { throw 'Invalid repository API path.' }
     $params = @{ Uri = $repoApi + $Path; Headers = $Headers; Method = $Method; TimeoutSec = 30; MaximumRedirection = 0 }
     if ($null -ne $Body) { $params.Body = $Body | ConvertTo-Json -Depth 7 -Compress; $params.ContentType = 'application/json' }
@@ -19,7 +27,10 @@ function Invoke-LabRepoApi {
 }
 
 function Save-LabArtifact {
-    param([hashtable]$Headers, $Artifact, [string]$OutDir)
+    param([hashtable]$Headers, $Artifact, [string]$OutDir,
+      [string]$Repository = 'juhyunk0820/lab', [switch]$Plan)
+    Assert-DeliveryRepository $Repository
+    $repoApi = "https://api.github.com/repos/$Repository"
     if ($Artifact.id -notmatch '^[0-9]+$' -or $Artifact.digest -notmatch '^sha256:[0-9a-f]{64}$' -or
         $Artifact.size_in_bytes -gt 1GB -or $Artifact.expired) { throw 'Expired or invalid GitHub artifact.' }
     $handler = [Net.Http.HttpClientHandler]::new()
@@ -44,10 +55,11 @@ function Save-LabArtifact {
     }
     $bundle=[IO.Compression.ZipFile]::OpenRead($zip)
     try {
-        if ($bundle.Entries.Count -ne 2) { throw 'Unexpected archive contents.' }
-        foreach ($name in 'manifest.json','lab-web.tar.gz') {
+        $expected = if ($Plan) { @('plan.json') } else { @('manifest.json','lab-web.tar.gz') }
+        if ($bundle.Entries.Count -ne $expected.Count) { throw 'Unexpected archive contents.' }
+        foreach ($name in $expected) {
             $entry=$bundle.GetEntry($name)
-            $limit=if($name -eq 'manifest.json'){16KB}else{1GB}
+            $limit=if($name -in @('manifest.json','plan.json')){64KB}else{1GB}
             if (-not $entry -or $entry.Length -le 0 -or $entry.Length -gt $limit) { throw "Missing or oversized $name." }
             [IO.Compression.ZipFileExtensions]::ExtractToFile($entry,(Join-Path $OutDir $name),$false)
         }

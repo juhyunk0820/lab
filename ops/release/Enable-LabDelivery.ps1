@@ -1,7 +1,10 @@
 #requires -Version 7.0
 [CmdletBinding()]
-param()
+param([string]$ProfilePath = (Join-Path $PSScriptRoot '../pipeline/projects/lab.json'))
 $ErrorActionPreference='Stop'
+Import-Module (Join-Path $PSScriptRoot 'DeliveryPolicy.psm1') -Force
+$profile=Read-DeliveryProfile $ProfilePath
+if($profile.adapter -cne 'lab-desktop' -or $profile.id -cne 'lab'){throw 'This desktop installer supports the registered Lab adapter.'}
 $runtime=Join-Path $env:USERPROFILE '.lab-server/delivery/agent'
 $name='LabServer-lab-prod-web-delivery'
 $exe=(Get-Process -Id $PID).Path
@@ -35,9 +38,11 @@ try {
             if (-not $process.WaitForExit(5000)) { throw 'The previous delivery worker did not exit.' }
         } elseif ($process) { throw 'Delivery worker changed during installation.' }
     }
-    foreach ($file in 'GitHub.psm1','Invoke-LabDelivery.ps1','../Start-LabTask.vbs') {
+    foreach ($file in 'GitHub.psm1','DeliveryPolicy.psm1','Invoke-LabDelivery.ps1','../Start-LabTask.vbs') {
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot $file) -Destination $runtime -Force
     }
+    Copy-Item -LiteralPath $ProfilePath -Destination (Join-Path $runtime 'project.json') -Force
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../pipeline/documentation-paths.json') -Destination (Join-Path $runtime 'documentation-paths.json') -Force
     $identity=[Security.Principal.WindowsIdentity]::GetCurrent().Name
     $settings=New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -StartWhenAvailable -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -RestartInterval (New-TimeSpan -Minutes 1) -RestartCount 3
     $task=@{

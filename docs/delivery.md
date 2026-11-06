@@ -5,11 +5,13 @@
 | 순서 | 작업 | 확인 위치 |
 |---|---|---|
 | 1 | 최신 `develop`에서 작업하고 기능 PR의 대상을 `develop`으로 지정한다. 직접 `develop`에 올리는 방법도 지원한다. | 개발 웹과 [브랜치별 CI](https://github.com/juhyunk0820/lab/actions/workflows/lab-ci.yml) |
-| 2 | GitHub의 Windows 러너가 등록 도구와 계정 파일 권한을 검사한다. 이어서 Linux 러너가 개발 웹·시험 DB와 운영 이미지의 공개 페이지·오너 로그인·권한·DB 준비 상태를 검사한다. 성공한 브랜치 push의 이미지를 커밋 SHA와 해시가 있는 아티팩트에 보관한다. | [CI 구현·시험 명령](../ops/ci/README.md) |
+| 2 | 공통 workflow가 프로젝트 프로필과 실제 변경을 판별한다. 전체 검사에서는 Windows와 Linux 검사를 병렬로 실행하고, 모든 필요한 작업이 통과해야 고정된 필수 검사 `Lab CI gate`가 성공한다. feat push는 소스 검사, 문서 전용은 가벼운 정책 검사만 수행한다. | [공통 CI와 계획 artifact](delivery-ci.md) |
 | 3 | 이번 릴리스에 넣을 기능이 모두 준비되면 `develop → main` PR을 머지한다. 데스크탑 CD는 `develop`의 성공한 push와 **실제 main 머지 커밋에서 다시 성공한 push**를 모두 확인한다. | [운영 브랜치](https://github.com/juhyunk0820/lab/tree/main) |
-| 4 | 로그인 중인 데스크탑의 예약 작업이 약 1분마다 GitHub를 확인한다. 머지 커밋의 아티팩트만 내려받아 ZIP·이미지 아카이브·Docker 이미지 ID를 대조한다. 후보 웹에서 개발 DB를 읽고 HTTP 검사를 통과한 뒤 운영 웹만 교체한다. | [배포 구현](../ops/delivery/) · [운영 배포 이력](https://github.com/juhyunk0820/lab/deployments) |
+| 4 | 로그인 중인 데스크탑의 예약 작업이 약 1분마다 GitHub를 확인한다. 성공한 main push의 계획을 검증해 코드 변경이면 이미지·후보 HTTP를 검사하고 운영 웹만 교체한다. 문서 전용이면 실제 실행 커밋과 변경 경로를 대조한 뒤 웹을 재시작하지 않는다. | [호스트 등록·실제 복구 시험](delivery-profiles.md) · [운영 배포 이력](https://github.com/juhyunk0820/lab/deployments) |
 
 데스크탑이 꺼져 있거나 GitHub/Docker 연결이 끊기면 기존 사이트 또는 배포 감시가 해당 호스트의 가용성에 영향을 받는다. 감시가 돌아오면 현재 `main`을 다시 확인한다. PR과 개발 브랜치에서는 운영 Docker·자격·볼륨을 사용할 수 없다. 운영 웹을 교체하면 메모리 세션을 쓰는 오너는 다시 로그인해야 한다.
+
+main은 PR과 `Lab CI gate` 통과를 요구하는 브랜치 보호를 적용했다. `Lab desktop deployment`는 검사 후 실제 배포 또는 문서 전용 무변경 처리가 성공했는지 표시한다. 운영에 무엇이 실행 중인지는 plan의 목표 SHA와 실제 `deployedCommit`을 구분해 확인한다.
 
 ## 운영자가 확인할 파일
 

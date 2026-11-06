@@ -212,6 +212,47 @@ test("controller cleanup supports route changes and React strict reinstallation 
   cleanup();
 });
 
+test("exit effects never delay hiding, inertness or focus boundaries during rapid reversals", async () => {
+  const state = browser((await output("/login")).scripts);
+  assert.equal(state.panel.inert, true);
+  assert.equal(state.panel.attrs["aria-hidden"], "true");
+  for (let i = 0; i < 30; i++) {
+    state.menu.dispatch("click");
+    assert.equal(state.panel.hidden, false);
+    assert.equal(state.panel.inert, false);
+    assert.equal(state.panel.attrs["aria-hidden"], "false");
+    assert.equal(state.document.activeElement, state.links[0]);
+    state.menu.dispatch("click");
+    assert.equal(state.panel.hidden, true);
+    assert.equal(state.panel.inert, true);
+    assert.equal(state.panel.attrs["aria-hidden"], "true");
+    assert.equal(state.menu.attrs["aria-expanded"], "false");
+    assert.equal(state.document.activeElement, state.menu);
+  }
+});
+
+test("location changes close an open panel and focus departure preserves the new outside focus", async () => {
+  const state = browser((await output("/login")).scripts);
+  state.menu.dispatch("click");
+  state.window.location.pathname = "/projects/example";
+  state.window.dispatch("popstate");
+  assert.equal(state.panel.hidden, true);
+  assert.equal(state.panel.inert, true);
+  assert.equal(state.links[1].attrs["aria-current"], "page");
+  state.menu.dispatch("click");
+  state.window.location.pathname = "/";
+  state.window.location.hash = "#github-activity";
+  state.window.dispatch("hashchange");
+  assert.equal(state.panel.hidden, true);
+  assert.equal(state.links[3].attrs["aria-current"], "location");
+  state.menu.dispatch("click");
+  const field = {};
+  state.document.activeElement = field;
+  state.document.dispatch("focusin", { target: field });
+  assert.equal(state.panel.hidden, true);
+  assert.equal(state.document.activeElement, field);
+});
+
 test("anonymous SSR has no private href; only exact loopback hosts receive a login link", async () => {
   const html = studioHeaderHtml("/", false);
   assert.ok(!/href="\/(?:login|admin)/.test(html));

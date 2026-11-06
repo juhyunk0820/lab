@@ -32,7 +32,7 @@ Windows PowerShell 7에서 아래 절차를 사용한다. DB 초기화 도구는
 | 오너·로그 | [계정과 권한](docs/design/owner-viewer.md) · [호스트 로그 수집기](ops/collect-events.mjs) |
 | DB | [버전, 데이터 경계, 백업·복원](docs/database.md) |
 | 서버 복구 | [감시기와 장애 시험](docs/design/server.md) |
-| 개발에서 운영으로 배포 | [feat → develop → main, GitHub Actions와 데스크탑 자동 배포](docs/delivery.md) |
+| 개발에서 운영으로 배포 | [feat → develop → main](docs/delivery.md) · [공통 CI](docs/delivery-ci.md) · [프로필과 실패 복구](docs/delivery-profiles.md) |
 | NAS 이전·백업 | [이전 계획과 재현 시험](docs/design/release.md) |
 | 전체 순서 | [로드맵](docs/00-lab-roadmap.md) |
 

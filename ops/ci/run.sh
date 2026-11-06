@@ -8,17 +8,20 @@ die() { printf '%s\n' "$*" >&2; exit 1; }
 [[ ${GITHUB_RUN_ID:-} =~ ^[0-9]+$ && ${GITHUB_RUN_ATTEMPT:-} =~ ^[0-9]+$ ]] || die 'Invalid workflow run identity.'
 [[ ${LAB_CI_COMMIT:-} =~ ^[0-9a-f]{40}$ ]] || die 'A full commit SHA is required.'
 [[ ${LAB_CI_PUBLISH:-} == true || ${LAB_CI_PUBLISH:-} == false ]] || die 'Invalid artifact policy.'
+[[ ${LAB_CI_SOURCE_VERIFIED:-} == true ]] || die 'The independent source job must succeed first.'
 [[ -z ${DOCKER_HOST:-} && -z ${DOCKER_TLS_VERIFY:-} ]] || die 'Remote Docker configuration refused.'
 export LAB_CI_REPO
 LAB_CI_REPO=$(git rev-parse --show-toplevel)
 cd "$LAB_CI_REPO"
 [[ $(git rev-parse HEAD) == "$LAB_CI_COMMIT" ]] || die 'Checkout and tested SHA differ.'
+IFS=$'\t' read -r project_id image_name platform context artifact_prefix repository development production adapter < <(node ops/pipeline/profile.mjs "${LAB_CI_PROJECT:-}")
+[[ $adapter == lab-desktop && $context == web ]] || die 'This container adapter supports the Lab web context only.'
 [[ $(docker --context default context inspect default --format '{{.Endpoints.docker.Host}}') == unix:///var/run/docker.sock ]] || die 'Only the hosted local Docker socket is allowed.'
 unset COMPOSE_FILE COMPOSE_PROJECT_NAME LAB_DB_HOST LAB_DB_PUBLIC_PASSWORD_FILE LAB_OWNER_CREDENTIALS_FILE LAB_OWNER_ORIGIN LAB_LOG_SNAPSHOT
-export LAB_CI_ROOT="$RUNNER_TEMP/lab-ci-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-export LAB_CI_IMAGE="lab-web:git-$LAB_CI_COMMIT"
-project="lab-ci-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-[[ $LAB_CI_ROOT == "$RUNNER_TEMP"/lab-ci-* && ! -e $LAB_CI_ROOT && ! -L $LAB_CI_ROOT ]] || die 'CI temporary directory already exists or is invalid.'
+export LAB_CI_ROOT="$RUNNER_TEMP/$project_id-ci-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+export LAB_CI_IMAGE="$image_name:git-$LAB_CI_COMMIT"
+project="$project_id-ci-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+[[ $LAB_CI_ROOT == "$RUNNER_TEMP"/"$project_id-ci-"* && ! -e $LAB_CI_ROOT && ! -L $LAB_CI_ROOT ]] || die 'CI temporary directory already exists or is invalid.'
 mkdir -m 700 "$LAB_CI_ROOT"
 compose_ready=false
 compose() { docker --context default compose --project-name "$project" --file "$LAB_CI_REPO/ops/ci/compose.yaml" "$@"; }
@@ -34,7 +37,7 @@ cleanup() {
   qa_id=$(docker --context default ps -aq --filter "name=^${project}-owner-qa$" --filter "label=io.lab.ci.run=$GITHUB_RUN_ID")
   if [[ -n $qa_id ]]; then docker --context default rm --force "$qa_id" >/dev/null || result=1; fi
   if [[ -d $LAB_CI_ROOT/secrets ]]; then
-    [[ $(realpath "$LAB_CI_ROOT/secrets") == "$(realpath "$RUNNER_TEMP")/lab-ci-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/secrets" ]] || exit 1
+    [[ $(realpath "$LAB_CI_ROOT/secrets") == "$(realpath "$RUNNER_TEMP")/$project_id-ci-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/secrets" ]] || exit 1
     rm -rf -- "$LAB_CI_ROOT/secrets"
   fi
   exit "$result"
@@ -47,21 +50,7 @@ printf '%s\n' 'Hosted tool versions (no environment or credential dump):'
 node --version
 docker --context default version --format '{{.Server.Version}}'
 docker --context default compose version
-npm install --global npm@11.18.0 --no-audit --no-fund
-npm --version
-(
-  cd web
-  npm ci --no-audit --no-fund
-  npm run typecheck
-  npm run check:content
-)
-node --test \
-  web/lib/access.test.mjs \
-  web/lib/access-theme.test.mjs \
-  web/lib/access-password-policy.test.mjs \
-  web/lib/access-public-boundary.test.mjs \
-  web/lib/github-activity.test.mjs \
-  ops/ci/artifact.test.mjs
+# Application and pipeline policy tests already succeeded in the source job.
 
 # Six unrelated disposable passwords; host directories remain 0700. Only the
 # public password file is 0444 so the image's non-root UID can read its bind mount.
@@ -130,9 +119,9 @@ compose --profile dev exec -T dev-web npm run check:http -- http://127.0.0.1:300
 compose --profile dev stop --timeout 15 dev-web dev-db
 
 printf '%s\n' 'Build the production runner target exactly once.'
-docker --context default build --platform linux/amd64 --target runner \
+docker --context default build --platform "$platform" --target runner \
   --label "org.opencontainers.image.revision=$LAB_CI_COMMIT" \
-  --tag "$LAB_CI_IMAGE" --file web/Dockerfile web
+  --tag "$LAB_CI_IMAGE" --file "$context/Dockerfile" "$context"
 image_id=$(docker --context default image inspect "$LAB_CI_IMAGE" --format '{{.Id}}')
 [[ $image_id =~ ^sha256:[0-9a-f]{64}$ ]] || die 'Invalid built image ID.'
 
@@ -160,7 +149,7 @@ docker --context default run --rm --name "$project-owner-qa" --label "io.lab.ci.
 [[ $(docker --context default image inspect "$LAB_CI_IMAGE" --format '{{.Id}}') == "$image_id" ]] || die 'Image tag changed during tests.'
 
 if [[ $LAB_CI_PUBLISH == true ]]; then
-  [[ $GITHUB_REPOSITORY == juhyunk0820/lab && ( $GITHUB_REF == refs/heads/main || $GITHUB_REF == refs/heads/develop ) && $GITHUB_EVENT_NAME == push ]] || die 'Artifact export is restricted to develop/main pushes in the source repository.'
+  [[ $GITHUB_REPOSITORY == "$repository" && ( $GITHUB_REF == "refs/heads/$production" || $GITHUB_REF == "refs/heads/$development" ) && $GITHUB_EVENT_NAME == push ]] || die 'Artifact export is restricted to development/production pushes in the source repository.'
   mkdir "$LAB_CI_ROOT/artifact"
   docker --context default image save --output "$LAB_CI_ROOT/image.tar" "$LAB_CI_IMAGE"
   tar -xOf "$LAB_CI_ROOT/image.tar" manifest.json | node --input-type=module -e '
@@ -170,9 +159,9 @@ if [[ $LAB_CI_PUBLISH == true ]]; then
     assert.equal(value.length,1);
     assert.deepEqual(value[0].RepoTags,[process.argv[1]]);
   ' "$LAB_CI_IMAGE"
-  gzip -n -1 < "$LAB_CI_ROOT/image.tar" > "$LAB_CI_ROOT/artifact/lab-web.tar.gz"
+  gzip -n -1 < "$LAB_CI_ROOT/image.tar" > "$LAB_CI_ROOT/artifact/$artifact_prefix.tar.gz"
   rm -- "$LAB_CI_ROOT/image.tar"
   node ops/ci/artifact.mjs "$LAB_CI_COMMIT" "$image_id" \
-    "$LAB_CI_ROOT/artifact/lab-web.tar.gz" "$LAB_CI_ROOT/artifact/manifest.json"
+    "$LAB_CI_ROOT/artifact/$artifact_prefix.tar.gz" "$LAB_CI_ROOT/artifact/manifest.json"
 fi
-printf '%s\n' "PASS: source, dev DB/web, production DB/web and owner QA for $LAB_CI_COMMIT."
+printf '%s\n' "PASS: dev DB/web, one production image and owner QA for $LAB_CI_COMMIT; source checks succeeded upstream."

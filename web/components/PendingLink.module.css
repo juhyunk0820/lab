@@ -1,0 +1,5 @@
+.link { position: relative; }
+.pending { position: absolute; right: 0; bottom: 0; left: 0; height: 3px; overflow: hidden; border-radius: 2px; background: var(--panel); pointer-events: none; }
+.bar { display: block; width: 35%; height: 100%; border-radius: inherit; background: var(--accent); animation: pending 1.2s ease-in-out infinite alternate; }
+@keyframes pending { from { transform: translateX(-100%); } to { transform: translateX(285%); } }
+@media (prefers-reduced-motion: reduce) { .bar { animation: none; width: 100%; opacity: .5; } }
