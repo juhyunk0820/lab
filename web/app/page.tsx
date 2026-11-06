@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SilverArt } from "@/components/SilverArt";
 import { GitHubActivity } from "@/components/GitHubActivity";
+import { GitHubContributions } from "@/components/GitHubContributions";
 import { ProjectCards } from "@/components/ProjectCards";
 import { NoteList } from "@/components/NoteList";
 import { Profile } from "@/components/home/Profile";
@@ -36,5 +37,6 @@ export default function HomePage() {
         <GitHubActivity variant="part" />
       </div>
     </Section>
+    <GitHubContributions />
   </div>;
 }

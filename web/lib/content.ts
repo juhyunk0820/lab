@@ -27,6 +27,8 @@ export type PublicProject = {
   sourceUrl?: string;
   links?: ProjectLink[];
   clientOwnedCode?: boolean;
+  period?: string;
+  outcome?: string;
 };
 export type PublicNote = {
   id: string;

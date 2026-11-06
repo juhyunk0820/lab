@@ -36,7 +36,7 @@ export default async function ProjectPage({ params }: Props) {
       </div>
       <aside className={styles.projectInfo} aria-label="프로젝트 정보">
         <div className={styles.visual}><SilverArt variant={project.art} /></div>
-        <dl><div><dt>상태</dt><dd>{project.progress === "complete" ? "완료" : "진행 중"}</dd></div><div><dt>유형</dt><dd>{projectKindLabels[project.kind ?? "personal"]}</dd></div>{project.organization && <div><dt>진행 조직</dt><dd>{project.organization}</dd></div>}{project.engagement && <div><dt>계약 형태</dt><dd>{project.engagement}</dd></div>}<div><dt>기록 기준</dt><dd><time dateTime={project.updatedAt}>{formatDate(project.updatedAt)}</time></dd></div></dl>
+        <dl><div><dt>상태</dt><dd>{project.outcome ?? (project.progress === "complete" ? "완료" : "진행 중")}</dd></div><div><dt>유형</dt><dd>{projectKindLabels[project.kind ?? "personal"]}</dd></div>{project.organization && <div><dt>진행 조직</dt><dd>{project.organization}</dd></div>}{project.engagement && <div><dt>계약 형태</dt><dd>{project.engagement}</dd></div>}{project.period && <div><dt>참여 기간</dt><dd>{project.period}</dd></div>}<div><dt>기록 기준</dt><dd><time dateTime={project.updatedAt}>{formatDate(project.updatedAt)}</time></dd></div></dl>
         <h2>사용 기술</h2><div className="tags">{project.tags.map((tag) => <span className="tag" key={tag}>{tag}</span>)}</div>
         {project.clientOwnedCode && <p className="project-code-notice">클라이언트 소유 프로젝트로 소스 코드는 공개하지 않습니다.</p>}
         <ProjectLinks links={project.links} title={project.title} />

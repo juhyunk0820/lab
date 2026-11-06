@@ -22,6 +22,7 @@ const login = await import("../app/login/route.ts");
 const submit = await import("../app/login/submit/route.ts");
 const logout = await import("../app/logout/route.ts");
 const { readOwnerLogSnapshot } = await import("./access-logs.ts");
+const { readOwnerConsoleData } = await import("./owner-console-data.ts");
 hook.deregister();
 
 test("single-owner credentials, server sessions, request boundaries and log scopes", async (t) => {
@@ -47,6 +48,7 @@ test("single-owner credentials, server sessions, request boundaries and log scop
   try {
     delete process.env.LAB_OWNER_CREDENTIALS_FILE;
     delete process.env.LAB_OWNER_ORIGIN;
+    delete process.env.LAB_LOG_SNAPSHOT;
     await t.test("unconfigured routes deny anonymous, forged and viewer claims for all methods", async () => {
       assert.equal(await access.getOwnerAuthState(), "not-configured");
       const page = await login.GET(request("/login"));
@@ -100,7 +102,12 @@ test("single-owner credentials, server sessions, request boundaries and log scop
       const loginAgain = await login.GET(request("/login", cookie));
       assert.equal(loginAgain.status, 303);
       assert.equal(loginAgain.headers.get("Location"), "/");
-      assert.match(await (await nested.GET(request("/admin/logs", cookie))).text(), /로그 수집 미연결/);
+      const disconnected = await nested.GET(request("/admin/logs", cookie));
+      const disconnectedHtml = await disconnected.text();
+      assert.equal(disconnected.status, 200);
+      assert.ok(disconnectedHtml.includes("수집 자료가 연결되지 않았습니다.") && !disconnectedHtml.includes('class="log-entry"'), "disconnected collection has a clear notice and no fabricated events");
+      assert.match(disconnected.headers.get("Cache-Control"), /private, no-store/);
+      assert.equal((await readOwnerConsoleData(request("/admin/logs", cookie))).collection.state, "disconnected");
       assert.equal((await root.POST(request("/admin", cookie, "POST"))).status, 403);
     });
     await t.test("forged, duplicate, unknown and non-owner server sessions are rejected", async () => {
@@ -160,18 +167,28 @@ test("single-owner credentials, server sessions, request boundaries and log scop
       let snapshot = await readOwnerLogSnapshot(request("/admin/logs?path=other-file", cookie));
       assert.equal(snapshot.state, "fresh");
       assert.ok(!JSON.stringify(snapshot).includes("sample-must-be-dropped"));
-      const row = (at, event = "web.ready") => ({ at: "2020-01-01T" + at + "Z", level: event === "web.died" ? "WARN" : "INFO", event });
+      assert.deepEqual(Object.keys(snapshot.events[0]).sort(), ["at", "event", "level"], "snapshot projection retains only classified fields");
+      const dto = await readOwnerConsoleData(request("/admin/logs", cookie));
+      assert.deepEqual(Object.keys(dto.events[0]).sort(), ["at", "description", "event", "level", "source", "title"], "console adds only its fixed presentation fields");
+      assert.equal(dto.events[0].source, "docker-state");
+      assert.ok(!JSON.stringify(dto).includes("sample-must-be-dropped"));
+      const base = Math.floor(realNow() / 1000) * 1000;
+      const row = (seconds, event = "web.ready") => ({ at: new Date(base - (360 - seconds) * 1000).toISOString(), level: event === "web.died" ? "WARN" : "INFO", event });
+      // All rows are within the default 15-minute query. Shift UTC explicitly to
+      // test KST without sharing the production Intl formatter.
+      const koreanTime = value => new Date(Date.parse(value) + 9 * 60 * 60_000).toISOString().slice(11, 19);
       await writeFile(snapshotFile, JSON.stringify({ ...valid, events: [
-        row("09:00:00"), row("09:00:30"), row("09:01:00", "web.died"),
-        row("09:01:30"), row("09:02:00"), row("09:05:00"),
+        row(0), row(30), row(60, "web.died"),
+        row(90), row(120), row(300),
       ] }));
       const rendered = await (await nested.GET(request("/admin/logs", cookie))).text();
-      const entries = [...rendered.matchAll(/<li class="log-entry">([\s\S]*?)<\/details>/g)].map((match) => match[1]);
+      const entries = [...rendered.matchAll(/<li\b(?=[^>]*\bclass="[^"]*\blog-entry\b)[^>]*>([\s\S]*?)<\/details>/g)].map((match) => match[1]);
       assert.equal(entries.length, 4);
-      assert.ok(entries[0].includes("18:05:00") && entries[0].includes("웹 응답 정상"));
-      assert.ok(entries[1].includes("2회") && entries[1].includes("18:01:30"));
+      assert.ok(entries[0].includes(koreanTime(row(300).at)) && entries[0].includes("웹 응답 정상"));
+      assert.ok(entries[1].includes("연속 정상 응답 2회") && entries[1].includes(koreanTime(row(90).at)) && entries[1].includes(koreanTime(row(120).at)));
       assert.ok(entries[2].includes("주의") && entries[2].includes("웹 프로세스 종료") && entries[2].includes("web.died"));
-      assert.ok(entries[3].includes("2회") && rendered.includes("한국 시각 (KST)"));
+      assert.ok(entries[3].includes("연속 정상 응답 2회") && entries[3].includes(koreanTime(row(0).at)) && rendered.includes("한국 시각 (KST)"));
+      assert.ok(entries.every(entry => entry.includes('class="owner-inline-detail"') && entry.includes('data-owner-detail-open="')), "each event retains native detail fallback and enhanced dialog entry");
       valid.events = Array.from({ length: 110 }, () => valid.events[0]);
       await writeFile(snapshotFile, JSON.stringify(valid));
       snapshot = await readOwnerLogSnapshot(request("/admin/logs", cookie));

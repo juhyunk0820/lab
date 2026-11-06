@@ -1,36 +1,24 @@
 import "server-only";
 import { accessError, requireOwner } from "./access";
-import { escapeHtml, ownerHtml } from "./access-html";
-import { eventDescriptions, readOwnerLogSnapshot, recentEventGroups } from "./access-logs";
+import { ownerHtml } from "./access-html";
+import { readOwnerConsoleData } from "./owner-console-data";
+import { renderOwnerConsole } from "./owner-console-view";
 
-const seoulTime = new Intl.DateTimeFormat("ko-KR", {
-  timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit",
-  hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
-});
-const levelNames = { INFO: "정보", WARN: "주의", ERROR: "오류" };
-
-function eventTime(at: string) {
-  return `<time datetime="${escapeHtml(at)}">${seoulTime.format(new Date(at))}</time>`;
+function browserError(request: Request, response: Response): Response {
+  if (!request.headers.get("accept")?.includes("text/html")) return response;
+  const status = response.status;
+  const auth = status === 401 || status === 503;
+  const title = status === 401 ? "다시 로그인해 주세요" : status === 503 ? "운영 조회를 사용할 수 없습니다" : status === 409 ? "수집 자료가 바뀌었습니다" : "조회 조건을 확인해 주세요";
+  const description = status === 401 ? "로그인 시간이 끝났거나 로그인 정보를 확인할 수 없습니다. 다시 로그인한 뒤 홈에서 관리 화면을 열어 주세요." : status === 503 ? "로그인 또는 운영 조회를 현재 사용할 수 없습니다. 잠시 후 사설 관리 주소에서 다시 시도해 주세요." : status === 409 ? "페이지를 이동하는 동안 수집 자료가 갱신됐습니다. 첫 페이지부터 다시 조회해 주세요." : "등록된 Lab 운영 웹의 허용된 조건만 조회할 수 있습니다. 오래된 페이지나 잘못된 조건을 초기화해 주세요.";
+  return ownerHtml(title, `<section class="owner-card owner-auth-boundary"><h1>${title}</h1><p role="alert">${description}</p><div class="owner-actions"><a class="button primary" href="${auth ? "/login?reason=expired" : "/admin/logs"}">${auth ? "오너 로그인" : "첫 페이지 다시 조회"}</a><a class="button" href="/">홈으로</a></div></section>`, request.method, auth ? "/login" : "/admin/logs", status);
 }
 
 export async function adminRead(request: Request): Promise<Response> {
   const session = await requireOwner(request);
-  if (session instanceof Response) return session;
+  if (session instanceof Response) return browserError(request, session);
   const path = new URL(request.url).pathname.replace(/\/$/, "");
-  const toolbar = `<div class="toolbar"><nav aria-label="관리 탐색"><a href="/admin"${path === "/admin" ? ' aria-current="page"' : ""}>관리 개요</a><a href="/admin/logs"${path === "/admin/logs" ? ' aria-current="page"' : ""}>서버 로그</a><a href="/">공개 화면</a></nav><form method="post" action="/logout"><input type="hidden" name="csrf" value="${escapeHtml(session.csrf)}"><button type="submit">로그아웃</button></form></div>`;
-  if (path === "/admin") {
-    return ownerHtml("운영 관리", `${toolbar}<h1>운영 관리</h1><p class="status">오너 로그인됨</p><section><h2>서버 로그</h2><p class="muted">허용한 Lab 운영 서비스의 수집 상태와 이벤트를 확인합니다.</p><p><a href="/admin/logs">서버 로그 확인</a></p></section><section><h2>준비 중인 관리 기능</h2><p class="muted">초안 편집·발행, 배포·장애 기록은 아직 연결하지 않았습니다. 실제 배포·재시작은 이 화면에서 실행하지 않습니다.</p></section>`, request.method, "/admin");
-  }
-  if (path !== "/admin/logs") return accessError(request, 404, "ADMIN_PAGE_NOT_AVAILABLE", "아직 제공하지 않는 관리 화면입니다.");
-  const snapshot = await readOwnerLogSnapshot(request);
-  if (snapshot instanceof Response) return snapshot;
-  const labels = { disconnected: "로그 수집 미연결", invalid: "수집 데이터 확인 필요", stale: "수집이 오래되었습니다", empty: "수집 완료 · 이벤트 없음", fresh: "최근 수집 완료" };
-  const rows = recentEventGroups(snapshot.events).map((group) => {
-    const latest = group[0];
-    const [title, description] = eventDescriptions[latest.event];
-    const repeated = group.length > 1;
-    const times = repeated ? `<ul>${group.map((row) => `<li>${eventTime(row.at)}</li>`).join("")}</ul>` : "";
-    return `<li class="log-entry"><div class="log-meta">${eventTime(latest.at)}<span class="log-level" data-level="${latest.level}">${levelNames[latest.level]}</span></div><div><strong>${title}</strong>${repeated ? ` <span class="muted">· ${group.length}회</span>` : ""}<p>${description}</p><details><summary>${repeated ? "점검 시각과 이벤트 코드" : "이벤트 코드"}</summary><code>${latest.event}</code>${times}</details></div></li>`;
-  }).join("");
-  return ownerHtml("서버 로그", `${toolbar}<h1>서버 로그</h1><p>Lab 운영 웹 <span class="muted">· 한국 시각 (KST)</span></p><p class="status" role="status">${labels[snapshot.state]}</p>${snapshot.collectedAt ? `<p class="muted">마지막 수집 ${eventTime(snapshot.collectedAt)}</p>` : ""}${snapshot.state === "stale" ? "<p>마지막 수집 후 5분이 지났습니다. 데스크탑의 감시 작업을 확인하세요.</p>" : ""}${rows ? `<h2>최근 이벤트</h2><ol class="log-list" aria-label="최근 서버 이벤트, 최신순">${rows}</ol>` : '<p class="muted">표시할 이벤트가 없습니다.</p>'}`, request.method, "/admin/logs");
+  if (path !== "/admin" && path !== "/admin/logs") return accessError(request, 404, "ADMIN_PAGE_NOT_AVAILABLE", "사용할 수 없는 관리 페이지입니다.");
+  const data = await readOwnerConsoleData(request);
+  if (data instanceof Response) return browserError(request, data);
+  return ownerHtml(path === "/admin" ? "관리 개요" : "서버 로그", renderOwnerConsole(data, session.csrf, path), request.method, path);
 }
