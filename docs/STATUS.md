@@ -4,6 +4,12 @@
 
 ## 공통 CI/CD와 UX 동작 · 2026-11-06
 
+**최종 화면 운영 반영: 18:59 KST, `3946c8f`.** [PR #7](https://github.com/juhyunk0820/lab/pull/7)의 [개발 CI](https://github.com/juhyunk0820/lab/actions/runs/42198165106)·[PR CI](https://github.com/juhyunk0820/lab/actions/runs/42198254934)와 [main CI](https://github.com/juhyunk0820/lab/actions/runs/42198714323)가 6개 작업과 필수 gate까지 통과했다. 데스크탑 자동 배포 `7597337275`와 `Lab desktop deployment` 성공을 확인했다.
+
+운영 HTTPS에서 공개 홈·목록·상세 5개와 정적 자원 11개가 200, 로그인·관리·DB 준비 경로 4개가 404였다. 실제 공개 커밋 5개와 첫 원문 링크 200을 확인했다. 경력 2/개인 2/팀 1 분류 및 대모산개발단·프리랜서 계약 문구도 운영 응답과 브라우저에서 확인했다. 이미지 revision은 위 main 커밋과 같고 healthy. 웹만 교체됐으며 DB·게이트웨이·터널의 컨테이너 ID는 유지됐다. [운영 오른쪽 패널](design/studio-motion/live-drawer-light.jpg) · [운영 분류 화면](design/studio-motion/live-projects.jpg).
+
+**최종 이미지 복구 재검증:** 운영과 분리한 실제 컨테이너에서 `Invoke-DeliveryTransition`으로 정상 교체 후 감시 설정 갱신 다음 검증 실패를 주입했다. 이전 실제 이미지·감시 파일 복구와 HTTP 200을 확인했고 8.7초에 완료됐다. 실제 운영 컨테이너는 바뀌지 않았다. 이 검증 기록·캡처만 변경하는 문서 전용 병합의 main CI, 호스트 `not-required` 처리와 컨테이너 비교 결과는 [문서 전용 검증 PR의 최종 기록](https://github.com/juhyunk0820/lab/pull/8)에 남긴다.
+
 **1차 공통 파이프라인 운영 성공: 18:46 KST, `82c8f69`.** [개발 CI](https://github.com/juhyunk0820/lab/actions/runs/42196313033), [PR CI](https://github.com/juhyunk0820/lab/actions/runs/42196371864), [main CI](https://github.com/juhyunk0820/lab/actions/runs/42196898940)의 6개 작업과 필수 gate가 성공했다. [PR #6](https://github.com/juhyunk0820/lab/pull/6) 병합 후 새 에이전트가 계획·artifact를 검증하고 GitHub deployment `7597102124` 성공을 기록했다. 추가 사용자 요청인 오른쪽 슬라이드 메뉴·실버 강조·경력/개인/팀 분류를 이 버전 위에 반영해 다음 코드 배포로 검증한다.
 
 진입 workflow와 재사용 가능한 프로젝트 검사 workflow를 나누고, 프로젝트 프로필·변경 경로 규칙·run에 연결된 배포 계획을 도입했다. 전체 검사에서 Windows와 Linux가 독립적으로 시작한다. feat push는 소스 검사, 문서 전용은 가벼운 검사만 수행하고 최종 `Lab CI gate`는 항상 결과를 남긴다. main에는 PR과 해당 필수 검사를 요구하는 실제 브랜치 보호를 설정했다.
