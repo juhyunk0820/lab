@@ -1,0 +1,18 @@
+.section { scroll-margin-top: 30px; }
+.heading { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 10px 18px; margin-bottom: 10px; }
+.heading h2 { font-size: 22px; }
+.heading p { margin-top: 6px; color: var(--muted); font-size: 11px; line-height: 1.7; }
+.heading > a { padding-block: 5px; color: var(--muted); font-size: 12px; white-space: nowrap; text-underline-offset: 4px; }
+.commits { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--edge); }
+.commits li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 18px; padding: 12px 4px; border-bottom: 1px solid var(--edge); }
+.commitText { min-width: 0; display: grid; gap: 4px; }
+.repository { color: var(--soft-ink, var(--muted)); font-size: 11px; overflow-wrap: anywhere; }
+.title { color: var(--ink); font-size: 13px; font-weight: 600; line-height: 1.65; overflow-wrap: anywhere; text-underline-offset: 3px; }
+.date { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.checked { margin-top: 14px; color: var(--muted); font-size: 11px; line-height: 1.8; }
+.notice { border-top: 1px solid var(--edge); padding: 14px 4px; color: var(--muted); font-size: 13px; line-height: 1.85; }
+@media (max-width: 650px) {
+  .commits li { grid-template-columns: minmax(0, 1fr); gap: 6px; padding-block: 12px; }
+  .heading h2 { font-size: 21px; }
+  .date { grid-row: 2; }
+}

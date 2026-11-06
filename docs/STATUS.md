@@ -2,6 +2,14 @@
 
 기준일: 2026-11-06 (Asia/Seoul).
 
+## 실버 스튜디오 A 복원과 GitHub 연동 · 2026-11-06
+
+선택한 [원래 A 시안](design/silver-a/screens.png)과 [직전 운영 화면](design/silver-a/lab-live-home.jpg)을 대조했다. 지난 개편이 중성 실버 링·가로 프로필·얇은 카드 대신 컬러 작업대 그림과 커다란 인사말을 도입한 점을 바로잡는다. [원본 색상표](design/silver-a-handoff.md)를 디자인 기준으로 두고, 새 요청은 왼쪽 탐색과 실제 공개 GitHub 커밋 영역으로 추가한다.
+
+무료 고정 주소는 조사만 했다. 추천 예시는 `juhkang-lab.<할당된-tailnet>.ts.net`이며 대안은 사용 가능할 때의 `juhkang-lab.duckdns.org`다. [선택 조건과 재기동 방법](domain-registration.md#5-재부팅-뒤에도-같은-무료-주소를-쓰려면)에 기록했다. 두 이름을 발급받거나 터널·DNS·공유기를 변경하지 않았다.
+
+개발 Docker에서 원본 A의 흰색·중성 다크, 금속 링과 은색 프로젝트 표지를 확인했다. 사이드바에서 공개 커밋 5개로 이동한 뒤 스튜디오로 복귀하면 위치 표시도 바뀌었다. 표시된 최신 `c296d4e`는 실제 GitHub 무인증 응답과 일치했다. 공개 페이지 12개 200, 미공개·미등록 경로 6개 404, DB 준비 200, 위조 오너 접근 거절을 확인했다. 서버가 무인증 공개 API만 읽고 GitHub 장애를 개별 영역에서 처리한다. [조회 범위·갱신 방법](github-activity.md).
+
 ## 공개 포트폴리오와 Lab 이야기 · 2026-11-06
 
 **운영 반영 완료: 17:02 KST, `c0e7b7d`.** [개발 CI](https://github.com/juhyunk0820/lab/actions/runs/42183897172)와 [PR CI](https://github.com/juhyunk0820/lab/actions/runs/42183904942)의 Windows·Linux 검사 후 [PR #3](https://github.com/juhyunk0820/lab/pull/3)을 병합했다. [main CI](https://github.com/juhyunk0820/lab/actions/runs/42184343940) 통과 후 데스크탑 예약 작업이 웹만 자동으로 교체했고, [GitHub 배포](https://github.com/juhyunk0820/lab/deployments/lab-desktop) `7595323819`가 성공했다. 실행 중 이미지 revision이 main과 같고 건강 상태는 healthy였다.

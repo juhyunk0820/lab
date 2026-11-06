@@ -8,7 +8,7 @@
 - **진행 중인 프로젝트 공개 원칙:** 진행 상태와 콘텐츠 발행 상태를 구분한다. 진행 중인 Lab은 검토한 소개·검증 결과만 공개할 수 있다. 편집 중인 초안, 검증 전 기능을 완료로 표시한 설명, 타 프로젝트·개인 이력·운영 로그는 자동 공개하지 않는다.
 - 공개 원본은 `web/content/public.json`의 명시적 공개 스냅샷이다. 저장소의 `projects/`나 운영 문서를 런타임에 탐색해 노출하지 않는다. Lab과 포트폴리오의 공개 프로젝트, 직접 쓴 개발 글과 독립 이야기를 함께 싣는다. [화면별 구조·출처와 발행 절차](../lab-content.md)에서 이어간다.
 - 실제 글쓰기 API·DB·OAuth·로그 수집은 이 공개 골격에 포함하지 않는다. 공개 헤더는 권한 담당의 `/login`에 연결한다. 외부 공개와 서버 복구 인수는 총괄 담당이다.
-- 조회 전용 임시 공개 URL(`*.trycloudflare.com`)에서는 로그인 링크를 숨긴다. 첫 HTML에는 링크를 넣지 않고 브라우저에서 호스트를 확인한 후 루프백 등 다른 호스트에서만 표시한다. Nginx의 로그인·관리 경로 차단과 서버 권한 검사는 별도로 유지한다.
+- 로그인 링크는 데스크탑 루프백(`localhost`, `127.0.0.1`, IPv6 루프백)에서만 표시한다. 향후 다른 공개 도메인을 붙여도 기본적으로 노출하지 않는다. Nginx의 로그인·관리 경로 차단과 서버 권한 검사는 별도로 유지한다. 사설 관리 도메인을 추가할 때에는 그 경로의 인증·권한부터 검증한다.
 - 기술 버전: Next.js 16.4.5, React/React DOM 19.3.1, TypeScript 5.9.3, Node 24를 사용하고 npm 잠금 파일로 고정한다. 최신 안정 태그는 공개 npm 레지스트리에서 확인했다. TypeScript는 Next.js와의 검증 범위를 작게 유지하기 위해 5.9 계열을 선택했다.
 - 생존 확인 계약: `GET /health/live` → HTTP 200, `Content-Type: application/json`, `Cache-Control: no-store`, 본문 `{"status":"ok","service":"lab-web"}`. DB·외부 API에 의존하지 않고 비밀값·장비 정보를 반환하지 않는다.
 - 비공개 DB 준비 검사: `pg`·`@types/pg` 8.23.1로 `GET /health/ready`를 구현했다. `LAB_DB_HOST`와 `LAB_DB_PUBLIC_PASSWORD_FILE`을 사용하고 DB `lab`의 계정 `lab_public`으로 `SELECT 1 FROM published.projects LIMIT 1`만 조회한다. 풀 최대 2개, 연결·클라이언트 쿼리 1.5초, 서버 쿼리 1.2초, 잠금 대기 0.5초 제한이다. 정상은 200 `{"status":"ready","service":"lab-web"}`, 미설정·비밀 파일 오류·DB 오류는 503 `{"status":"not-ready","service":"lab-web"}`만 반환한다. 모든 응답은 `private, no-store`이며 오류 상세·비밀값을 출력하지 않는다. 내부용 경로이며 공개 Nginx가 `/health`를 차단한다. 공개 홈의 JSON 원본은 유지한다.

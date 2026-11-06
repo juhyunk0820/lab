@@ -60,6 +60,7 @@ node --test \
   web/lib/access-theme.test.mjs \
   web/lib/access-password-policy.test.mjs \
   web/lib/access-public-boundary.test.mjs \
+  web/lib/github-activity.test.mjs \
   ops/ci/artifact.test.mjs
 
 # Six unrelated disposable passwords; host directories remain 0700. Only the

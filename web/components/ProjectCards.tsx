@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ProjectArtwork } from "@/components/LabArtwork";
+import { SilverArt } from "@/components/SilverArt";
 import type { PublicNote, PublicProject } from "@/lib/content";
 
 export function ProjectCards({ projects, notes = [], layout = "gallery" }: {
@@ -12,7 +12,7 @@ export function ProjectCards({ projects, notes = [], layout = "gallery" }: {
     const related = notes.find(note => note.projectId === project.id);
     return <article className="project-card" key={project.id}>
       <Link className="card" href={`/projects/${project.slug}`}>
-        <div className="cover project-cover" data-project={project.slug}><ProjectArtwork slug={project.slug} art={project.art} /><span className="project-cover-corner" aria-hidden="true">↗</span></div>
+        <div className="cover project-cover" data-project={project.slug}><SilverArt variant={project.art} /></div>
         <div className="project-card-copy">
           <div className="project-card-top"><span className="project-kind">{project.kind === "collaboration" ? "함께한 프로젝트" : "개인 프로젝트"}</span><span className={`project-progress${project.progress === "complete" ? " project-progress--complete" : ""}`}><span aria-hidden="true"></span>{project.progress === "complete" ? "작업 완료" : "진행 중"}</span></div>
           <h3>{project.title}</h3>
