@@ -34,7 +34,8 @@ export function validateCatalog(catalog) {
     assert(["in-progress", "complete"].includes(project.progress), `Unknown progress: ${project.id}`);
     assert(Array.isArray(project.tags) && project.tags.every(nonempty), `Invalid tags: ${project.id}`);
     assert(project.role === undefined || nonempty(project.role), `Invalid role: ${project.id}`);
-    assert(project.kind === undefined || ["personal", "collaboration"].includes(project.kind), `Invalid project kind: ${project.id}`);
+    assert(project.kind === undefined || ["career", "personal", "team", "collaboration"].includes(project.kind), `Invalid project kind: ${project.id}`);
+    for (const field of ["organization", "engagement"]) assert(project[field] === undefined || nonempty(project[field]), `Invalid ${field}: ${project.id}`);
     if (project.sourceUrl !== undefined) {
       assert(nonempty(project.sourceUrl), `Invalid source URL: ${project.id}`);
       let source;

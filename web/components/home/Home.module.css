@@ -44,10 +44,16 @@
 .profileActions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 23px; margin-top: 25px; }
 .primaryAction { display: inline-flex; align-items: center; justify-content: center; gap: 20px; min-height: 44px; padding: 10px 16px; border: 1px solid var(--accent); border-radius: 6px; background: var(--accent); color: var(--bg); font-size: 12px; font-weight: 600; }
 .primaryAction:hover { text-decoration: none; box-shadow: 0 3px 9px rgb(25 27 29 / 13%); }
+.primaryAction:is(:hover,:focus-visible) { background: color-mix(in srgb,var(--accent) 88%,var(--bg)); border-color: var(--interactive-edge); color: var(--bg); box-shadow: 0 5px 15px #141c2824; }
 .primaryAction > span { font-size: 15px; font-weight: 400; }
 .profileLinks { display: flex; flex-wrap: wrap; gap: 17px; }
 .profileLinks a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--muted); font-size: 12px; }
 .profileLinks a:hover { color: var(--ink); }
+.profileLinks a { padding-inline: 8px; border: 1px solid transparent; border-radius: 5px; }
+.profileLinks a:is(:hover,:focus-visible) { color: var(--ink); background: var(--interactive-surface); border-color: var(--interactive-edge); text-decoration: none; }
+.sectionAction a { padding-inline: 8px; border: 1px solid transparent; border-radius: 5px; }
+.sectionAction a:is(:hover,:focus-visible) { color: var(--ink); background: var(--interactive-surface); border-color: var(--interactive-edge); text-decoration: none; }
+.projectCollection :global(.project-card:is(:hover,:focus-within)) { background: var(--interactive-surface); border-color: var(--interactive-edge); box-shadow: 0 8px 22px #141c2814; }
 .primaryAction, .profileLinks a, .sectionAction a { transition: color 160ms ease, background-color 180ms ease, border-color 180ms ease, box-shadow 160ms ease-out, transform 120ms ease-out; }
 .primaryAction:active { transform: translateY(1px) scale(.99); }
 .profile, .section, .skills li { transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease; }

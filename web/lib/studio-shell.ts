@@ -154,6 +154,8 @@ export function installStudioControls(): () => void {
 export const STUDIO_CONTROLS_SCRIPT = `(${installStudioControls.toString()})()`;
 
 export const STUDIO_SHELL_CSS = `
+:root{--interactive-edge:#929ca8;--interactive-surface:#edf1f5}
+:root[data-theme=dark]{--interactive-edge:#919eae;--interactive-surface:#303740}
 .app-shell{display:block;width:100%;margin:0;min-width:0}
 .site-content{width:min(1100px,calc(100% - 32px));min-width:0;margin:0 auto;padding-top:22px}
 .site-header{position:sticky;top:0;z-index:40;display:block;width:100%;height:auto;min-width:0;padding:0;background:var(--bg);border:0;border-bottom:1px solid var(--edge);font-size:13px}
@@ -162,18 +164,18 @@ export const STUDIO_SHELL_CSS = `
 .studio-brand:hover{text-decoration:none}.studio-brand>svg,.studio-brand>span>svg{display:block;flex:none}
 .studio-actions{display:flex;align-items:center;gap:10px}
 .studio-actions .theme-toggle,.studio-menu-toggle{display:inline-grid;place-items:center;width:40px;height:40px;min-height:40px;padding:8px;border:1px solid var(--edge);border-radius:5px;background:var(--paper);color:var(--ink);cursor:pointer}
-.studio-actions .theme-toggle:hover,.studio-menu-toggle:hover{background:var(--panel,var(--paper))}
+.studio-actions .theme-toggle:is(:hover,:focus-visible),.studio-menu-toggle:is(:hover,:focus-visible){border-color:var(--interactive-edge,var(--edge));background:var(--interactive-surface,var(--paper))}
 .studio-actions svg{display:block;flex:none}.studio-actions .theme-toggle svg{width:20px;height:20px}
 .studio-control-label{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 .studio-moon,.studio-menu-cross{display:none}[data-theme=dark] .studio-sun{display:none}[data-theme=dark] .studio-moon{display:block}
 .studio-menu-toggle[aria-expanded=true] .studio-menu-bars{display:none}.studio-menu-toggle[aria-expanded=true] .studio-menu-cross{display:block}
-.studio-menu{position:absolute;display:block;inset-inline-end:clamp(16px,2vw,28px);top:calc(100% + 8px);width:min(340px,calc(100% - 32px));max-height:calc(100dvh - 92px);overflow:auto;padding:12px;border:1px solid var(--edge);border-radius:6px;background:var(--paper);box-shadow:0 12px 32px #00000016;opacity:1;transform:translateY(0);transition:opacity 160ms ease-out,transform 160ms ease-out,display 160ms,background-color 180ms ease,color 180ms ease,border-color 180ms ease;transition-behavior:allow-discrete}
-.studio-menu[hidden]{opacity:0;transform:translateY(-6px);pointer-events:none}
-@starting-style{.site-header .studio-menu:not([hidden]){opacity:0;transform:translateY(-6px)}}
+.studio-menu{position:fixed;display:block;inset-inline-end:0;top:66px;bottom:0;width:min(360px,100%);overflow:auto;padding:24px 20px;border:0;border-left:1px solid var(--edge);border-radius:0;background:var(--paper);box-shadow:-18px 0 38px #00000012;opacity:1;transform:translateX(0);transition:opacity 200ms ease-out,transform 200ms ease-out,display 200ms,background-color 180ms ease,color 180ms ease,border-color 180ms ease;transition-behavior:allow-discrete}
+.studio-menu[hidden]{opacity:0;transform:translateX(100%);pointer-events:none}
+@starting-style{.site-header .studio-menu:not([hidden]){opacity:0;transform:translateX(100%)}}
 .studio-menu-title{margin:2px 10px 10px;color:var(--muted);font-size:11px}
 .studio-menu .site-nav{display:grid;gap:4px;margin:0;padding:0}
 .studio-menu .site-nav a{display:flex;align-items:center;min-height:44px;padding:10px 12px;border:1px solid transparent;border-radius:4px;color:var(--muted);font-size:13px;text-decoration:none}
-.studio-menu .site-nav a:hover{background:var(--bg);color:var(--ink)}
+.studio-menu .site-nav a:is(:hover,:focus-visible){border-color:var(--interactive-edge,var(--edge));background:var(--interactive-surface,var(--bg));color:var(--ink);box-shadow:0 2px 8px #0000000a}
 .studio-menu .site-nav a[aria-current]{border-color:var(--edge);background:var(--panel,var(--bg));color:var(--ink);font-weight:600}
 .studio-menu .site-nav .studio-account-link{margin-top:8px;border-top-color:var(--edge);color:var(--ink)}
 .site-header [hidden]{display:none!important}.site-header :where(a,button):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
@@ -181,8 +183,10 @@ export const STUDIO_SHELL_CSS = `
 body,.site-header,.app-shell :where(.panel,.box,.site-footer,input,textarea,select,th,td){transition:background-color 180ms ease,color 180ms ease,border-color 180ms ease}
 .studio-brand,.app-shell :where(button,.button,.primary),.studio-menu .site-nav a{transition:background-color 160ms ease,color 160ms ease,border-color 160ms ease,box-shadow 160ms ease,transform 120ms ease-out}
 .app-shell :where(button,.button,.primary):not(:disabled):active{transform:translateY(1px)}
+.app-shell :where(button,.button):not(:disabled):is(:hover,:focus-visible){border-color:var(--interactive-edge);background:var(--interactive-surface);color:var(--ink)}
+.app-shell .primary:is(:hover,:focus-visible){border-color:var(--interactive-edge);background:color-mix(in srgb,var(--accent) 88%,var(--bg));color:var(--bg)}
 @media(hover:hover) and (pointer:fine){.studio-brand:hover{opacity:.8}.app-shell :where(button,.button,.primary):not(:disabled):hover{box-shadow:0 3px 8px #00000012}}
-@media(max-width:480px){.studio-header-inner{min-height:62px;padding-inline:14px;gap:10px}.studio-brand{gap:7px;font-size:15px}.studio-brand>svg,.studio-brand>span>svg{width:29px;height:29px}.studio-actions{gap:7px}.studio-menu{inset-inline-end:14px;width:min(340px,calc(100% - 28px))}.site-content{width:calc(100% - 28px);padding-top:16px}}
+@media(max-width:480px){.studio-header-inner{min-height:62px;padding-inline:14px;gap:10px}.studio-brand{gap:7px;font-size:15px}.studio-brand>svg,.studio-brand>span>svg{width:29px;height:29px}.studio-actions{gap:7px}.studio-menu{top:62px;inset-inline-end:0;width:min(360px,100%);padding:22px 18px}.site-content{width:calc(100% - 28px);padding-top:16px}}
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}body,.app-shell *{transition:none!important;animation:none!important}.app-shell :where(button,.button,.primary,.project-card):active,.project-card:hover{transform:none!important}}
 `;
 
