@@ -129,6 +129,32 @@ function Complete-ReleaseNotes($headers, [System.Collections.IDictionary]$record
     return -not $record.releaseNotesPending
 }
 
+function Restore-InterruptedRelease([System.Collections.IDictionary]$record) {
+    if($record.status -cnotin @('in_progress','failure')){return 'not-needed'}
+    if($record.commit -cnotmatch '^[a-f0-9]{40}$' -or $record.releaseType -cnotin @('patch','minor','major') -or
+       [string]$record.deployment -cnotmatch '^[1-9][0-9]*$' -or [string]$record.run -cnotmatch '^[1-9][0-9]*$'){return 'unconfirmed'}
+    try {
+        $evidence=Get-LabCurrentSuccessfulReleaseEvidence -RuntimeRoot (Join-Path $env:USERPROFILE '.lab-server/lab-prod')
+        if($evidence.commit -cnotmatch '^[a-f0-9]{40}$' -or $evidence.imageId -cnotmatch '^sha256:[a-f0-9]{64}$'){return 'unconfirmed'}
+        if($evidence.commit -cne $record.commit){
+            # A proven older release that predates this attempt confirms that
+            # A was not committed as successful (including a verified rollback).
+            $attempt=if($record.attemptStartedAt -is [datetime]){[DateTimeOffset]$record.attemptStartedAt}else{[DateTimeOffset]::Parse([string]$record.attemptStartedAt,[Globalization.CultureInfo]::InvariantCulture)}
+            $completed=[DateTimeOffset]::Parse($evidence.completedUtc,[Globalization.CultureInfo]::InvariantCulture)
+            if($completed -lt $attempt){return 'not-applied'}
+            return 'unconfirmed'
+        }
+    } catch { return 'unconfirmed' }
+    # Only the proven successful app can repair an interrupted coordinator.
+    # Persist publication intent before another network operation or checkout.
+    $record['reconciledFrom']=$record.status
+    $record['status']='success';$record['deployedCommit']=$record.commit
+    $record['releaseNotesPending']=$true;$record['pendingStatus']='success';$record['pendingCommitStatus']=$true
+    $record['time']=[DateTimeOffset]::UtcNow.ToString('o')
+    Save-Record $record $statePath
+    return 'restored'
+}
+
 function Invoke-Cycle {
     # A local owner's deliberate web stop survives CI and Windows logon.
     # Existence is fail-closed; only the local control tool clears its marker.
@@ -138,6 +164,18 @@ function Invoke-Cycle {
     $main=Repo-Api $headers ('/commits/' + $production)
     $sha=$main.sha
     $state=if(Test-Path -LiteralPath $statePath){Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json -AsHashtable}
+    if($state -and $state.status -cin @('in_progress','failure')){
+        # CheckOnly never repairs a journal or writes a public release.
+        if(-not $CheckOnly){$recovery=Restore-InterruptedRelease $state}else{$recovery='unconfirmed'}
+        if($recovery -ceq 'unconfirmed' -and $state.commit -cne $sha){
+            return "Interrupted deployment $($state.commit) needs verified recovery before newer main $sha."
+        }
+        if($recovery -ceq 'not-applied' -and $state.status -ceq 'in_progress' -and $state.commit -cne $sha){
+            $state.status='failure';$state['error']='Interrupted attempt did not replace the verified earlier release.'
+            $state.pendingStatus='failure';$state.pendingCommitStatus=$true
+            Save-Record $state $statePath
+        }
+    }
     if($state.pendingCommitStatus -and -not $CheckOnly){
         if(Write-DeliveryCommitStatus $headers $state.commit $state.status 'Desktop result recorded; see deployment history.' $state.run){
             $state.pendingCommitStatus=$false;Save-Record $state $statePath
@@ -199,7 +237,8 @@ function Invoke-Cycle {
             required_contexts=@(); production_environment=$true; transient_environment=$false
         }
         $null=Write-DeliveryCommitStatus $headers $sha 'pending' 'Verified image is being deployed on the desktop.' $run.id
-        $record=[ordered]@{project=$profile.id;commit=$sha;develop=$from;run=$run.id;attempt=$run.run_attempt;deployment=$deployment.id;status='in_progress';releaseType=$releaseType;releaseNotesPending=$false;pendingStatus='';pendingCommitStatus=$false;time=[DateTimeOffset]::UtcNow.ToString('o')}
+        $startedAt=[DateTimeOffset]::UtcNow.ToString('o')
+        $record=[ordered]@{project=$profile.id;commit=$sha;develop=$from;run=$run.id;attempt=$run.run_attempt;deployment=$deployment.id;status='in_progress';releaseType=$releaseType;releaseNotesPending=$false;pendingStatus='';pendingCommitStatus=$false;attemptStartedAt=$startedAt;time=$startedAt}
         Save-Record $record $statePath
         Write-DeploymentStatus $headers $deployment.id 'in_progress' $run.id
         try {
@@ -210,8 +249,12 @@ function Invoke-Cycle {
             $record.status='success'
             $record['deployedCommit']=$sha
             $record['releaseNotesPending']=$true
+            $record.pendingStatus='success';$record.pendingCommitStatus=$true
+            $record.time=[DateTimeOffset]::UtcNow.ToString('o')
+            Save-Record $record $statePath
             $record.pendingCommitStatus=-not (Write-DeliveryCommitStatus $headers $sha 'success' 'Desktop deployment and HTTP verification succeeded.' $run.id)
         } catch {
+            if($record.status -ceq 'success'){throw}
             $record.status='failure'
             $record.pendingCommitStatus=-not (Write-DeliveryCommitStatus $headers $sha 'failure' 'Desktop deployment failed; inspect rollback record.' $run.id)
             $record.error=($_.Exception.Message -replace 'https?://\S+','[URL]') -replace '[\r\n]',' '

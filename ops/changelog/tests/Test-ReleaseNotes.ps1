@@ -22,7 +22,7 @@ function New-NotesFixture {
   [IO.File]::WriteAllText((Join-Path $folder 'runtime/delivery/last-success.json'),(@{commit=$sha;imageId=$image;completedUtc='2026-11-07T01:02:03.0000000Z'}|ConvertTo-Json))
   & $module {
     param($Commit,$Image)
-    $script:mock=@{sha=$Commit;image=$Image;head=$Commit;dirty=$false;tracked=$true;tags=@{};tagPages=@{};tagRequests=@();releases=@{};writes=0;mode='';dockerMismatch=$false;runtimeMoved=$false;dockerCalls=0;failFeed=$false;fullPages=$false}
+    $script:mock=@{sha=$Commit;image=$Image;head=$Commit;dirty=$false;tracked=$true;tags=@{};tagPages=@{};tagRequests=@();releases=@{};apiCalls=0;writes=0;mode='';dockerMismatch=$false;dockerRunning=$true;dockerHealth='healthy';dockerFailure=$false;runtimeMoved=$false;dockerCalls=0;failFeed=$false;fullPages=$false}
     function script:git {
       if ($args -contains 'rev-parse') { $global:LASTEXITCODE=0; return $script:mock.head }
       if ($args -contains 'ls-files') { $global:LASTEXITCODE=if($script:mock.tracked){0}else{1};return 'web/content/releases.json' }
@@ -31,8 +31,9 @@ function New-NotesFixture {
     }
     function script:Get-NotesDockerEvidence {
       $script:mock.dockerCalls++
+      if($script:mock.dockerFailure){throw 'private fixture diagnostic must not escape'}
       $revision=if($script:mock.dockerMismatch -or ($script:mock.runtimeMoved -and $script:mock.dockerCalls -gt 1)){'c'*40}else{$script:mock.sha}
-      return @{image=$script:mock.image;revision=$revision;project='lab-prod';service='web';running=$true;health='healthy'}
+      return @{image=$script:mock.image;revision=$revision;project='lab-prod';service='web';running=$script:mock.dockerRunning;health=$script:mock.dockerHealth}
     }
     function script:Throw-Notes404 {
       $exception=[Exception]::new('fake private URL and credential must not escape')
@@ -42,6 +43,7 @@ function New-NotesFixture {
     function script:Invoke-LabRepoApi {
       [CmdletBinding()]
       param($Headers,$Repository,$Path,$Method='GET',$Body)
+      $script:mock.apiCalls++
       if($Repository -cne 'juhyunk0820/lab'){throw 'wrong repo'}
       if($Path -match '^/tags\?per_page=100&page=([0-9]+)$') {
         $page=[int]$Matches[1];$script:mock.tagRequests+=,$page
@@ -89,6 +91,59 @@ function New-NotesFixture {
   return @{Repository='juhyunk0820/lab';Checkout=(Join-Path $folder 'checkout');Commit=$sha;ReleaseType='patch';Headers=@{Authorization='placeholder'};RuntimeRoot=(Join-Path $folder 'runtime')}
 }
 try {
+  $p=New-NotesFixture
+  $lastPath=Join-Path $p.RuntimeRoot 'delivery/last-success.json'
+  $last=Get-Content -LiteralPath $lastPath -Raw|ConvertFrom-Json -AsHashtable
+  $last.completedUtc='2026-11-07T01:02:03.0000000Z'
+  $last['privateAccount']='placeholder';$last['privateDiagnostic']='placeholder'
+  [IO.File]::WriteAllText($lastPath,($last|ConvertTo-Json))
+  $before=[IO.File]::ReadAllText($lastPath);$beforeTime=[IO.File]::GetLastWriteTimeUtc($lastPath)
+  $beforeFiles=@([IO.Directory]::GetFiles($p.RuntimeRoot,'*',[IO.SearchOption]::AllDirectories)|Sort-Object) -join "`n"
+  $evidence=Get-LabSuccessfulReleaseEvidence -RuntimeRoot $p.RuntimeRoot -Commit $p.Commit
+  Assert-NotesTest ($evidence.commit -ceq $p.Commit -and $evidence.imageId -ceq ('sha256:'+('b'*64)) -and $evidence.completedUtc -ceq '2026-11-07T01:02:03.0000000Z') 'read-only success evidence matches the durable record and actual runtime'
+  Assert-NotesTest ((@($evidence.PSObject.Properties.Name|Sort-Object) -join ',') -ceq 'commit,completedUtc,imageId') 'success evidence exposes exactly three fields and omits private record data'
+  $afterFiles=@([IO.Directory]::GetFiles($p.RuntimeRoot,'*',[IO.SearchOption]::AllDirectories)|Sort-Object) -join "`n"
+  Assert-NotesTest ($beforeFiles -ceq $afterFiles -and [IO.File]::ReadAllText($lastPath) -ceq $before -and [IO.File]::GetLastWriteTimeUtc($lastPath) -eq $beforeTime) 'evidence read creates no lock, intent, feed, or success-file rewrite'
+  Assert-NotesTest ((& $module {$script:mock.apiCalls -eq 0 -and $script:mock.writes -eq 0}) -eq $true) 'evidence read never calls the GitHub API'
+  Reject-NotesTest {Get-LabSuccessfulReleaseEvidence -RuntimeRoot $p.RuntimeRoot -Commit ('c'*40)} 'SUCCESS_MISMATCH'
+  Reject-NotesTest {Get-LabSuccessfulReleaseEvidence -RuntimeRoot $p.RuntimeRoot -Commit 'invalid'} 'IDENTITY'
+  Reject-NotesTest {Get-LabSuccessfulReleaseEvidence -RuntimeRoot 'relative/runtime' -Commit $p.Commit} 'PATH'
+  Reject-NotesTest {Get-LabSuccessfulReleaseEvidence -RuntimeRoot $lastPath -Commit $p.Commit} 'PATH'
+  $p=New-NotesFixture;& $module {$script:mock.image='sha256:'+('c'*64)}
+  Reject-NotesTest {Get-LabSuccessfulReleaseEvidence -RuntimeRoot $p.RuntimeRoot -Commit $p.Commit} 'RUNTIME_MISMATCH'
+  $p=New-NotesFixture;& $module {$script:mock.dockerMismatch=$true}
+  Reject-NotesTest {Get-LabSuccessfulReleaseEvidence -RuntimeRoot $p.RuntimeRoot -Commit $p.Commit} 'RUNTIME_MISMATCH'
+  $p=New-NotesFixture;& $module {$script:mock.dockerRunning=$false}
+  Reject-NotesTest {Get-LabSuccessfulReleaseEvidence -RuntimeRoot $p.RuntimeRoot -Commit $p.Commit} 'RUNTIME_MISMATCH'
+  $p=New-NotesFixture;& $module {$script:mock.dockerHealth='unhealthy'}
+  Reject-NotesTest {Get-LabSuccessfulReleaseEvidence -RuntimeRoot $p.RuntimeRoot -Commit $p.Commit} 'RUNTIME_MISMATCH'
+  $p=New-NotesFixture;& $module {$script:mock.dockerFailure=$true}
+  Reject-NotesTest {Get-LabSuccessfulReleaseEvidence -RuntimeRoot $p.RuntimeRoot -Commit $p.Commit} 'FAILED'
+
+  $p=New-NotesFixture
+  $lastPath=Join-Path $p.RuntimeRoot 'delivery/last-success.json'
+  $currentCommit='c'*40
+  [IO.File]::WriteAllText($lastPath,(@{commit=$currentCommit;imageId=('sha256:'+('b'*64));completedUtc='2026-11-06T01:02:03.0000000Z';privateAccount='placeholder'}|ConvertTo-Json))
+  & $module {param($Commit)$script:mock.sha=$Commit} $currentCommit
+  $before=[IO.File]::ReadAllText($lastPath);$beforeTime=[IO.File]::GetLastWriteTimeUtc($lastPath)
+  $beforeFiles=@([IO.Directory]::GetFiles($p.RuntimeRoot,'*',[IO.SearchOption]::AllDirectories)|Sort-Object) -join "`n"
+  $evidence=Get-LabCurrentSuccessfulReleaseEvidence -RuntimeRoot $p.RuntimeRoot
+  Assert-NotesTest ($evidence.commit -ceq $currentCommit -and $evidence.commit -cne $p.Commit -and $evidence.imageId -ceq ('sha256:'+('b'*64)) -and $evidence.completedUtc -ceq '2026-11-06T01:02:03.0000000Z') 'current evidence validates a different current successful commit without assuming the attempted commit'
+  Assert-NotesTest ((@($evidence.PSObject.Properties.Name|Sort-Object) -join ',') -ceq 'commit,completedUtc,imageId') 'current evidence projects exactly three fields without the private record'
+  $afterFiles=@([IO.Directory]::GetFiles($p.RuntimeRoot,'*',[IO.SearchOption]::AllDirectories)|Sort-Object) -join "`n"
+  Assert-NotesTest ($beforeFiles -ceq $afterFiles -and [IO.File]::ReadAllText($lastPath) -ceq $before -and [IO.File]::GetLastWriteTimeUtc($lastPath) -eq $beforeTime -and (& $module {$script:mock.apiCalls -eq 0 -and $script:mock.writes -eq 0})) 'current evidence performs no API calls or runtime file writes'
+  Reject-NotesTest {Get-LabCurrentSuccessfulReleaseEvidence -RuntimeRoot 'relative/runtime'} 'PATH'
+  Reject-NotesTest {Get-LabCurrentSuccessfulReleaseEvidence -RuntimeRoot $lastPath} 'PATH'
+  $p=New-NotesFixture;& $module {$script:mock.image='sha256:'+('c'*64)}
+  Reject-NotesTest {Get-LabCurrentSuccessfulReleaseEvidence -RuntimeRoot $p.RuntimeRoot} 'RUNTIME_MISMATCH'
+  $p=New-NotesFixture;$lastPath=Join-Path $p.RuntimeRoot 'delivery/last-success.json'
+  [IO.File]::WriteAllText($lastPath,'{"commit":"invalid"}')
+  Reject-NotesTest {Get-LabCurrentSuccessfulReleaseEvidence -RuntimeRoot $p.RuntimeRoot} 'SUCCESS_MISMATCH'
+  [IO.File]::WriteAllText($lastPath,'{broken')
+  Reject-NotesTest {Get-LabCurrentSuccessfulReleaseEvidence -RuntimeRoot $p.RuntimeRoot} 'JSON'
+  [IO.File]::Delete($lastPath)
+  Reject-NotesTest {Get-LabCurrentSuccessfulReleaseEvidence -RuntimeRoot $p.RuntimeRoot} 'MISSING_FILE'
+
   foreach($count in @(0,1,3)) {
     $p=New-NotesFixture
     & $module {param($Count)for($index=1;$index -le $Count;$index++){$script:mock.tags["v0.1.$index"]='f'*40}} $count

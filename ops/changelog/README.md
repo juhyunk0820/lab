@@ -41,6 +41,10 @@ node ops/changelog/generate.mjs --write --changelog-only
 
 [LabReleaseNotes.psm1](LabReleaseNotes.psm1)의 `Publish-LabReleaseNotes`는 총괄이 검증한 실제 성공 뒤 호출한다. 필수 인자는 Repository/Checkout/Commit/ReleaseType/Headers/RuntimeRoot다. 실제 성공 파일·Docker 이미지와 revision·상태를 확인하고, 검토 요약과 버전을 intent에 원자 저장한 뒤 기존 GitHub API 모듈로 tag/Release를 게시한다. 다음 호출은 같은 intent를 사용한다. 생성기와 다른 호스트 전용 단계다.
 
+중단 뒤 성공 증거만 읽을 때는 같은 모듈의 `Get-LabSuccessfulReleaseEvidence -RuntimeRoot <절대 경로> -Commit <40자 SHA>`를 사용한다. private 성공 기록과 현재 Docker image/revision/running/healthy가 일치할 때 `{commit,imageId,completedUtc}`만 반환한다. API 호출·파일 쓰기·게시 상태 생성 없이 읽으며, 불일치와 예상외 오류는 고정 코드로 거절한다. coordinator 상태 복원·재시도 순서는 호출자가 맡는다.
+
+현재 성공 커밋을 먼저 찾아 검증할 때는 `Get-LabCurrentSuccessfulReleaseEvidence -RuntimeRoot <절대 경로>`를 사용한다. last-success의 commit을 검증하고 실제 Docker와 대조해 동일한 최소3필드만 반환한다. 시도한 커밋과 다른 정상 실행이 확인돼도 함수 자체가 미적용/롤백을 판정하지 않으며, 총괄 호출자가 시도 시작 시각과 함께 판단한다. GitHub API·파일 쓰기는 없다.
+
 ```powershell
 pwsh -NoProfile -File ops/changelog/tests/Test-ReleaseNotes.ps1
 ```

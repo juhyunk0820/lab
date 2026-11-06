@@ -152,6 +152,44 @@ function Get-NotesSuccess([string]$RuntimeRoot,[string]$Commit) {
   if ($actual.image -cne $last.imageId -or $actual.revision -cne $Commit -or $actual.project -cne 'lab-prod' -or $actual.service -cne 'web' -or $actual.running -isnot [bool] -or -not $actual.running -or $actual.health -cne 'healthy') { Stop-Notes 'RUNTIME_MISMATCH' }
   return $last
 }
+function Get-LabSuccessfulReleaseEvidence {
+  [CmdletBinding()]
+  param(
+    [Parameter(Mandatory)][string]$RuntimeRoot,
+    [Parameter(Mandatory)][string]$Commit
+  )
+  try {
+    if ($Commit -cnotmatch '^[a-f0-9]{40}$') { Stop-Notes 'IDENTITY' }
+    Assert-NotesPath $RuntimeRoot -Directory
+    $last=Get-NotesSuccess $RuntimeRoot $Commit
+    # Project only the evidence needed for coordinator recovery. Do not expose
+    # the private success record or create any publication state while reading.
+    return [pscustomobject]@{commit=$last.commit;imageId=$last.imageId;completedUtc=$last.completedUtc}
+  } catch {
+    $code=$_.Exception.Message
+    if ($code -cnotmatch '^LAB_RELEASE_NOTES_[A-Z_]+$') { $code='LAB_RELEASE_NOTES_FAILED' }
+    throw $code
+  }
+}
+function Get-LabCurrentSuccessfulReleaseEvidence {
+  [CmdletBinding()]
+  param([Parameter(Mandatory)][string]$RuntimeRoot)
+  try {
+    Assert-NotesPath $RuntimeRoot -Directory
+    $record=Read-NotesJson (Join-Path $RuntimeRoot 'delivery/last-success.json')
+    if ($record -isnot [System.Collections.IDictionary]) { Stop-Notes 'SUCCESS_MISMATCH' }
+    $commit=$record['commit']
+    if ($commit -isnot [string] -or $commit -cnotmatch '^[a-f0-9]{40}$') { Stop-Notes 'SUCCESS_MISMATCH' }
+    # Re-read and validate the current durable identity against Docker. A
+    # concurrent change fails closed instead of returning a mixed observation.
+    $last=Get-NotesSuccess $RuntimeRoot $commit
+    return [pscustomobject]@{commit=$last.commit;imageId=$last.imageId;completedUtc=$last.completedUtc}
+  } catch {
+    $code=$_.Exception.Message
+    if ($code -cnotmatch '^LAB_RELEASE_NOTES_[A-Z_]+$') { $code='LAB_RELEASE_NOTES_FAILED' }
+    throw $code
+  }
+}
 function Assert-NotesRecord($Record,[string]$Repository) {
   Assert-NotesKeys $Record @('version','commit','releasedAt','sourceId','title','summary','changes','releaseUrl')
   $null=Get-NotesVersion $Record.version
@@ -302,4 +340,4 @@ function Publish-LabReleaseNotes {
     throw $code
   } finally { if ($lock) { $lock.Dispose() } }
 }
-Export-ModuleMember -Function Publish-LabReleaseNotes
+Export-ModuleMember -Function Publish-LabReleaseNotes,Get-LabSuccessfulReleaseEvidence,Get-LabCurrentSuccessfulReleaseEvidence
