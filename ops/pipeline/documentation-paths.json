@@ -2,6 +2,7 @@
   "version": 1,
   "patterns": [
     "^README\\.md$",
+    "^CHANGELOG\\.md$",
     "^web/README\\.md$",
     "^ops/(?:[^/]+/)*README\\.md$",
     "^docs/.+\\.(?:md|txt|png|jpg|jpeg|webp|gif|svg|pdf|html|css|mp4|webm|mov)$",

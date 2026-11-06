@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import { isAbsolute } from "node:path";
+import type { StudioOwnerView } from "./studio-shell";
 
 const ABSOLUTE_TTL = 8 * 60 * 60 * 1000;
 const IDLE_TTL = 30 * 60 * 1000;
@@ -12,6 +13,10 @@ const SCRYPT = { N: 131072, r: 8, p: 1, maxmem: 192 * 1024 * 1024 };
 
 type OwnerConfig = { username: string; salt: string; hash: string; origins: string[]; fingerprint: string; passwordMaxCodePoints: number };
 type OwnerSession = { owner: string; fingerprint: string; expiresAt: number; idleUntil: number; csrf: string };
+/** Project only the verified identity and logout token across the UI boundary. */
+export function ownerMenuView(session: OwnerSession | null): StudioOwnerView | null {
+  return session ? { id: session.owner, csrf: session.csrf } : null;
+}
 type AuthStore = { sessions: Map<string, OwnerSession>; forms: Map<string, number>; attempts: number[]; hashing: boolean };
 const storeKey = Symbol.for("lab.owner.auth.v1");
 const host = globalThis as typeof globalThis & { [storeKey]?: AuthStore };

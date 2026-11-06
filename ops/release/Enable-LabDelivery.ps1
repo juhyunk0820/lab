@@ -38,7 +38,7 @@ try {
             if (-not $process.WaitForExit(5000)) { throw 'The previous delivery worker did not exit.' }
         } elseif ($process) { throw 'Delivery worker changed during installation.' }
     }
-    foreach ($file in 'GitHub.psm1','DeliveryPolicy.psm1','Invoke-LabDelivery.ps1','../Start-LabTask.vbs') {
+    foreach ($file in 'GitHub.psm1','DeliveryPolicy.psm1','ReleaseVersion.psm1','../changelog/LabReleaseNotes.psm1','Invoke-LabDelivery.ps1','../Start-LabTask.vbs') {
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot $file) -Destination $runtime -Force
     }
     Copy-Item -LiteralPath $ProfilePath -Destination (Join-Path $runtime 'project.json') -Force

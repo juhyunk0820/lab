@@ -83,7 +83,7 @@ function submit(token, headers = {}, options = {}) {
 try {
   const files = [
     "web/lib/access.ts", "web/lib/access-admin.ts", "web/lib/access-html.ts", "web/lib/access-logs.ts",
-    "web/lib/owner-console-data.ts", "web/lib/owner-console-core.ts", "web/lib/owner-console-view.ts", "web/lib/owner-console-ui.ts", "web/lib/studio-shell.ts",
+    "web/lib/owner-console-data.ts", "web/lib/owner-console-core.ts", "web/lib/owner-console-view.ts", "web/lib/owner-console-ui.ts", "web/lib/studio-shell.ts", "web/lib/public-db.ts",
     "web/app/login/route.ts", "web/app/login/submit/route.ts", "web/app/logout/route.ts", "web/app/admin/route.ts", "web/app/admin/[...path]/route.ts",
   ];
   for (const file of files) { const target = join(directory, file); await mkdir(dirname(target), { recursive: true }); await copyFile(join(repo, file), target); }
@@ -175,6 +175,7 @@ try {
   const adminResponse = await request("/admin", { headers: { Cookie: cookie } });
   const adminHtml = await adminResponse.text();
   check(adminResponse.status === 200 && adminHtml.includes("관리 개요") && adminHtml.includes('action="/logout"'), "real owner dashboard route is reachable");
+  check(adminHtml.includes('id="studio-management"') && adminHtml.includes(`class="studio-account-id">${username}</span>`) && !adminHtml.includes('class="owner-nav"') && !adminHtml.includes('class="studio-owner-link"'), "real proxy preserves the owner-only management group and account identity without duplicate navigation");
   const logsResponse = await request("/admin/logs?level=ERROR&range=1h&q=%EC%9B%B9", { headers: { Cookie: cookie } });
   const logsHtml = await logsResponse.text();
   check(logsResponse.status === 200 && logsHtml.includes("web.unhealthy") && !logsHtml.includes("qa-field-must-not-leak"), "bounded Korean log query and projected synthetic data work");

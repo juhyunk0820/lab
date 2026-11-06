@@ -19,10 +19,6 @@ function badge(label: string, tone = "neutral"): string {
   return `<span class="owner-badge" data-tone="${escapeHtml(tone)}">${escapeHtml(label)}</span>`;
 }
 
-function toolbar(csrf: string, page: Page): string {
-  return `<div class="owner-nav"><nav aria-label="관리 탐색"><a href="/admin"${page === "/admin" ? ' aria-current="page"' : ""}>관리 개요</a><a href="/admin/logs"${page === "/admin/logs" ? ' aria-current="page"' : ""}>서버 로그</a><a href="/">홈으로</a></nav><form method="post" action="/logout"><input type="hidden" name="csrf" value="${escapeHtml(csrf)}"><button type="submit">로그아웃</button></form></div>`;
-}
-
 function refreshLink(data: OwnerConsoleData): string {
   const { environment, service, level, range, event, q } = data.filters;
   return `/admin/logs?${new URLSearchParams({ environment, service, level, range, event, q })}`;
@@ -58,11 +54,16 @@ function detailDialog(): string {
   return '<dialog class="owner-dialog" id="owner-event-dialog" aria-labelledby="owner-event-title"><div class="owner-dialog-heading"><h2 id="owner-event-title">이벤트 상세</h2><button type="button" data-owner-detail-close aria-label="이벤트 상세 닫기" autofocus>×</button></div><div class="owner-dialog-content" id="owner-event-content"></div><div class="owner-dialog-footer"><span>한국 시각 (KST) · 상태 이벤트의 허용 필드만 표시합니다.</span><button type="button" data-owner-detail-close>닫기</button></div></dialog>';
 }
 
+function databaseCard(data: OwnerConsoleData): string {
+  const database = data.health.database;
+  return `<section class="owner-metric" aria-labelledby="db-status-title"><span id="db-status-title">DB 준비 상태</span><strong>${escapeHtml(database.label)}</strong><p>${escapeHtml(database.description)}</p><p>현재 웹에 연결된 DB · 읽기 전용 조회 확인</p><p>${database.observedAt ? `확인 시각 ${eventTime(database.observedAt)} KST` : "확인 시각 없음"}</p></section>`;
+}
+
 function overview(data: OwnerConsoleData): string {
   const web = data.health.web;
   const webTitle = web.state === "healthy" ? "최근 정상 확인" : web.state === "unhealthy" ? "최근 이상 감지" : "현재 상태 알 수 없음";
   const webReason = web.reason === "recent-positive" ? "최근 2분 안에 웹의 정상 근거가 수집됐습니다." : web.reason === "recent-negative" ? "최근 2분 안에 정지·종료·상태 검사 실패가 기록됐습니다." : web.reason === "lifecycle-transition" ? "시작·재시작 이후 정상 응답을 아직 확인하지 못했습니다." : "최근 2분 안의 상태 근거가 없거나 수집 자료를 사용할 수 없습니다.";
-  return `<div class="owner-heading"><div><h1>관리 개요</h1><p>Lab 운영 웹의 최근 상태와 수집 연결을 확인합니다.</p></div><a class="button" href="/admin">다시 조회</a></div><div class="owner-notice"><strong>오너 전용 · 조회 전용</strong><p>등록된 Lab 운영 웹만 표시합니다. 프로젝트 소개에 있는 클라이언트 앱은 이 서버의 운영 대상에 포함되지 않습니다.</p></div>${collectionNotice(data)}<div class="owner-metrics"><section class="owner-metric" aria-labelledby="web-status-title"><span id="web-status-title">웹 생존 상태</span><strong>${webTitle}</strong><p>${webReason}</p><p>${web.observedAt ? `근거 시각 ${eventTime(web.observedAt)} KST` : "근거 시각 없음"}</p></section><section class="owner-metric" aria-labelledby="db-status-title"><span id="db-status-title">DB 준비 상태</span><strong>미연결</strong><p>이 콘솔에는 DB 준비 상태 조회가 연결되지 않았습니다. 웹 생존 상태로 DB 상태를 판단하지 않습니다.</p></section><section class="owner-metric" aria-labelledby="collector-status-title"><span id="collector-status-title">상태 이벤트 수집</span><strong>${collectionNames[data.collection.state]}</strong><p>${data.collection.collectedAt ? `마지막 수집 ${eventTime(data.collection.collectedAt)} KST` : "확인할 수 있는 수집 시각이 없습니다."}</p><p>수집 자료는 5분을 기준으로 신선도를 구분합니다.</p></section></div><div class="owner-columns"><section class="owner-card"><div class="owner-card-heading"><h2>등록된 운영 대상</h2>${badge("1개 대상")}</div><ul class="owner-registry"><li><div><strong>${escapeHtml(data.scope.label)}</strong><p>${escapeHtml(data.scope.project)} · 운영 · web</p></div>${badge("상태 이벤트")}</li></ul><p class="owner-caption">여러 프로젝트·개발 환경·NAS는 연결된 자료가 생긴 뒤 추가합니다.</p></section><section class="owner-card"><h2>자료 연결</h2><dl class="owner-sources"><div><dt>Docker 상태 이벤트</dt><dd>${collectionNames[data.collection.state]}</dd></div><div><dt>앱 구조화 로그</dt><dd>미연결</dd></div><div><dt>CPU·메모리·배포 이력</dt><dd>미연결</dd></div></dl></section></div><section class="owner-card"><div class="owner-card-heading"><h2>최근 상태 이벤트</h2><a class="button" href="/admin/logs">서버 로그 보기</a></div><p class="owner-caption">최근 ${data.filters.range === "1h" ? "1시간" : "15분"} 조회 결과 중 최신 5개 이벤트입니다.</p>${data.events.length ? eventList(data.events.slice(0, 5), data) : emptyState(data)}</section><section class="owner-card">${freshness(data)}</section>`;
+  return `<div class="owner-heading"><div><h1>관리 개요</h1><p>Lab 운영 웹의 최근 상태와 수집 연결을 확인합니다.</p></div><a class="button" href="/admin">다시 조회</a></div><div class="owner-notice"><strong>오너 전용 · 조회 전용</strong><p>등록된 Lab 운영 웹만 표시합니다. 프로젝트 소개에 있는 클라이언트 앱은 이 서버의 운영 대상에 포함되지 않습니다.</p></div>${collectionNotice(data)}<div class="owner-metrics"><section class="owner-metric" aria-labelledby="web-status-title"><span id="web-status-title">웹 생존 상태</span><strong>${webTitle}</strong><p>${webReason}</p><p>${web.observedAt ? `근거 시각 ${eventTime(web.observedAt)} KST` : "근거 시각 없음"}</p></section>${databaseCard(data)}<section class="owner-metric" aria-labelledby="collector-status-title"><span id="collector-status-title">상태 이벤트 수집</span><strong>${collectionNames[data.collection.state]}</strong><p>${data.collection.collectedAt ? `마지막 수집 ${eventTime(data.collection.collectedAt)} KST` : "확인할 수 있는 수집 시각이 없습니다."}</p><p>수집 자료는 5분을 기준으로 신선도를 구분합니다.</p></section></div><div class="owner-columns"><section class="owner-card"><div class="owner-card-heading"><h2>등록된 운영 대상</h2>${badge("1개 대상")}</div><ul class="owner-registry"><li><div><strong>${escapeHtml(data.scope.label)}</strong><p>${escapeHtml(data.scope.project)} · 운영 · web</p></div>${badge("상태 이벤트")}</li></ul><p class="owner-caption">여러 프로젝트·개발 환경·NAS는 연결된 자료가 생긴 뒤 추가합니다.</p></section><section class="owner-card"><h2>자료 연결</h2><dl class="owner-sources"><div><dt>Docker 상태 이벤트</dt><dd>${collectionNames[data.collection.state]}</dd></div><div><dt>앱 구조화 로그</dt><dd>미연결</dd></div><div><dt>CPU·메모리·배포 이력</dt><dd>미연결</dd></div></dl></section></div><section class="owner-card"><div class="owner-card-heading"><h2>최근 상태 이벤트</h2><a class="button" href="/admin/logs">서버 로그 보기</a></div><p class="owner-caption">최근 ${data.filters.range === "1h" ? "1시간" : "15분"} 조회 결과 중 최신 5개 이벤트입니다.</p>${data.events.length ? eventList(data.events.slice(0, 5), data) : emptyState(data)}</section><section class="owner-card">${freshness(data)}</section>`;
 }
 
 function emptyState(data: OwnerConsoleData): string {
@@ -81,6 +82,6 @@ function logs(data: OwnerConsoleData): string {
 }
 
 /** Accepts only the bounded, owner-checked DTO. No raw object is embedded in a script. */
-export function renderOwnerConsole(data: OwnerConsoleData, csrf: string, page: Page): string {
-  return `${toolbar(csrf, page)}<div class="owner-stack">${page === "/admin" ? overview(data) : logs(data)}</div>${detailDialog()}`;
+export function renderOwnerConsole(data: OwnerConsoleData, page: Page): string {
+  return `<div class="owner-stack">${page === "/admin" ? overview(data) : logs(data)}</div>${detailDialog()}`;
 }

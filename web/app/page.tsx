@@ -5,6 +5,7 @@ import { GitHubContributions } from "@/components/GitHubContributions";
 import { ProjectCards } from "@/components/ProjectCards";
 import { NoteList } from "@/components/NoteList";
 import { Profile } from "@/components/home/Profile";
+import { LatestRelease } from "@/components/home/LatestRelease";
 import { Section } from "@/components/home/Section";
 import styles from "@/components/home/Home.module.css";
 import { getNotes, getProjects } from "@/lib/content";
@@ -38,5 +39,6 @@ export default function HomePage() {
       </div>
     </Section>
     <GitHubContributions />
+    <LatestRelease />
   </div>;
 }

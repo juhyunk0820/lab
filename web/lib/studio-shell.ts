@@ -1,4 +1,5 @@
-/** Static shared UI only. Never put credentials, form values or private content here. */
+/** Shared UI contracts only. Runtime identity belongs in markup, never static scripts. */
+export type StudioOwnerView = { id: string; csrf: string };
 export const STUDIO_NAME = "Juhkang Lab";
 export const STUDIO_PRIMARY_NAV = [
   { key: "studio", href: "/", label: "스튜디오" },
@@ -10,6 +11,11 @@ export const STUDIO_ACTIVITY_NAV = [
   { key: "github", href: "/#github-activity", label: "최근 GitHub 커밋" },
 ] as const;
 export const STUDIO_NAV = [...STUDIO_PRIMARY_NAV, ...STUDIO_ACTIVITY_NAV] as const;
+export const STUDIO_MANAGEMENT_LABEL = "관리";
+export const STUDIO_MANAGEMENT_NAV = [
+  { key: "admin", href: "/admin", label: "관리 개요" },
+  { key: "logs", href: "/admin/logs", label: "서버 로그" },
+] as const;
 
 export const STUDIO_MARK = `<svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true" focusable="false"><defs><linearGradient id="studio-silver" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f5f6f7"/><stop offset=".42" stop-color="#b8bdc4"/><stop offset=".66" stop-color="#e5e7ea"/><stop offset="1" stop-color="#8b929c"/></linearGradient></defs><path d="M7 9 24 4l6 5v19l-17 5-6-5Z" fill="url(#studio-silver)" stroke="currentColor" stroke-width="1"/><path d="m7 9 6 5 17-5M13 14v19" fill="none" stroke="currentColor" stroke-width=".8" opacity=".6"/><path d="M21 13v8c0 4-2 6-5 5m8-12v10l3-1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 export const STUDIO_THEME_ICON = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><g class="studio-sun"><circle cx="12" cy="12" r="3.8"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g><path class="studio-moon" d="M20.4 14a8.5 8.5 0 0 1-10.4-10.4A8.5 8.5 0 1 0 20.4 14Z"/></svg>`;
@@ -22,6 +28,8 @@ export function activeStudioItem(path: string, hash = "") {
   if (path === "/") return hash === "#github-activity" ? "github" : "studio";
   if (path === "/projects" || path.startsWith("/projects/")) return "projects";
   if (path === "/blog" || path.startsWith("/blog/")) return "blog";
+  if (path === "/admin") return "admin";
+  if (path === "/admin/logs") return "logs";
   return null;
 }
 
@@ -34,8 +42,10 @@ export function installStudioControls(): () => void {
   const header = document.getElementById("studio-header-inner");
   const brand = document.getElementById("studio-brand");
   const activity = document.getElementById("studio-activity") as HTMLDetailsElement | null;
+  const management = document.getElementById("studio-management") as HTMLDetailsElement | null;
   if (!themeButton || !themeLabel || !menuButton || !panel || !header) return () => {};
   if (activity) activity.open = false;
+  if (management) management.open = false;
   const links = Array.from(panel.querySelectorAll<HTMLAnchorElement>("a[href]"));
   let opened = false;
   // Next temporarily disables CSS smooth scrolling for route transitions.
@@ -88,7 +98,8 @@ export function installStudioControls(): () => void {
         : href === "/#github-activity" ? path === "/" && hash === "#github-activity"
         : href === "/projects" ? path === "/projects" || path.startsWith("/projects/")
         : href === "/blog" ? path === "/blog" || path.startsWith("/blog/")
-        : href === "/admin" ? path === "/admin" || path.startsWith("/admin/")
+        : href === "/admin" ? path === "/admin"
+        : href === "/admin/logs" ? path === "/admin/logs"
         : href === "/login" && path === "/login";
       if (active) link.setAttribute("aria-current", href?.includes("#") ? "location" : "page");
       else link.removeAttribute("aria-current");
@@ -164,7 +175,6 @@ export const STUDIO_SHELL_CSS = `
 .studio-brand{display:inline-flex;align-items:center;gap:10px;min-height:42px;color:var(--ink);font-size:17px;font-weight:600;letter-spacing:-.025em;white-space:nowrap;text-decoration:none}
 .studio-brand:hover{text-decoration:none}.studio-brand>svg,.studio-brand>span>svg{display:block;flex:none}
 .studio-actions{display:flex;align-items:center;gap:10px}
-.studio-owner-link{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:7px 11px;border:1px solid var(--edge);border-radius:5px;background:var(--paper);font-size:12px;white-space:nowrap}.studio-owner-link:is(:hover,:focus-visible){background:var(--interactive-surface,var(--paper));border-color:var(--interactive-edge,var(--edge));text-decoration:none}
 .studio-actions .theme-toggle,.studio-menu-toggle{display:inline-grid;place-items:center;width:40px;height:40px;min-height:40px;padding:8px;border:1px solid var(--edge);border-radius:5px;background:var(--paper);color:var(--ink);cursor:pointer}
 .studio-actions .theme-toggle:is(:hover,:focus-visible),.studio-menu-toggle:is(:hover,:focus-visible){border-color:var(--interactive-edge,var(--edge));background:var(--interactive-surface,var(--paper))}
 .studio-actions svg{display:block;flex:none}.studio-actions .theme-toggle svg{width:20px;height:20px}
@@ -185,6 +195,8 @@ export const STUDIO_SHELL_CSS = `
 .studio-activity-group:not([open]) .studio-activity-children{display:none}
 .studio-menu-account{flex:none;margin-top:auto;padding-top:16px;border-top:1px solid var(--edge)}
 .studio-account-link{gap:10px;border-color:var(--edge);background:var(--panel,var(--bg));color:var(--ink);font-weight:600}.studio-account-link>span{display:flex;flex:none}
+.studio-account-identity{display:flex;align-items:center;gap:10px;padding:4px 12px 14px;min-width:0}.studio-account-identity>span{display:flex;flex:none}.studio-account-identity>div{min-width:0}.studio-account-id{display:block;font-size:13px;font-weight:600;overflow-wrap:anywhere}.studio-account-role{display:block;color:var(--muted);font-size:11px}
+.studio-menu-account form{margin:0}.studio-account-logout{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--edge);border-radius:4px;background:var(--panel,var(--bg));color:var(--ink);font-size:13px;cursor:pointer}
 .site-header [hidden]{display:none!important}.site-header :where(a,button,summary):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 :root{scroll-padding-top:90px;scroll-behavior:smooth}.skip-link{z-index:100}
 body,.site-header,.app-shell :where(.panel,.box,.site-footer,input,textarea,select,th,td){transition:background-color 180ms ease,color 180ms ease,border-color 180ms ease}
@@ -197,13 +209,18 @@ body,.site-header,.app-shell :where(.panel,.box,.site-footer,input,textarea,sele
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}body,.app-shell *{transition:none!important;animation:none!important}.app-shell :where(button,.button,.primary,.project-card):active,.project-card:hover{transform:none!important}}
 `;
 
-/** Uses only fixed UI strings and a trusted server boolean; no input is echoed. */
-export function studioHeaderHtml(page: string, isOwner: boolean): string {
+function escapeStudioText(value: string): string {
+  return value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]!);
+}
+
+/** The caller supplies only the verified owner display projection, never the session. */
+export function studioHeaderHtml(page: string, isOwner: boolean, owner: StudioOwnerView | null = null): string {
+  const accountOwner = isOwner ? owner : null;
   const active = activeStudioItem(page);
-  const renderLink = (item: (typeof STUDIO_NAV)[number]) => `<a href="${item.href}"${item.key === active ? ' aria-current="page"' : ""}>${item.label}</a>`;
+  const renderLink = (item: (typeof STUDIO_NAV)[number] | (typeof STUDIO_MANAGEMENT_NAV)[number]) => `<a href="${item.href}"${item.key === active ? ' aria-current="page"' : ""}>${item.label}</a>`;
   const links = STUDIO_PRIMARY_NAV.map(renderLink).join("") + `<details id="studio-activity" class="studio-activity-group" aria-labelledby="studio-activity-title"><summary id="studio-activity-title" class="studio-activity-label">${STUDIO_ACTIVITY_LABEL}<span class="studio-activity-chevron">${STUDIO_ACTIVITY_ICON}</span></summary><div class="studio-activity-children">${STUDIO_ACTIVITY_NAV.map(renderLink).join("")}</div></details>`;
+  const management = accountOwner ? `<details id="studio-management" class="studio-activity-group" aria-labelledby="studio-management-title"><summary id="studio-management-title" class="studio-activity-label">${STUDIO_MANAGEMENT_LABEL}<span class="studio-activity-chevron">${STUDIO_ACTIVITY_ICON}</span></summary><div class="studio-activity-children">${STUDIO_MANAGEMENT_NAV.map(renderLink).join("")}</div></details>` : "";
   const accountIcon = `<span>${STUDIO_ACCOUNT_ICON}</span>`;
-  const account = isOwner ? `<a class="studio-account-link" data-owner-home="true" href="/admin"${page === "/admin" || page.startsWith("/admin/") ? ' aria-current="page"' : ""}>${accountIcon}관리자 화면</a>` : `<a id="studio-login" class="studio-account-link" href="/login"${page === "/login" ? ' aria-current="page"' : ""}>${accountIcon}로그인하기</a>`;
-  const shortcut = isOwner ? '<a class="studio-owner-link" href="/admin">관리</a>' : "";
-  return `<header class="site-header"><div id="studio-header-inner" class="studio-header-inner"><a id="studio-brand" class="studio-brand" href="/" aria-label="Juhkang Lab 홈">${STUDIO_MARK}<span>${STUDIO_NAME}</span></a><div class="studio-actions">${shortcut}<button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false" aria-label="다크 테마" title="다크로 보기" hidden>${STUDIO_THEME_ICON}<span id="theme-label" class="studio-control-label">다크로 보기</span></button><button id="studio-menu-toggle" class="studio-menu-toggle" type="button" aria-label="탐색 메뉴" aria-expanded="false" aria-controls="studio-navigation" title="메뉴 열기" hidden>${STUDIO_MENU_ICON}</button></div><div id="studio-navigation" class="studio-menu" hidden><nav class="site-nav" aria-label="사이트 탐색">${links}</nav><div class="studio-menu-account">${account}</div></div></div></header>`;
+  const account = accountOwner ? `<div class="studio-account-identity">${accountIcon}<div><span class="studio-account-id">${escapeStudioText(accountOwner.id)}</span><span class="studio-account-role">오너</span></div></div><form method="post" action="/logout"><input type="hidden" name="csrf" value="${escapeStudioText(accountOwner.csrf)}"><button class="studio-account-logout" type="submit">로그아웃</button></form>` : `<a id="studio-login" class="studio-account-link" href="/login"${page === "/login" ? ' aria-current="page"' : ""}>${accountIcon}로그인하기</a>`;
+  return `<header class="site-header"><div id="studio-header-inner" class="studio-header-inner"><a id="studio-brand" class="studio-brand" href="/" aria-label="Juhkang Lab 홈">${STUDIO_MARK}<span>${STUDIO_NAME}</span></a><div class="studio-actions"><button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false" aria-label="다크 테마" title="다크로 보기" hidden>${STUDIO_THEME_ICON}<span id="theme-label" class="studio-control-label">다크로 보기</span></button><button id="studio-menu-toggle" class="studio-menu-toggle" type="button" aria-label="탐색 메뉴" aria-expanded="false" aria-controls="studio-navigation" title="메뉴 열기" hidden>${STUDIO_MENU_ICON}</button></div><div id="studio-navigation" class="studio-menu" hidden><nav class="site-nav" aria-label="사이트 탐색">${links}${management}</nav><div class="studio-menu-account">${account}</div></div></div></header>`;
 }

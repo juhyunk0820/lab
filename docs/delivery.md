@@ -15,6 +15,16 @@ main은 PR과 `Lab CI gate` 통과를 요구하는 브랜치 보호를 적용했
 
 ## 운영자가 확인할 파일
 
+### 버전과 변경 기록
+
+앱을 배포할 develop → main PR에는 `release:patch`, `release:minor`, `release:major` 중 **정확히 하나**를 붙인다. 각각 `x.y.z+1`, `x.(y+1).0`, `(x+1).0.0`으로 계산한다. 현재 프로젝트의 0.1.0에서 시작한다. 이 정책은 파일 수나 커밋 메시지로 기능 규모를 임의 추정하지 않는다. 유형이 없거나 중복되면 필수 CI/호스트 승격이 거절한다. 유형 라벨을 바꾸면 CI가 다시 검사한다. 문서 전용 PR은 새 운영 버전이 없으므로 유형이 필요 없다.
+
+작업자는 `web/content/releases.json`의 앞에 공개할 요약을 쓰고 `node ops/changelog/generate.mjs --write`로 CHANGELOG와 README의 최근 소스 변경을 갱신한다. CI는 파생물을 다시 쓰지 않고 일치 여부를 검사한다. 내용이 화면에 포함되는 JSON 변경은 앱 변경이며, CHANGELOG/README만 바뀌면 문서 검사·재배포 생략 정책을 사용한다.
+
+호스트는 실제 앱 승격·준비 검사를 통과한 뒤에만 지정 유형의 GitHub 태그/Release와 공개 피드를 기록한다. 실패/롤백·문서 변경·같은 SHA 재시도는 버전을 올리지 않는다. 버전·유형·요약을 intent에 고정하고 API 타임아웃이나 파일 저장 실패를 같은 버전으로 재시도한다. 배포 성공과 메타데이터 게시 성공은 별개다. 게시 실패는 정상 앱을 롤백시키지 않지만, 순서와 버전의 근거를 보존하기 위해 게시 재시도가 해결될 때까지 **다음 앱 배포를 대기**시킨다. `release.json`의 `releaseNotesPending`/고정 오류 코드와 [게시기 안내](../ops/changelog/README.md)를 확인한다.
+
+공개 웹 `/blog/lab-updates`와 README용 `/blog/lab-release-card`는 검증한 공개 요약만 읽는다. 이미지 카드에는 서버 가용성과 GitHub 이미지 캐시의 영향이 있으며 임시 호스트가 바뀌면 README의 두 주소를 갱신해야 한다. 현재 GitHub 저장소가 비공개이므로 익명 방문자는 GitHub Release 자체를 열지 못할 수 있고 웹 페이지에서 같은 요약을 볼 수 있다. [조사·선택 이유](release-notes-plan.md).
+
 - Windows 작업 스케줄러의 `LabServer-lab-prod-web-delivery`는 **배포**, `LabServer-lab-prod-web-monitor`는 **실행 중 장애 복구와 상태 이벤트 수집**을 맡는다. 호스트 로그인을 전제로 한다.
 - `%USERPROFILE%/.lab-server/delivery/poll.json`은 마지막 확인 시각과 대기 이유, `release.json`은 대상 SHA·CI run·GitHub deployment·결과를 담는다. 로그인 자격·원본 서버 이벤트는 GitHub에 올리지 않는다.
 - 일반 배포는 현재 운영 웹의 환경·오너 파일·로그 마운트·공개 입구를 유지한다. 스키마·운영 Compose·게이트웨이 변경은 별도 호스트 작업으로 진행한다. 실패한 운영 전환은 보존한 이미지로 되돌리고 재시도 전에 실패 사유를 확인한다.

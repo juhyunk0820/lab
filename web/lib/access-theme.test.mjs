@@ -12,11 +12,12 @@ const hook = registerHooks({
   },
 });
 const { ownerHtml } = await import("./access-html.ts");
-const { STUDIO_THEME_INIT, STUDIO_NAV, studioHeaderHtml, activeStudioItem } = await import("./studio-shell.ts");
+const { STUDIO_THEME_INIT, STUDIO_NAV, STUDIO_MANAGEMENT_NAV, studioHeaderHtml, activeStudioItem } = await import("./studio-shell.ts");
 const login = await import("../app/login/route.ts");
 hook.deregister();
 
 const pages = ["/login", "/admin", "/admin/logs"];
+const syntheticOwner = { id: "theme-test-owner", csrf: "synthetic-logout-token" };
 test("activity is a native disclosure that starts closed and retains both named children", () => {
   const html = studioHeaderHtml("/blog", false);
   assert.match(html, /<details id="studio-activity" class="studio-activity-group" aria-labelledby="studio-activity-title">/);
@@ -26,7 +27,7 @@ test("activity is a native disclosure that starts closed and retains both named 
   assert.ok(!html.includes('class="studio-menu-title"'));
 });
 async function output(page) {
-  const response = ownerHtml("테마 검사", '<p>private-content-canary</p>', "GET", page);
+  const response = ownerHtml("테마 검사", '<p>private-content-canary</p>', "GET", page, 200, page === "/login" ? null : syntheticOwner);
   const html = await response.text();
   const scripts = [...html.matchAll(/<script nonce="([^"]+)">([\s\S]*?)<\/script>/g)].map((match) => ({ nonce: match[1], code: match[2] }));
   return { response, html, scripts };
@@ -60,15 +61,20 @@ function browser(scripts, storage = new Map(), blocked = false, { hostname = "lo
   const activity = element();
   const activitySummary = element();
   activity.open = true;
+  const management = isOwner ? element() : null;
+  const managementSummary = isOwner ? element() : null;
+  const logoutButton = isOwner ? element() : null;
+  if (management) management.open = true;
   const brand = element("/");
   const loginLink = isOwner ? null : element("/login");
   const links = STUDIO_NAV.map(({ href }) => element(href));
-  links.push(loginLink ?? element("/admin"));
+  if (isOwner) links.push(...STUDIO_MANAGEMENT_NAV.map(({ href }) => element(href)));
+  else links.push(loginLink);
   panel.querySelectorAll = () => links.filter(link => link.attrs.href);
-  panel.contains = target => [activity, activitySummary, ...links].includes(target);
+  panel.contains = target => [activity, activitySummary, management, managementSummary, logoutButton, ...links].includes(target);
   const header = element();
-  header.contains = target => [header, panel, activity, activitySummary, button, menu, brand, ...links].includes(target);
-  const elements = { "theme-toggle": button, "theme-label": label, "studio-menu-toggle": menu, "studio-navigation": panel, "studio-header-inner": header, "studio-brand": brand, "studio-activity": activity };
+  header.contains = target => [header, panel, activity, activitySummary, management, managementSummary, logoutButton, button, menu, brand, ...links].includes(target);
+  const elements = { "theme-toggle": button, "theme-label": label, "studio-menu-toggle": menu, "studio-navigation": panel, "studio-header-inner": header, "studio-brand": brand, "studio-activity": activity, "studio-management": management };
   const document = events({ documentElement: { dataset: {} }, getElementById(id) { assert.ok(id in elements); return elements[id]; } });
   const window = events({ location: { hostname, pathname, hash }, scrollTo(options) { window.lastScroll = options; } });
   const context = {
@@ -83,7 +89,7 @@ function browser(scripts, storage = new Map(), blocked = false, { hostname = "lo
   let cleanup;
   for (const script of scripts) cleanup = runInNewContext(script.code, context, { timeout: 100 });
   return {
-    dataset: document.documentElement.dataset, button, attrs: button.attrs, menu, panel, activity, activitySummary, links, loginLink, brand, document, window,
+    dataset: document.documentElement.dataset, button, attrs: button.attrs, menu, panel, activity, activitySummary, management, managementSummary, logoutButton, links, loginLink, brand, document, window,
     click: () => button.dispatch("click"), sync: event => window.dispatch("storage", event),
     cleanup, reinstall: () => runInNewContext(scripts[1].code, context, { timeout: 100 }),
   };
@@ -297,12 +303,36 @@ test("login is available in anonymous SSR on every host while management stays o
     state.panel.dispatch("click", { target: state.loginLink });
     assert.equal(state.panel.hidden, true);
   }
-  const owner = studioHeaderHtml("/admin/logs", true);
-  assert.ok(owner.includes('data-owner-home="true" href="/admin" aria-current="page"'));
+  const owner = studioHeaderHtml("/admin/logs", true, syntheticOwner);
+  assert.ok(owner.includes('href="/admin/logs" aria-current="page"'));
   assert.ok(!owner.includes('id="studio-login"'));
   assert.equal(activeStudioItem("/blog/example"), "blog");
   assert.equal(activeStudioItem("/projects-other"), null);
   assert.equal(activeStudioItem("/", "#github-activity"), "github");
+  assert.equal(activeStudioItem("/admin/logs"), "logs");
+  assert.equal(activeStudioItem("/admin"), "admin");
+});
+
+test("owner disclosure starts closed, marks only the current management child, and restores focus from account controls", async () => {
+  const state = browser((await output("/admin/logs")).scripts, new Map(), false, { isOwner: true, pathname: "/admin/logs" });
+  assert.equal(state.management.open, false);
+  assert.equal(state.activity.open, false);
+  assert.equal(state.links[4].attrs["aria-current"], undefined);
+  assert.equal(state.links[5].attrs["aria-current"], "page");
+  for (const target of [state.managementSummary, state.logoutButton]) {
+    state.menu.dispatch("click");
+    target.focus();
+    state.document.dispatch("focusin", { target });
+    assert.equal(state.panel.hidden, false);
+    state.document.dispatch("keydown", { key: "Escape", preventDefault() {} });
+    assert.equal(state.panel.hidden, true);
+    assert.equal(state.document.activeElement, state.menu);
+  }
+  state.management.open = true;
+  state.cleanup();
+  const cleanup = state.reinstall();
+  assert.equal(state.management.open, false);
+  cleanup();
 });
 
 test("unconfigured login explains setup and keeps navigation with the same theme controls", async () => {

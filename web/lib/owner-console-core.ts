@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { COLLECTION_TTL_MS, eventDescriptions, type EventCode, type LogEvent, type OwnerLogSnapshot } from "./access-logs";
+import type { PublicDatabaseReadiness } from "./public-db";
 
 export const OWNER_CONSOLE_SCOPE = { project: "lab-prod", environment: "prod", service: "web", label: "Lab 운영 웹" } as const;
 export const WEB_EVIDENCE_TTL_MS = 120_000;
@@ -49,7 +50,12 @@ export type OwnerConsoleData = {
   collection: { state: OwnerLogSnapshot["state"]; source: "docker-state-snapshot"; collectedAt: string | null; ageSeconds: number | null; truncated: boolean; retainedCount: number };
   health: {
     web: { state: "healthy" | "unhealthy" | "unknown"; source: "docker-health-events"; observedAt: string | null; event: EventCode | null; reason: "recent-positive" | "recent-negative" | "no-current-evidence" | "collection-unavailable" | "lifecycle-transition" };
-    database: { state: "unknown"; source: "not-connected"; observedAt: null; reason: "no-database-observation" };
+    database: {
+      state: PublicDatabaseReadiness["state"] | "unknown";
+      source: "public-role-query" | "not-connected"; target: "current-web"; observedAt: string | null;
+      reason: PublicDatabaseReadiness["reason"] | "not-checked";
+      label: "정상" | "연결 확인 실패" | "미설정" | "미확인"; description: string;
+    };
   };
   events: OwnerConsoleEvent[];
   pagination: { page: number; pageSize: 20; total: number; totalPages: number; revision: string | null; previous: string | null; next: string | null };
@@ -71,8 +77,24 @@ function webHealth(snapshot: OwnerLogSnapshot, now: number): OwnerConsoleData["h
   return { ...base, state: "unknown", reason: "lifecycle-transition" };
 }
 
+function databaseHealth(readiness?: PublicDatabaseReadiness): OwnerConsoleData["health"]["database"] {
+  const state = readiness?.state ?? "unknown";
+  const labels = { ready: "정상", error: "연결 확인 실패", "not-configured": "미설정", unknown: "미확인" } as const;
+  const descriptions = {
+    ready: "현재 웹에 연결된 DB의 읽기 전용 SQL 준비 확인을 완료했습니다.",
+    error: readiness?.reason === "check-timeout" ? "현재 웹에 연결된 DB의 준비 확인이 시간 제한을 넘었습니다. DB 자체 장애를 뜻하지는 않습니다." : "현재 웹에 연결된 DB의 SQL 준비 상태를 확인하지 못했습니다. 연결·권한·설정을 확인해 주세요.",
+    "not-configured": "현재 웹에 DB 연결 설정이 없습니다. DB 자체 장애를 뜻하지는 않습니다.",
+    unknown: "현재 웹에 연결된 DB의 SQL 준비 상태를 아직 확인하지 않았습니다.",
+  };
+  return {
+    state, source: readiness ? "public-role-query" : "not-connected", target: "current-web",
+    observedAt: readiness?.observedAt ?? null, reason: readiness?.reason ?? "not-checked",
+    label: labels[state], description: descriptions[state],
+  };
+}
+
 /** Builds a minimal DTO from an already validated snapshot; performs no I/O or authentication. */
-export function buildOwnerConsoleData(snapshot: OwnerLogSnapshot, filters: OwnerConsoleFilters, now = Date.now()): OwnerConsoleData {
+export function buildOwnerConsoleData(snapshot: OwnerLogSnapshot, filters: OwnerConsoleFilters, now = Date.now(), database?: PublicDatabaseReadiness): OwnerConsoleData {
   const collected = snapshot.collectedAt ? Date.parse(snapshot.collectedAt) : null;
   const sourceAvailable = collected !== null && ["fresh", "empty", "stale"].includes(snapshot.state);
   // Recompute staleness at assembly time as a read may cross the freshness boundary.
@@ -97,7 +119,7 @@ export function buildOwnerConsoleData(snapshot: OwnerLogSnapshot, filters: Owner
     options: { environments: ["prod"], services: ["web"], levels: ["all", "INFO", "WARN", "ERROR"], ranges: ["15m", "1h"], events: Object.keys(eventDescriptions) as EventCode[] },
     filters: { ...filters, revision },
     collection: { state: snapshot.state, source: "docker-state-snapshot", collectedAt: snapshot.collectedAt ?? null, ageSeconds: collected === null ? null : Math.max(0, Math.floor((now - collected) / 1000)), truncated: snapshot.truncated === true, retainedCount: snapshot.events.length },
-    health: { web: webHealth(snapshot, now), database: { state: "unknown", source: "not-connected", observedAt: null, reason: "no-database-observation" } },
+    health: { web: webHealth(snapshot, now), database: databaseHealth(database) },
     events: rows.slice((filters.page - 1) * OWNER_EVENT_PAGE_SIZE, filters.page * OWNER_EVENT_PAGE_SIZE).map(row => ({ at: row.at, level: row.level, event: row.event, title: eventDescriptions[row.event][0], description: eventDescriptions[row.event][1], source: "docker-state" })),
     pagination: { page: filters.page, pageSize: OWNER_EVENT_PAGE_SIZE, total: rows.length, totalPages, revision, previous: revision && filters.page > 1 ? pageLink(filters.page - 1) : null, next: revision && filters.page < totalPages ? pageLink(filters.page + 1) : null },
     capabilities: { applicationLogs: false, stream: false, export: false, operationalWrites: false, multipleScopes: false },

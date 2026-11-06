@@ -32,6 +32,12 @@ async function publicPage(path, status = 200) {
   return body;
 }
 await publicPage("/");
+await publicPage("/blog/lab-updates");
+const releaseCard = await fetch(new URL("/blog/lab-release-card", base), { signal: AbortSignal.timeout(5_000) });
+assert.equal(releaseCard.status, 200);
+assert.match(releaseCard.headers.get("content-type") ?? "", /^image\/svg\+xml/);
+assert.match(await releaseCard.text(), /<svg[^>]+xmlns=/);
+console.log("200 /blog/lab-release-card (public, bounded SVG)");
 const projects = await publicPage("/projects");
 const blog = await publicPage("/blog");
 assert(blog.includes('id="development"') && blog.includes('id="stories"'), "story category anchors exist");

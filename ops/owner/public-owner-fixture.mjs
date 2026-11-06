@@ -9,6 +9,9 @@ if (process.cwd() !== "/qa" || process.env.LAB_OWNER_CREDENTIALS_FILE !== "/qa/o
 const hook = registerHooks({
   resolve(specifier, context, next) {
     if (specifier === "server-only") return { url: "data:text/javascript,export {};", shortCircuit: true };
+    // This fixture intentionally has no database configuration or pg install.
+    // Any accidental pool construction must fail instead of reaching a real DB.
+    if (specifier === "pg") return { url: "data:text/javascript,export class Pool { constructor(){throw new Error('Synthetic DB must remain unconfigured')} }", shortCircuit: true };
     try { return next(specifier, context); }
     catch (error) { if (specifier.startsWith(".") && error.code === "ERR_MODULE_NOT_FOUND") return next(`${specifier}.ts`, context); throw error; }
   },

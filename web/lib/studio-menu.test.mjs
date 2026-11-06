@@ -16,7 +16,9 @@ const compiled = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
 }).outputText;
 
-function publicHeader(pathname, isOwner) {
+const syntheticOwner = { id: "menu-test-owner", csrf: "synthetic-logout-token" };
+
+function publicHeader(pathname, isOwner, owner = null, pendingTargets = []) {
   const exports = {};
   const imports = {
     react,
@@ -25,25 +27,45 @@ function publicHeader(pathname, isOwner) {
     "@/lib/studio-shell": studio,
     "@/components/ThemeToggle": { ThemeToggle: () => null },
     "@/components/PendingLink": {
-      PendingLink: ({ prefetch: _prefetch, ...props }) => createElement("a", props),
+      PendingLink: ({ prefetch: _prefetch, ...props }) => {
+        pendingTargets.push(props.href);
+        return createElement("a", props);
+      },
     },
   };
   runInNewContext(compiled, { exports, require(name) {
     assert.ok(name in imports, `unexpected header dependency: ${name}`);
     return imports[name];
   } }, { timeout: 100 });
-  return renderToStaticMarkup(createElement(exports.SiteHeader, { isOwner }));
+  return renderToStaticMarkup(createElement(exports.SiteHeader, { isOwner, owner }));
 }
 
 function menu(html) {
   return html.slice(html.indexOf('<div id="studio-navigation"'), html.lastIndexOf("</div></header>"))
-    .replaceAll(' hidden=""', " hidden");
+    .replaceAll(' hidden=""', " hidden")
+    .replace(/(<input\b[^>]*?)\/>/g, "$1>")
+    // React puts the form action before method; attribute order has no semantics.
+    .replace('<form action="/logout" method="post">', '<form method="post" action="/logout">');
 }
 
 test("React SSR and nonce HTML render identical menus for public and owner routes", () => {
   for (const path of ["/", "/projects", "/projects/example", "/blog", "/blog/example", "/login", "/admin", "/admin/logs", "/administrator"]) {
-    for (const isOwner of [false, true]) {
-      assert.equal(menu(publicHeader(path, isOwner)), menu(studio.studioHeaderHtml(path, isOwner)), `${path}, owner=${isOwner}`);
+    for (const [isOwner, owner] of [[false, null], [true, syntheticOwner], [false, syntheticOwner], [true, null]]) {
+      assert.equal(menu(publicHeader(path, isOwner, owner)), menu(studio.studioHeaderHtml(path, isOwner, owner)), `${path}, owner=${isOwner}, identity=${Boolean(owner)}`);
+    }
+  }
+});
+
+test("HTML route-handler destinations use native anchors while public pages retain client navigation", () => {
+  for (const [isOwner, owner] of [[false, null], [true, syntheticOwner]]) {
+    const pendingTargets = [];
+    const html = publicHeader("/", isOwner, owner, pendingTargets);
+    assert.deepEqual(pendingTargets.filter(href => /^\/(?:login|admin)(?:\/|$)/.test(href)), [], "HTML documents must bypass the Next/PendingLink adapter");
+    for (const href of ["/", "/projects", "/blog", "/#github-activity"]) {
+      assert.ok(pendingTargets.includes(href), `${href} retains public client navigation`);
+    }
+    for (const href of isOwner ? ["/admin", "/admin/logs"] : ["/login"]) {
+      assert.ok(html.includes(`href="${href}"`));
     }
   }
 });
@@ -55,11 +77,43 @@ test("only the trusted owner boolean exposes management, even on a spoofed owner
       assert.ok(anonymous.includes('href="/login"'));
       assert.ok(anonymous.includes("로그인하기"));
       assert.ok(!anonymous.includes('href="/admin"'));
-      assert.ok(!anonymous.includes("관리자 화면"));
-      const owner = render(path, true);
-      assert.ok(owner.includes('data-owner-home="true" href="/admin"'));
+      assert.ok(!anonymous.includes('id="studio-management"'));
+      assert.ok(!render(path, false, syntheticOwner).includes('id="studio-management"'));
+      assert.ok(!render(path, true).includes('id="studio-management"'), "an incomplete server view does not render owner controls");
+      const owner = render(path, true, syntheticOwner);
+      assert.ok(owner.includes('id="studio-management"'));
       assert.ok(!owner.includes('id="studio-login"'));
-      assert.ok(!/href="\/logout"|action="\/logout"/.test(owner), "logout remains in the existing CSRF-protected owner form");
+      assert.match(owner, /<form(?=[^>]* method="post")(?=[^>]* action="\/logout")[^>]*><input type="hidden" name="csrf" value="synthetic-logout-token"/);
+      assert.ok(!/href="\/logout"/.test(owner));
     }
+  }
+});
+
+test("management has exactly two collapsed children while the account footer shows identity and logout", () => {
+  for (const render of [publicHeader, studio.studioHeaderHtml]) {
+    const html = render("/admin/logs", true, syntheticOwner);
+    assert.ok(!html.includes('class="studio-owner-link"'));
+    const group = html.match(/<details id="studio-management"[\s\S]*?<\/details>/)?.[0];
+    assert.ok(group);
+    assert.ok(!/<details[^>]*\bopen(?:[\s=>])/.test(group));
+    assert.deepEqual([...group.matchAll(/href="([^"]+)"/g)].map(match => match[1]), ["/admin", "/admin/logs"]);
+    assert.match(group, /href="\/admin">관리 개요/);
+    assert.match(group, /href="\/admin\/logs" aria-current="page">서버 로그/);
+    const account = html.slice(html.indexOf('<div class="studio-menu-account">'));
+    assert.match(account, /class="studio-account-id">menu-test-owner/);
+    assert.match(account, /class="studio-account-role">오너/);
+    assert.ok(!account.includes('href="/admin'));
+    assert.equal([...account.matchAll(/action="\/logout"/g)].length, 1);
+    assert.match(html, /id="studio-brand"[^>]*href="\/"/);
+  }
+});
+
+test("identity and logout token are escaped rather than interpreted as markup", () => {
+  const attack = '<img src=x onerror="boom">&\'';
+  for (const render of [publicHeader, studio.studioHeaderHtml]) {
+    const html = render("/", true, { id: attack, csrf: attack });
+    assert.ok(!html.includes(attack));
+    assert.ok(!html.includes("<img"));
+    assert.match(html, /&lt;img src=x onerror=&quot;boom&quot;&gt;&amp;/);
   }
 });

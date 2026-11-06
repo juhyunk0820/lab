@@ -5,6 +5,9 @@ $ErrorActionPreference = 'Stop'
 if ($Watch -and ($CheckOnly -or $RetryFailed)) { throw 'Use -CheckOnly or -RetryFailed in a single interactive cycle.' }
 Import-Module (Join-Path $PSScriptRoot 'GitHub.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'DeliveryPolicy.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'ReleaseVersion.psm1') -Force
+$notesModule=if(Test-Path -LiteralPath (Join-Path $PSScriptRoot 'LabReleaseNotes.psm1')){Join-Path $PSScriptRoot 'LabReleaseNotes.psm1'}else{Join-Path $PSScriptRoot '../changelog/LabReleaseNotes.psm1'}
+Import-Module $notesModule -Force
 if (-not $ProfilePath) {
     $ProfilePath=if(Test-Path -LiteralPath (Join-Path $PSScriptRoot 'project.json')){Join-Path $PSScriptRoot 'project.json'}else{Join-Path $PSScriptRoot '../pipeline/projects/lab.json'}
 }
@@ -111,6 +114,21 @@ function Assert-DocumentationOnly($old,$sha) {
     if(-not (Test-DocumentationPaths $paths)){throw 'Release plan skipped a change outside the registered documentation paths.'}
 }
 
+function Complete-ReleaseNotes($headers, [System.Collections.IDictionary]$record) {
+    try {
+        $published=Publish-LabReleaseNotes -Repository $repo -Checkout $checkout -Commit $record.deployedCommit -ReleaseType $record.releaseType -Headers $headers -RuntimeRoot (Join-Path $env:USERPROFILE '.lab-server/lab-prod')
+        $record['releaseNotesPending']=$false
+        $record['releaseVersion']=$published.version
+        $record['releaseNotesError']=''
+    } catch {
+        # The app is already verified. A metadata outage must not roll it back.
+        $record['releaseNotesPending']=$true
+        $record['releaseNotesError']=if($_.Exception.Message -cmatch '^LAB_RELEASE_NOTES_[A-Z_]+$'){$_.Exception.Message}else{'LAB_RELEASE_NOTES_FAILED'}
+    }
+    Save-Record $record $statePath
+    return -not $record.releaseNotesPending
+}
+
 function Invoke-Cycle {
     # A local owner's deliberate web stop survives CI and Windows logon.
     # Existence is fail-closed; only the local control tool clears its marker.
@@ -119,7 +137,7 @@ function Invoke-Cycle {
     $headers=Get-LabApiHeaders -Repository $repo
     $main=Repo-Api $headers ('/commits/' + $production)
     $sha=$main.sha
-    $state=if(Test-Path -LiteralPath $statePath){Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json}
+    $state=if(Test-Path -LiteralPath $statePath){Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json -AsHashtable}
     if($state.pendingCommitStatus -and -not $CheckOnly){
         if(Write-DeliveryCommitStatus $headers $state.commit $state.status 'Desktop result recorded; see deployment history.' $state.run){
             $state.pendingCommitStatus=$false;Save-Record $state $statePath
@@ -128,6 +146,9 @@ function Invoke-Cycle {
     if ($state.pendingStatus -and -not $CheckOnly) {
         Write-DeploymentStatus $headers $state.deployment $state.pendingStatus $state.run
         $state.pendingStatus=''; Save-Record $state $statePath
+    }
+    if ($state.status -ceq 'success' -and $state.releaseNotesPending) {
+        if($CheckOnly -or -not(Complete-ReleaseNotes $headers $state)){return "Release publication pending for $($state.deployedCommit); verified app remains active."}
     }
     if ($state.commit -ceq $sha -and $state.status -eq 'success') { return "Current $sha" }
     $run=Find-TestedPush $headers $production $sha
@@ -149,6 +170,11 @@ function Invoke-Cycle {
     if (-not (Find-TestedPush $headers $development $from)) { return "Awaiting successful develop CI $from" }
     $list=Repo-Api $headers "/actions/runs/$($run.id)/artifacts?per_page=100"
     $plan=Get-TestedReleasePlan $headers $run $sha
+    $releaseType=$null
+    if($plan.deploy){
+        if(@($prs).Count -ne 1){return "Application release requires one merged develop-to-main PR $sha"}
+        $releaseType=Get-LabReleaseType -Labels @($prs[0].labels)
+    }
     if($CheckOnly){return "Eligible $sha / plan deploy=$($plan.deploy) / run $($run.id)"}
     Sync-Checkout $sha
     if(-not $plan.deploy){
@@ -172,7 +198,7 @@ function Invoke-Cycle {
             required_contexts=@(); production_environment=$true; transient_environment=$false
         }
         $null=Write-DeliveryCommitStatus $headers $sha 'pending' 'Verified image is being deployed on the desktop.' $run.id
-        $record=[ordered]@{project=$profile.id;commit=$sha;develop=$from;run=$run.id;attempt=$run.run_attempt;deployment=$deployment.id;status='in_progress';pendingStatus='';pendingCommitStatus=$false;time=[DateTimeOffset]::UtcNow.ToString('o')}
+        $record=[ordered]@{project=$profile.id;commit=$sha;develop=$from;run=$run.id;attempt=$run.run_attempt;deployment=$deployment.id;status='in_progress';releaseType=$releaseType;releaseNotesPending=$false;pendingStatus='';pendingCommitStatus=$false;time=[DateTimeOffset]::UtcNow.ToString('o')}
         Save-Record $record $statePath
         Write-DeploymentStatus $headers $deployment.id 'in_progress' $run.id
         try {
@@ -182,6 +208,7 @@ function Invoke-Cycle {
             & (Join-Path $checkout 'ops/delivery/Promote-Lab.ps1') -ArtifactDirectory $incoming -Commit $sha -BeforeCutover $currentHead | Out-Host
             $record.status='success'
             $record['deployedCommit']=$sha
+            $record['releaseNotesPending']=$true
             $record.pendingCommitStatus=-not (Write-DeliveryCommitStatus $headers $sha 'success' 'Desktop deployment and HTTP verification succeeded.' $run.id)
         } catch {
             $record.status='failure'
@@ -193,7 +220,8 @@ function Invoke-Cycle {
         Write-DeploymentStatus $headers $deployment.id $record.status $run.id
         $record.pendingStatus=''; Save-Record $record $statePath
         if ($record.status -eq 'failure') { throw "Deployment failed: $($record.error)" }
-        return "Deployed $sha"
+        if(Complete-ReleaseNotes $headers $record){return "Deployed $sha / $($record.releaseVersion)"}
+        return "Deployed $sha; release publication pending."
     } finally {
         foreach ($name in 'manifest.json','lab-web.tar.gz','artifact.zip') { [IO.File]::Delete((Join-Path $incoming $name)) }
         if (-not [IO.Directory]::EnumerateFileSystemEntries($incoming).GetEnumerator().MoveNext()) { [IO.Directory]::Delete($incoming) }
