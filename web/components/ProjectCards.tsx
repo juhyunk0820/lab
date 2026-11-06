@@ -1,5 +1,6 @@
 import { PendingLink as Link } from "@/components/PendingLink";
 import { SilverArt } from "@/components/SilverArt";
+import { ProjectLinks } from "@/components/ProjectLinks";
 import type { PublicProject } from "@/lib/content";
 
 export function ProjectCards({ projects }: { projects: PublicProject[] }) {
@@ -12,5 +13,6 @@ export function ProjectCards({ projects }: { projects: PublicProject[] }) {
           <p>{project.cardSummary ?? project.summary}</p>
         </div>
       </Link>
+      <ProjectLinks links={project.links} title={project.title} />
     </article>)}</div>;
 }

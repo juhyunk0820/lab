@@ -77,10 +77,28 @@
       ],
       "evidence": [
         "docs/lab-content.md",
-        "Owner-confirmed career classification and freelance contract context, 2026-11-06."
+        "Owner-confirmed career classification and freelance contract context, 2026-11-06.",
+        "https://play.google.com/store/apps/details?id=com.anlicy.petdoctor",
+        "https://apps.apple.com/kr/app/id6484592134",
+        "https://github.com/juhyunk0820/AI_PetDoctor"
       ],
       "organization": "대모산개발단",
-      "engagement": "프리랜서 계약"
+      "engagement": "프리랜서 계약",
+      "links": [
+        {
+          "kind": "googlePlay",
+          "url": "https://play.google.com/store/apps/details?id=com.anlicy.petdoctor"
+        },
+        {
+          "kind": "appStore",
+          "url": "https://apps.apple.com/kr/app/id6484592134"
+        },
+        {
+          "kind": "github",
+          "url": "https://github.com/juhyunk0820/AI_PetDoctor",
+          "label": "GitHub · 개발 기록"
+        }
+      ]
     },
     {
       "id": "healing-sound",
@@ -154,7 +172,21 @@
         }
       ],
       "evidence": [
-        "docs/lab-content.md"
+        "docs/lab-content.md",
+        "https://github.com/Artiv-Juhkang/Artiv-FE",
+        "https://github.com/Artiv-Juhkang/Artiv-BE"
+      ],
+      "links": [
+        {
+          "kind": "github",
+          "url": "https://github.com/Artiv-Juhkang/Artiv-FE",
+          "label": "GitHub · FE"
+        },
+        {
+          "kind": "github",
+          "url": "https://github.com/Artiv-Juhkang/Artiv-BE",
+          "label": "GitHub · BE"
+        }
       ]
     },
     {
@@ -190,7 +222,14 @@
         }
       ],
       "evidence": [
-        "docs/lab-content.md"
+        "docs/lab-content.md",
+        "https://github.com/Sejong-Balsamic/Malsami-FE-Expo"
+      ],
+      "links": [
+        {
+          "kind": "github",
+          "url": "https://github.com/Sejong-Balsamic/Malsami-FE-Expo"
+        }
       ]
     }
   ],

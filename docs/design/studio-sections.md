@@ -8,7 +8,7 @@
 - [Profile](../../web/components/home/Profile.tsx): 이름, 역할, 소개, 확인된 기술 목록, 주요 동작과 외부 링크, 장식 그림을 받는 Server Component다.
 - [Section](../../web/components/home/Section.tsx): 제목·설명·동작·본문·하단 영역을 합성하는 Server Component다.
 - [홈 스타일](../../web/components/home/Home.module.css): 세 파일에서 직접 가져온다. 이전 전역 `.hero`, `.profile-copy`, `.home-section`을 사용하지 않는다. 프로젝트 카드·기록의 기존 전역 클래스는 홈의 로컬 컨테이너 안에서만 보정한다.
-- [프로젝트 카드](../../web/components/ProjectCards.tsx): 홈과 프로젝트 목록이 같은 카드 컴포넌트를 사용한다. 원본 실버 표지·프로젝트명·`project.cardSummary ?? project.summary` 한 문장과 카드 전체 링크만 표시한다. 상태·역할·기술·관련 글·카드 내부 CTA는 렌더링하지 않는다. 상세 페이지의 긴 소개와 역할·기술·상태는 변경하지 않는다. 총괄이 공개 콘텐츠 5개에 짧은 `cardSummary`를 추가한다. 말줄임표·줄수 제한·한 줄 강제 고정으로 긴 문장을 숨기지 않으며 좁은 화면에서는 자연스럽게 줄바꿈한다.
+- [프로젝트 카드](../../web/components/ProjectCards.tsx): 홈과 프로젝트 목록에 같은 정사각형 카드(`aspect-ratio: 1`)를 사용한다. 실버 표지·제목·`project.cardSummary ?? project.summary` 한 문장의 본문 링크는 상세로 이동한다. 그 아래 [ProjectLinks](../../web/components/ProjectLinks.tsx)가 공개 확인된 GitHub·스토어 주소만 아이콘 pill로 표시한다. 외부 링크를 본문 링크 안에 중첩하지 않는다. 본문·버튼·이미지를 포함한 카드 전체가 정사각형이며 모바일에서 버튼은 줄바꿈하고 표지가 남는 높이를 사용한다. 상세에도 같은 링크 컴포넌트를 사용한다. 역할·기술·상태·긴 설명은 상세에서 읽고 한 줄 소개를 말줄임표로 숨기지 않는다. [주소 근거와 추가 방법](../lab-content.md#프로젝트-외부-링크).
 - [GitHubActivity](../../web/components/GitHubActivity.tsx): 기존 공개 데이터 조회와 `Suspense`·실패/빈 목록·캐시를 유지하며 바깥 외형만 같은 `Section`으로 합성한다. `github-activity` 앵커와 제목 ID를 보존한다. 데이터 경계는 [GitHub 연동 안내](../github-activity.md)를 따른다.
 
 ## 프로필 내용과 근거

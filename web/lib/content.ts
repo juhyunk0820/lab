@@ -1,6 +1,7 @@
 import "server-only";
 import catalog from "@/content/public.json";
 import type { SilverArtVariant } from "@/components/SilverArt";
+import type { ProjectLink } from "./project-links";
 
 export type ContentSection = { heading: string; paragraphs: string[] };
 export type ProjectKind = "career" | "personal" | "team";
@@ -24,6 +25,7 @@ export type PublicProject = {
   engagement?: string;
   kind?: ProjectKind;
   sourceUrl?: string;
+  links?: ProjectLink[];
 };
 export type PublicNote = {
   id: string;
@@ -38,7 +40,7 @@ export type PublicNote = {
 };
 
 export type ContentCatalog = {
-  projects: (Omit<PublicProject, "art" | "kind"> & { art: string; kind?: string })[];
+  projects: (Omit<PublicProject, "art" | "kind" | "links"> & { art: string; kind?: string; links?: { kind: string; url: string; label?: string }[] })[];
   notes: (Omit<PublicNote, "category"> & { category?: string })[];
 };
 
@@ -46,7 +48,7 @@ export type ContentCatalog = {
 export function getProjects(source: ContentCatalog = catalog): PublicProject[] {
   return source.projects
     .filter((project) => project.publication === "published")
-    .map((project) => ({ ...project, art: project.art as PublicProject["art"], kind: project.kind === "career" ? "career" : project.kind === "team" || project.kind === "collaboration" ? "team" : "personal" }));
+    .map((project) => ({ ...project, links: project.links as ProjectLink[] | undefined, art: project.art as PublicProject["art"], kind: project.kind === "career" ? "career" : project.kind === "team" || project.kind === "collaboration" ? "team" : "personal" }));
 }
 
 export function getProject(slug: string, source: ContentCatalog = catalog) {
