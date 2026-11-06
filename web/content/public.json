@@ -48,7 +48,7 @@
       "slug": "ai-petdoctor",
       "publication": "published",
       "progress": "complete",
-      "kind": "collaboration",
+      "kind": "career",
       "title": "AI 펫닥터",
       "cardSummary": "반려동물 건강관리 앱.",
       "role": "8인 팀의 앱 프론트엔드 전담",
@@ -76,15 +76,18 @@
         }
       ],
       "evidence": [
-        "docs/lab-content.md"
-      ]
+        "docs/lab-content.md",
+        "Owner-confirmed career classification and freelance contract context, 2026-11-06."
+      ],
+      "organization": "대모산개발단",
+      "engagement": "프리랜서 계약"
     },
     {
       "id": "healing-sound",
       "slug": "healing-sound",
       "publication": "published",
       "progress": "complete",
-      "kind": "collaboration",
+      "kind": "career",
       "title": "Healing Sound",
       "cardSummary": "이어셋과 연동하는 타이머 앱.",
       "role": "앱 프론트엔드 전담 · 로컬 DB 설계",
@@ -112,8 +115,11 @@
         }
       ],
       "evidence": [
-        "docs/lab-content.md"
-      ]
+        "docs/lab-content.md",
+        "Owner-confirmed career classification and freelance contract context, 2026-11-06."
+      ],
+      "organization": "대모산개발단",
+      "engagement": "프리랜서 계약"
     },
     {
       "id": "artiv",
@@ -156,7 +162,7 @@
       "slug": "malsami",
       "publication": "published",
       "progress": "complete",
-      "kind": "collaboration",
+      "kind": "team",
       "title": "Malsami",
       "cardSummary": "세종대 자료 게시판 앱.",
       "role": "모바일 UX · 앱 프론트엔드 전담",

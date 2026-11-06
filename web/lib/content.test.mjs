@@ -35,7 +35,7 @@ test("legacy categories/kinds default safely and independent stories retain no p
   assert.equal(story.category, "story");
   assert.equal(story.projectId, null);
   assert.equal(content.getProjects(fixture)[0].role, "공개한 역할 설명");
-  assert.equal(content.getProjects(fixture)[0].kind, "collaboration");
+  assert.equal(content.getProjects(fixture)[0].kind, "team");
 });
 
 test("publication validator accepts approved names/optional fields and rejects private or inconsistent data", () => {
@@ -70,5 +70,17 @@ test("current published content remains reachable and categorized", () => {
     assert.equal(content.getNote(note.slug)?.id, note.id);
     assert(["development", "story"].includes(note.category));
     assert(note.projectId === null || content.getProjects().some((project) => project.id === note.projectId));
+  }
+});
+
+test("owner-confirmed career, personal and team projects retain the freelance context", () => {
+  const expected = { "ai-petdoctor": "career", "healing-sound": "career", "artiv": "personal", "home-lab": "personal", "malsami": "team" };
+  for (const [slug, kind] of Object.entries(expected)) {
+    const project = content.getProject(slug);
+    assert.equal(project.kind, kind, slug);
+    if (kind === "career") {
+      assert.equal(project.organization, "대모산개발단");
+      assert.equal(project.engagement, "프리랜서 계약");
+    }
   }
 });

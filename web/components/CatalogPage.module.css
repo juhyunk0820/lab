@@ -3,7 +3,9 @@
 .intro p { color: var(--muted); max-width: 65ch; }
 .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
 .tabs a { display: inline-flex; gap: 10px; align-items: center; min-height: 42px; padding: 7px 15px; border: 1px solid var(--edge); border-radius: 24px; font-size: 13px; }
-.tabs a:hover { background: var(--paper); }
+.tabs a { transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease; }
+.tabs a:is(:hover,:focus-visible) { background: var(--interactive-surface); border-color: var(--interactive-edge); box-shadow: 0 3px 10px #0000000b; text-decoration: none; }
+@media (prefers-reduced-motion: reduce) { .tabs a { transition: none; } }
 .tabs span,.heading span,.empty { color: var(--muted); }
 .group { margin-top: clamp(28px,4vw,48px); scroll-margin-top: 14px; }
 .heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }

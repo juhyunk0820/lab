@@ -4,6 +4,8 @@
 
 ## 공통 CI/CD와 UX 동작 · 2026-11-06
 
+**1차 공통 파이프라인 운영 성공: 18:46 KST, `82c8f69`.** [개발 CI](https://github.com/juhyunk0820/lab/actions/runs/42196313033), [PR CI](https://github.com/juhyunk0820/lab/actions/runs/42196371864), [main CI](https://github.com/juhyunk0820/lab/actions/runs/42196898940)의 6개 작업과 필수 gate가 성공했다. [PR #6](https://github.com/juhyunk0820/lab/pull/6) 병합 후 새 에이전트가 계획·artifact를 검증하고 GitHub deployment `7597102124` 성공을 기록했다. 추가 사용자 요청인 오른쪽 슬라이드 메뉴·실버 강조·경력/개인/팀 분류를 이 버전 위에 반영해 다음 코드 배포로 검증한다.
+
 진입 workflow와 재사용 가능한 프로젝트 검사 workflow를 나누고, 프로젝트 프로필·변경 경로 규칙·run에 연결된 배포 계획을 도입했다. 전체 검사에서 Windows와 Linux가 독립적으로 시작한다. feat push는 소스 검사, 문서 전용은 가벼운 검사만 수행하고 최종 `Lab CI gate`는 항상 결과를 남긴다. main에는 PR과 해당 필수 검사를 요구하는 실제 브랜치 보호를 설정했다.
 
 호스트는 프로젝트 프로필과 CI 계획의 저장소·워크플로·SHA·실행 번호·attempt·이벤트를 대조한다. 문서 전용은 실제 마지막 배포 커밋과 diff를 재검사해 실행 이미지를 유지한다. `Lab desktop deployment` 상태로 검사와 실제 배포 결과를 구분한다. 공통 오케스트레이션과 현재 검증한 Lab 전용 호스트 어댑터, 향후 다른 프로젝트·NAS 어댑터의 범위는 [CI 계약](delivery-ci.md)과 [프로필·복구](delivery-profiles.md)에 기록했다.

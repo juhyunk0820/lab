@@ -10,6 +10,8 @@
   --c: #edf0f2;
   --edge: #b8bbbf;
   --panel: #f3f4f5;
+  --interactive-edge: #929ca8;
+  --interactive-surface: #edf1f5;
   --hero: linear-gradient(115deg, #fff 32%, #f3f4f5 78%, #fafafa);
   --warn: #785018;
   --err: #9b3940;
@@ -30,6 +32,8 @@
   --c: #777f86;
   --edge: #505359;
   --panel: #232529;
+  --interactive-edge: #919eae;
+  --interactive-surface: #303740;
   --hero: linear-gradient(112deg, var(--paper), var(--b) 64%, var(--paper));
   --warn: #ecc380;
   --err: #ffafb3;
@@ -209,3 +213,11 @@ dialog::backdrop { background: #15151c88; }
   html { scroll-behavior: auto; }
   .project-card, .project-card:hover, .project-card:has(.card:active) { transition: none; transform: none; }
 }
+
+.project-card { border: 1px solid var(--edge); background: var(--bg); transition: border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease, transform 140ms ease; }
+.project-card:is(:hover,:focus-within) { border-color: var(--interactive-edge); background: var(--interactive-surface); box-shadow: 0 8px 22px #141c2814; }
+.project-card:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
+.project-card-copy { padding-inline: 12px; }
+.note-row { transition: background-color 160ms ease, box-shadow 160ms ease; }
+.note-row:is(:hover,:focus-visible) { background: var(--interactive-surface); box-shadow: inset 2px 0 var(--interactive-edge); }
+@media (prefers-reduced-motion: reduce) { .project-card,.note-row { transition: none; } }

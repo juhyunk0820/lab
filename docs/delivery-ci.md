@@ -31,7 +31,7 @@
 
 계획이 없거나 잘못됐는데 새 운영 변경을 처리해야 한다면 배포를 거절한다. 기존 옛 main run에 계획이 없고 마지막 배포 SHA가 현재 SHA와 같은 전환 시의 noop 처리는 호스트 CD 계약을 따른다. 이전 성공 run의 계획·이미지를 새 run의 것으로 대체하지 않는다.
 
-이미지 인계는 기존 [artifact 계약](../ops/ci/README.md#Windows와의-정확한-아티팩트-계약)을 유지한다. `lab-web-<SHA>`에는 `lab-web.tar.gz`, `manifest.json` 두 파일만 있으며 manifest 키는 `commit`, `imageId`, `sha256` 세 개다. 실제 main SHA의 runner 이미지는 한 번만 빌드하고 같은 이미지 ID로 DB·HTTP·오너 QA를 마친다.
+이미지 인계는 기존 [artifact 계약](../ops/ci/README.md#이미지-artifact-계약)을 유지한다. `lab-web-<SHA>`에는 `lab-web.tar.gz`, `manifest.json` 두 파일만 있으며 manifest 키는 `commit`, `imageId`, `sha256` 세 개다. 실제 main SHA의 runner 이미지는 한 번만 빌드하고 같은 이미지 ID로 DB·HTTP·오너 QA를 마친다.
 
 ## 문서 경로 판별
 

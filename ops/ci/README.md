@@ -1,97 +1,41 @@
-# GitHub hosted CI와 Windows 이미지 인계
+# GitHub hosted CI와 이미지 인계
 
-담당 범위: [Lab CI 워크플로](../../.github/workflows/lab-ci.yml)와 이 디렉터리. GitHub의 일회용 Linux VM에서 웹·DB·이미지를 검사하고, 별도 hosted Windows VM에서 Windows 등록 도구를 검사한다. 검사한 이미지 파일은 Actions artifact로 보관한다. **CI는 Windows 데스크탑에 접속하거나 운영을 배포하지 않는다.** 기존 `lab-dev`·`lab-prod`의 컨테이너·볼륨·오너 자격은 읽거나 변경하지 않는다.
+현재 실행·배포 계획 계약은 [공통 CI 문서](../../docs/delivery-ci.md)를 따른다. [lab-ci.yml](../../.github/workflows/lab-ci.yml)은 이벤트와 고정 필수 check **Lab CI gate**를 유지하고, [project-ci.yml](../../.github/workflows/project-ci.yml)이 프로젝트 프로필을 읽어 실제 작업을 고른다. CI는 운영 데스크탑·사설망·운영 자격에 접근하지 않는다.
 
-## 확정한 브랜치 흐름
+## 현재 실행 구성
 
-현재 변경 경로·최종 gate·공통 workflow와 plan artifact는 [범용 CI 계약](../../docs/delivery-ci.md)을 기준으로 한다. 프로젝트별 프로필은 [projects](../pipeline/projects/)에 있고, 호스트 배포·문서 전용 무변경 처리는 [배포 어댑터](../../docs/delivery-profiles.md)가 맡는다.
+- [plan.mjs](../pipeline/plan.mjs)는 전체 Git 비교에서 문서·코드·불명 변경을 판별하고, SHA/run ID/attempt에 묶인 `lab-web-plan-<SHA>` artifact를 남긴다. 문서 전용 main은 `deploy:false`와 `imageArtifact:null`이므로 CD가 이미지 artifact를 기다리지 않는다.
+- [check-source.sh](check-source.sh)는 항상 계획/manifest 정책을 검사한다. 문서 전용이면 앱 설치를 생략한다. 그 외에는 잠금 파일 설치·타입·콘텐츠·기존 웹 단위 검사를 한 번 실행한다. feat 코드 push는 이 소스 검사만, PR/develop/main 코드 변경과 불명 변경은 전체 검사를 사용한다.
+- 전체 모드의 Windows 등록/ACL·배포 정책 검사는 Linux 소스 검사와 독립적으로 시작한다. Windows에는 `ops/release/tests/Test-DeliveryPolicy.ps1`도 포함한다.
+- [run.sh](run.sh)는 소스 성공 이후 일회용 Linux VM에서 [CI Compose](compose.yaml)로 dev DB/web과 별도 smoke DB/web을 검증한다. 소스 설치·시험을 이 작업에서 반복하지 않는다. 운영 runner target은 정확히 한 번 빌드하며 같은 이미지 ID로 DB·HTTP·오너 QA를 수행한다.
+- 집계 작업은 모든 결과가 계획과 일치하는지 검사한다. docs/source는 Windows·컨테이너의 명시적인 skip만 허용하고, full은 두 작업의 성공을 요구한다. wrapper의 `Lab CI gate`는 공통 워크플로가 성공해야 통과한다. 필수 check가 사라지는 workflow paths 필터는 쓰지 않는다.
 
-`feat/*` 또는 `develop`에서 개발 → `develop`에서 전체 CI 검증 → **`develop`에서 `main`으로 PR을 머지** → 실제 main 머지 SHA의 CI 성공 → 총괄이 구현하는 데스크탑의 로컬 CD가 해당 이미지를 가져간다. 별도 release 브랜치는 두지 않는다. main 직접 변경을 일반 배포 경로로 삼지 않는다. main에는 PR과 `Lab CI gate` 통과를 요구하는 브랜치 보호를 설정했다.
+각 실행기는 GitHub hosted OS·checkout SHA·프로필을 확인한다. 컨테이너 실행기는 로컬 Unix Docker endpoint만 허용한다. 일반 운영 호스트에서 CI 환경 변수를 위조해 실행하지 않는다. 이 가드는 실행 실수 방지이며 운영 인증 수단이 아니다. 취소 시에는 해당 CI 프로젝트·시험 볼륨·합성 자격만 정리하고 전역 prune을 사용하지 않는다.
 
-| 이벤트 | 검사 대상 | 이미지 보관 | 데스크탑 CD의 소비 대상 |
-| --- | --- | --- | --- |
-| `develop` 또는 `main` 대상 PR, fork 포함 | GitHub가 준비한 PR merge SHA. 제출자 head SHA와 구분 | 없음 | 아님 |
-| 원본 저장소 `develop` push | 해당 develop commit | `lab-web-<40자 SHA>` 후보 보관 | 아님 |
-| 원본 저장소 `main` push | 실제 main commit, develop 이미지를 재사용하지 않고 새 commit 기준 검증 | `lab-web-<40자 SHA>` | 성공한 main **push** run만 |
-| `workflow_dispatch` | 선택한 ref의 checkout SHA | 없음 | 아님 |
-| `feat/*` 직접 push | 소스 검사. 불명 변경은 전체 검사 | 없음 | 아님 |
+## 이미지 artifact 계약
 
-fork PR도 `pull_request` 이벤트의 hosted runner에서 실행한다. `pull_request_target`, PR 코드를 실행하는 `workflow_run`, self-hosted runner, SSH/Tailscale·운영 토큰·GitHub environment secret 연결을 사용하지 않는다. 첫 fork 기여의 GitHub 실행 승인 정책은 플랫폼 설정에 따른다. 충돌 PR의 merge 검사와 수동 dispatch의 기본 브랜치 워크플로 존재 조건도 GitHub 이벤트 규칙에 따른다. [GitHub 이벤트 정의](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)
+성공한 전체 검사 후 원본 develop/main push에만 `lab-web-<40자 소문자 SHA>` 이미지를 보관한다. PR·feat·dispatch 결과는 운영 이미지 인계 대상이 아니다. Linux 이미지 업로드가 먼저 끝나더라도 **전체 run과 최종 gate가 성공하지 않은 artifact는 소비하지 않는다**.
 
-위 이미지 보관은 전체 검사 대상인 코드 변경 기준이다. 문서 전용 변경은 가벼운 정책 검사와 plan 보관으로 끝내며 이미지가 없다. 모든 성공 run은 `lab-web-plan-<SHA>` 안에 `plan.json`을 남긴다.
-
-## 실행 순서
-
-1. `owner-registration` 작업은 `windows-2025` hosted runner에서 Node 24로 **`ops/ci/owner-acl.test.mjs`와 `ops/owner/owner-setup.test.mjs` 전체**를 실행한다. PowerShell 5.1/private pipe/ACL/WinForms delegate가 Windows 전용이므로 Linux에서 실행하거나 시험을 생략하지 않는다. 임시 합성 자격·경로만 쓰며 실제 오너 등록과 구분한다. 권한은 `contents: read`, checkout 자격 저장과 공유 cache는 끈다.
-2. 등록 시험과 독립적으로 Linux 소스 검사를 병렬로 시작한다. 소스 검사 성공 후에는 Windows 결과를 기다리지 않고 컨테이너 검사를 수행하며 최종 gate에서 모든 필수 결과를 합친다. `ubuntu-24.04` x64, Node 24와 앱의 `packageManager`와 같은 npm 11.18.0으로 `web`의 `npm ci`, 타입·콘텐츠 검사를 실행한다. `access.test.mjs`, `access-theme.test.mjs`, **`access-password-policy.test.mjs`**, 아티팩트 계약 시험을 모두 명시적으로 실행한다. 새 등록의 10~32 유니코드 문자 경계와 기존 형식의 긴 비밀번호 로그인 호환성을 검사한다.
-3. CI 전용 개발 이미지를 `web/Dockerfile`의 `dev` target으로 빌드한다. 실제 일회용 PostgreSQL에 현재 `ops/db/apply.sh`로 역할·마이그레이션을 적용하고 `runtime-access.sh`로 공개/편집 계정 경계를 검사한다.
-4. 개발 웹을 그 DB에 연결한다. 웹 실행 사용자로 비밀 파일 읽기와 `lab_public`의 `db:5432/lab` 연결 규약(실제 CI 호스트는 `dev-db`)·공개 뷰 조회를 먼저 검사한 뒤 공개 본문·404·초안 비노출·생존 JSON과 **실제 DB 준비 응답 HTTP 200**을 검사한다. 개발 웹/DB를 멈춘 뒤 배포 이미지 빌드로 진행한다.
-5. **운영용 `runner` target은 정확히 한 번만 빌드**한다. 플랫폼은 현재 데스크탑용 `linux/amd64`, 태그는 아래 단일 태그이며 commit OCI 라벨을 붙인다. 개발 target 빌드는 별도이며 운영 이미지를 두 번 빌드하지 않는다.
-6. 별도 시험 DB에 역할·마이그레이션을 적용하고 같은 이미지로 `smoke-web`을 시작한다. 컨테이너 `.Image`와 빌드 직후 `.Id`가 같아야 한다. 공개 HTTP 검사와 DB 준비 200을 다시 검사한다.
-7. 같은 **이미지 ID**로 네트워크가 없는 일회용 컨테이너를 실행한다. 읽기 전용 QA 스크립트와 `/tmp`만 제공하고 기존 [오너 HTTP QA](../owner/qa-owner.mjs)를 실행한다. `/app`의 실제 standalone을 사용하므로 별도의 앱 재빌드가 없다. QA가 만드는 자격·로그 스냅샷·세션은 합성 시험 자료다.
-8. develop/main push에 한해, 태그가 같은 이미지 ID인지 재확인하고 `docker image save` → 단일 태그 검사 → `gzip` → SHA-256 manifest 순으로 포장한다. 성공한 run의 아티팩트 업로드는 모든 검사와 정리 이후에 실행한다.
-9. 성공·실패·취소 시 가능한 정리 경로에서 **해당 CI 프로젝트만** 내리고 해당 임시 DB 볼륨·QA 컨테이너·자격 파일을 제거한다. 전역 prune이나 Windows의 프로젝트 이름은 사용하지 않는다. 강제 종료돼도 hosted VM은 폐기되며 다른 실행/운영 데이터가 없다.
-
-실행기는 [run.sh](run.sh), 일회용 환경은 [compose.yaml](compose.yaml)이다. 실행기가 `GITHUB_ACTIONS`, hosted/Linux/x64, run ID/attempt, 로컬 Unix Docker endpoint와 checkout SHA를 검사하며 일반 Windows/Mac 실행은 거절한다. **운영 호스트에서 환경 변수를 위조해 재현하지 않는다.** 이 가드는 운영 인증 수단이 아니라 실수 방지 장치다. CI 코드 자체는 일회용 VM의 Docker 관리 권한으로 실행된다.
-
-## 격리·데이터·권한
-
-- Compose 이름은 `lab-ci-<run ID>-<attempt>`, 서비스는 `dev-db/dev-web`과 `smoke-db/smoke-web`이다. DB 볼륨·내부 네트워크·생성 암호는 개발 시험과 배포 시험 사이에도 분리한다. DB·웹의 호스트 포트는 게시하지 않는다.
-- 여섯 DB 암호는 job 안에서 무작위로 만든다. 실제 환경 변수·개인 비밀·운영 폴더를 사용하지 않으며 값을 출력하지 않는다. 생성 값은 GitHub 마스킹에 등록한다. 호스트 디렉터리는 0700, public 파일만 컨테이너의 비root 사용자 읽기를 위해 0444이고 admin/editor는 0600이다. **생성 후 chmod와 mode 검사를 별도로 수행**해 0077 umask로 0400이 되는 것을 방지한다. 각각 필요한 서비스에 파일로 마운트한다.
-- 운영 이미지의 빌드 문맥은 `web` 하나다. 일회용 DB 비밀은 `$RUNNER_TEMP` 아래이고 빌드 문맥에 들어가지 않는다. QA 자격·스냅샷은 실행 중 `/tmp`에만 생성된다. 아티팩트에는 DB·비밀·런타임 로그를 넣지 않는다.
-- npm/의존성 및 PR 코드 실행은 GitHub hosted VM에서만 일어난다. runner가 레지스트리·패키지 저장소에 접근하는 것은 필요하지만 홈 사설망·실제 서버 접근 경로는 없다.
-- 새로운 이미지·DB 변경은 main CI가 성공했다는 이유로 운영 DB 마이그레이션을 자동 승인하지 않는다. Windows CD의 대상·마이그레이션/스키마 호환·백업·롤백·오너 정비 정책은 별도 구현 범위다.
-
-## Windows와의 정확한 아티팩트 계약
-
-아티팩트 이름: `lab-web-<검사한 소문자 40자 Git SHA>`.
-
-압축 아티팩트를 내려받아 풀면 최상위에 다음 두 파일만 있다.
-
-```text
-lab-web.tar.gz
-manifest.json
-```
-
-이미지의 단일 태그는 `lab-web:git-<동일한 40자 SHA>`다. tar 내부 Docker manifest가 이미지 하나와 이 태그 하나를 가졌는지 CI에서 확인한다. `manifest.json`은 정확히 세 키를 갖는다. 아래 대문자 표현은 문서용 자리표시자이며 실제 파일에는 검증한 값만 들어간다.
+최상위 파일은 `lab-web.tar.gz`, `manifest.json` 두 개뿐이다. 단일 태그는 `lab-web:git-<동일 SHA>`다. [artifact.mjs](artifact.mjs)가 만드는 manifest는 다음 세 키를 유지한다.
 
 ```json
 {
-  "commit": "<40자 소문자 Git SHA>",
-  "imageId": "sha256:<docker image inspect .Id의 64자 값>",
-  "sha256": "<lab-web.tar.gz 파일 자체의 소문자 SHA-256 64자>"
+  "commit": "<40자 소문자 SHA>",
+  "imageId": "sha256:<CI docker image inspect .Id의 64자 값>",
+  "sha256": "<lab-web.tar.gz 원본 바이트의 소문자 SHA-256>"
 }
 ```
 
-`imageId`는 레지스트리 digest나 태그 문자열이 아니다. `sha256`은 Actions ZIP 해시가 아니라 **그 안의 `lab-web.tar.gz` 원본 바이트**에 대한 SHA-256이다. [artifact.mjs](artifact.mjs)가 스트림으로 계산하며 기존 manifest를 덮어쓰지 않는다.
+`imageId`와 Docker Desktop의 OCI manifest ID 차이는 기존 [가져오기 계약](../delivery/README.md)을 따른다. Actions ZIP 해시와 gzip 파일 자체의 해시는 구분한다. 아티팩트는 7일 보존하며 같은 run 재시도는 동일 이름을 교체한다. 다운로드는 이름만 검색하지 않고 원본 repo·workflow·push/main·성공 conclusion·현재 SHA·run ID/attempt와 계획을 대조한다. main 이미지는 develop 이미지를 다른 태그로 바꾸지 않고 실제 main SHA에서 검증한다.
 
-아티팩트는 7일 보존한다. 같은 GitHub run을 재시도해 끝까지 성공하면 같은 이름의 이전 아티팩트를 교체하도록 `overwrite: true`를 쓴다. 다른 run의 아티팩트는 별개이므로 다운로드는 이름 검색만으로 고르지 않고 **run ID와 저장소·event·branch·head SHA·conclusion**에 묶는다. Windows는 다음 조건을 모두 확인해야 한다.
+## 이번 로컬 검증
 
-1. 원본 `juhyunk0820/lab`, 이 `.github/workflows/lab-ci.yml`의 `push`, `head_branch=main`, `conclusion=success` run이다. PR·develop·dispatch·다른 저장소의 결과는 배포 후보에서 제외한다.
-2. run의 40자 head SHA = 아티팩트 이름의 SHA = manifest commit이다. 현재 main 최신 SHA 및 이미 처리한 commit과의 정책도 Windows에서 확인한다.
-3. 내려받은 gzip SHA-256 = manifest sha256이다. 압축/경로·파일 목록은 가져오기 전에 검증한다.
-4. `docker load` 뒤 기대한 단일 태그의 `docker image inspect .Id` = manifest imageId다. 검증이 끝나기 전에 운영 Compose에 적용하지 않는다.
-5. 운영에 같은 ID를 적용한 뒤 준비 응답과 권한을 확인하며, 실패하면 기록한 이전 이미지로 복귀한다. Git pull·현장 재빌드로 다른 이미지를 만들지 않는다.
+계획·실제 임시 Git 그래프·gate·기존 manifest 총 12개 통과. actionlint 1.7.12로 두 워크플로를 정적 검사했고 Git Bash로 두 실행기의 구문을 검사했다. 이 담당은 Docker/DB·hosted CI·운영 배포를 실행하지 않았다. 실행 링크와 원격 필수 gate·문서 전용 CD skip의 실제 인수는 총괄이 [STATUS](../../docs/STATUS.md)에 기록한다.
 
-전송 무결성과 출처 판단은 별개다. 파일 안의 commit/해시만 믿지 않고 GitHub의 성공 run 메타데이터를 확인해야 한다. 이번 담당은 Windows 다운로드·폴링·스케줄 등록·운영 교체를 구현하지 않는다.
+## 이전 CI 구현의 검증 이력
 
-## 공식 자료 대조 · 2026-11-06
+아래는 이번 공통 워크플로 분리 이전의 실제 실패·수정·검증 이력이다. 당시의 직렬 작업 순서와 직접 실행 명령은 현재 계약을 대신하지 않는다.
 
-세 액션은 공식 `actions` 저장소의 release tag와 Git ref를 대조해 **실제 commit SHA**로 고정했다. checkout v6.0.3의 annotated tag 객체 SHA 대신 그 안의 commit `df4cb1c…`를 사용했다.
-
-| 액션 | 선택한 릴리스·commit | 이유 |
-| --- | --- | --- |
-| checkout | [v6.0.3](https://github.com/actions/checkout/releases/tag/v6.0.3), `df4cb1c069e1874edd31b4311f1884172cec0e10` | checkout 뒤 자격을 저장하지 않고 정확한 tested SHA 확인 |
-| setup-node | [v6.3.0](https://github.com/actions/setup-node/releases/tag/v6.3.0), `53b83947a5a98c8d113130e565377fae1a50d02f` | Node 24 명시 선택·자동 npm cache 비활성 |
-| upload-artifact | [v7.0.2](https://github.com/actions/upload-artifact/releases/tag/v7.0.2), `cf430e030ddbb5b0abf93d22962f4752f3646cd9` | 명시한 두 파일의 ZIP 업로드·수명·누락 실패·재시도 교체 |
-
-GitHub 공식 Ubuntu 24.04 x64 이미지 목록에서 Docker/Compose/Buildx·Bash·gzip/tar 사용 가능 여부와 Node 24 toolcache를 확인했다. 기본 PATH의 Node는 22일 수 있어 setup-node로 24를 선택한다. `ubuntu-latest`는 이미지 전환의 영향을 받으므로 24.04 라벨을 쓴다. 도구의 실제 버전은 매 run에서 기록하며 hosted image가 고정됐다고 가정하지 않는다. [공식 runner 이미지](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md)
-
-등록 도구 작업은 공식 `windows-2025` 이미지의 PowerShell 7·.NET Framework/WindowsDesktop 구성을 대조했다. Windows PowerShell 5.1의 `powershell.exe`와 PowerShell 7의 `pwsh.exe`를 시험 파일이 직접 호출한다. hosted VM의 합성 GUI delegate 시험은 **사용자 데스크탑에서 실제 버튼을 누르는 회귀 확인을 대신하지 않는다**. 현 기기 GUI는 소유 세션의 별도 검증 결과를 따른다. [공식 Windows runner 이미지](https://github.com/actions/runner-images/blob/main/images/windows/Windows2025-Readme.md)
-
-최소 권한·commit 고정·비신뢰 코드의 실행 환경 분리는 [GitHub 보안 지침](https://docs.github.com/en/actions/reference/security/secure-use)에 맞췄다. 실제 계정의 Actions 활성화·요금/용량·fork 승인 정책과 원격 branch protection은 아직 이 담당에서 검증하지 않았다.
-
-## 현재 검증과 총괄 인계
 
 | 검증 | 실제 결과 |
 | --- | --- |
