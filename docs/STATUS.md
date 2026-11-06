@@ -2,6 +2,14 @@
 
 기준일: 2026-11-06 (Asia/Seoul).
 
+## 공통 CI/CD와 UX 동작 · 2026-11-06
+
+진입 workflow와 재사용 가능한 프로젝트 검사 workflow를 나누고, 프로젝트 프로필·변경 경로 규칙·run에 연결된 배포 계획을 도입했다. 전체 검사에서 Windows와 Linux가 독립적으로 시작한다. feat push는 소스 검사, 문서 전용은 가벼운 검사만 수행하고 최종 `Lab CI gate`는 항상 결과를 남긴다. main에는 PR과 해당 필수 검사를 요구하는 실제 브랜치 보호를 설정했다.
+
+호스트는 프로젝트 프로필과 CI 계획의 저장소·워크플로·SHA·실행 번호·attempt·이벤트를 대조한다. 문서 전용은 실제 마지막 배포 커밋과 diff를 재검사해 실행 이미지를 유지한다. `Lab desktop deployment` 상태로 검사와 실제 배포 결과를 구분한다. 공통 오케스트레이션과 현재 검증한 Lab 전용 호스트 어댑터, 향후 다른 프로젝트·NAS 어댑터의 범위는 [CI 계약](delivery-ci.md)과 [프로필·복구](delivery-profiles.md)에 기록했다.
+
+로컬에서 Git 그래프 기반 계획 검사 8개, 호스트 계획 정책 25개, 이미지·배포 정책 38개가 통과했다. 독립 실제 컨테이너 리허설에서는 정상 교체 후 감시 설정 갱신 다음에 검증 오류를 주입하고, 이전 실제 이미지와 감시 파일 복구 및 HTTP 200을 확인했다(8.6초). 운영 컨테이너는 바뀌지 않았다. 실제 GitHub CI·main 자동 배포·외부 HTTPS·최종 이미지 리허설은 이 절에 이어 기록한다.
+
 ## Juhkang Lab 공통 헤더와 최근 활동 · 2026-11-06
 
 **운영 자동 배포: 18:08 KST, `c756033`.** [개발 CI](https://github.com/juhyunk0820/lab/actions/runs/42191712892)와 [PR CI](https://github.com/juhyunk0820/lab/actions/runs/42191720928)의 Windows·Linux 검사 통과 후 [PR #5](https://github.com/juhyunk0820/lab/pull/5)를 병합했다. [main CI](https://github.com/juhyunk0820/lab/actions/runs/42192234210) 통과 후 데스크탑이 운영 웹만 교체했다. [GitHub 배포](https://github.com/juhyunk0820/lab/deployments/lab-desktop) `7596420663` 성공과 실제 컨테이너의 이미지 revision·healthy 상태를 대조했다. DB·게이트웨이·기존 임시 HTTPS 터널의 컨테이너 ID는 그대로였다.

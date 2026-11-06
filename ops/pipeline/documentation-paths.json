@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "patterns": [
+    "^README\\.md$",
+    "^web/README\\.md$",
+    "^ops/(?:[^/]+/)*README\\.md$",
+    "^docs/.+\\.(?:md|txt|png|jpg|jpeg|webp|gif|svg|pdf|html|css|mp4|webm|mov)$",
+    "^\\.github/ISSUE_TEMPLATE/[^/]+\\.(?:md|yml|yaml)$",
+    "^\\.github/(?:PULL_REQUEST_TEMPLATE|pull_request_template)\\.md$",
+    "^\\.github/PULL_REQUEST_TEMPLATE/[^/]+\\.md$"
+  ]
+}

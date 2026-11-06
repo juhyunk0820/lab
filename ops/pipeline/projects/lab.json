@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "id": "lab",
+  "repository": "juhyunk0820/lab",
+  "branches": { "development": "develop", "production": "main" },
+  "workflow": "lab-ci.yml",
+  "artifactPrefix": "lab-web",
+  "image": "lab-web",
+  "platform": "linux/amd64",
+  "context": "web",
+  "adapter": "lab-desktop"
+}

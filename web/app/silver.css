@@ -73,6 +73,11 @@ img,video { max-width: 100%; height: auto; }
 /* The original equal-width silver covers, with verified roles and status. */
 .cards { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; }
 .project-card { display: flex; flex-direction: column; min-width: 0; border-block: 1px solid var(--edge); border-radius: 4px; }
+.project-card { transition: transform 140ms ease-out, box-shadow 160ms ease-out, background-color 180ms ease, border-color 180ms ease, color 180ms ease; }
+.project-card:has(.card:active) { transform: translateY(0) scale(.995); }
+@media (hover: hover) and (pointer: fine) {
+  .project-card:hover { transform: translateY(-2px); box-shadow: 0 7px 18px rgb(25 27 29 / 8%); }
+}
 .card { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 .card:hover { text-decoration: none; }
 .card:hover h3 { text-decoration: underline; text-underline-offset: 3px; }
@@ -202,4 +207,5 @@ dialog::backdrop { background: #15151c88; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+  .project-card, .project-card:hover, .project-card:has(.card:active) { transition: none; transform: none; }
 }

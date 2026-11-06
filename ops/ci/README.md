@@ -4,7 +4,9 @@
 
 ## 확정한 브랜치 흐름
 
-`feat/*` 또는 `develop`에서 개발 → `develop`에서 전체 CI 검증 → **`develop`에서 `main`으로 PR을 머지** → 실제 main 머지 SHA의 CI 성공 → 총괄이 구현하는 데스크탑의 로컬 CD가 해당 이미지를 가져간다. 별도 release 브랜치는 두지 않는다. main 직접 변경을 일반 배포 경로로 삼지 않는다. 이 문서는 작업 정책이며 원격 branch protection/required checks가 강제하도록 설정됐다는 뜻은 아니다. 원격 계정/플랜에서 가능한 강제 범위는 총괄이 확인한다.
+현재 변경 경로·최종 gate·공통 workflow와 plan artifact는 [범용 CI 계약](../../docs/delivery-ci.md)을 기준으로 한다. 프로젝트별 프로필은 [projects](../pipeline/projects/)에 있고, 호스트 배포·문서 전용 무변경 처리는 [배포 어댑터](../../docs/delivery-profiles.md)가 맡는다.
+
+`feat/*` 또는 `develop`에서 개발 → `develop`에서 전체 CI 검증 → **`develop`에서 `main`으로 PR을 머지** → 실제 main 머지 SHA의 CI 성공 → 총괄이 구현하는 데스크탑의 로컬 CD가 해당 이미지를 가져간다. 별도 release 브랜치는 두지 않는다. main 직접 변경을 일반 배포 경로로 삼지 않는다. main에는 PR과 `Lab CI gate` 통과를 요구하는 브랜치 보호를 설정했다.
 
 | 이벤트 | 검사 대상 | 이미지 보관 | 데스크탑 CD의 소비 대상 |
 | --- | --- | --- | --- |
@@ -12,14 +14,16 @@
 | 원본 저장소 `develop` push | 해당 develop commit | `lab-web-<40자 SHA>` 후보 보관 | 아님 |
 | 원본 저장소 `main` push | 실제 main commit, develop 이미지를 재사용하지 않고 새 commit 기준 검증 | `lab-web-<40자 SHA>` | 성공한 main **push** run만 |
 | `workflow_dispatch` | 선택한 ref의 checkout SHA | 없음 | 아님 |
-| `feat/*` 직접 push | CI 미기동. develop/main 대상 PR 또는 develop 통합 때 검사 | 없음 | 아님 |
+| `feat/*` 직접 push | 소스 검사. 불명 변경은 전체 검사 | 없음 | 아님 |
 
 fork PR도 `pull_request` 이벤트의 hosted runner에서 실행한다. `pull_request_target`, PR 코드를 실행하는 `workflow_run`, self-hosted runner, SSH/Tailscale·운영 토큰·GitHub environment secret 연결을 사용하지 않는다. 첫 fork 기여의 GitHub 실행 승인 정책은 플랫폼 설정에 따른다. 충돌 PR의 merge 검사와 수동 dispatch의 기본 브랜치 워크플로 존재 조건도 GitHub 이벤트 규칙에 따른다. [GitHub 이벤트 정의](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)
+
+위 이미지 보관은 전체 검사 대상인 코드 변경 기준이다. 문서 전용 변경은 가벼운 정책 검사와 plan 보관으로 끝내며 이미지가 없다. 모든 성공 run은 `lab-web-plan-<SHA>` 안에 `plan.json`을 남긴다.
 
 ## 실행 순서
 
 1. `owner-registration` 작업은 `windows-2025` hosted runner에서 Node 24로 **`ops/ci/owner-acl.test.mjs`와 `ops/owner/owner-setup.test.mjs` 전체**를 실행한다. PowerShell 5.1/private pipe/ACL/WinForms delegate가 Windows 전용이므로 Linux에서 실행하거나 시험을 생략하지 않는다. 임시 합성 자격·경로만 쓰며 실제 오너 등록과 구분한다. 권한은 `contents: read`, checkout 자격 저장과 공유 cache는 끈다.
-2. 등록 시험이 성공해야 `verify` Linux 작업을 시작한다. `ubuntu-24.04` x64, Node 24와 앱의 `packageManager`와 같은 npm 11.18.0으로 `web`의 `npm ci`, 타입·콘텐츠 검사를 실행한다. `access.test.mjs`, `access-theme.test.mjs`, **`access-password-policy.test.mjs`**, 아티팩트 계약 시험을 모두 명시적으로 실행한다. 새 등록의 10~32 유니코드 문자 경계와 기존 형식의 긴 비밀번호 로그인 호환성을 검사한다.
+2. 등록 시험과 독립적으로 Linux 소스 검사를 병렬로 시작한다. 소스 검사 성공 후에는 Windows 결과를 기다리지 않고 컨테이너 검사를 수행하며 최종 gate에서 모든 필수 결과를 합친다. `ubuntu-24.04` x64, Node 24와 앱의 `packageManager`와 같은 npm 11.18.0으로 `web`의 `npm ci`, 타입·콘텐츠 검사를 실행한다. `access.test.mjs`, `access-theme.test.mjs`, **`access-password-policy.test.mjs`**, 아티팩트 계약 시험을 모두 명시적으로 실행한다. 새 등록의 10~32 유니코드 문자 경계와 기존 형식의 긴 비밀번호 로그인 호환성을 검사한다.
 3. CI 전용 개발 이미지를 `web/Dockerfile`의 `dev` target으로 빌드한다. 실제 일회용 PostgreSQL에 현재 `ops/db/apply.sh`로 역할·마이그레이션을 적용하고 `runtime-access.sh`로 공개/편집 계정 경계를 검사한다.
 4. 개발 웹을 그 DB에 연결한다. 웹 실행 사용자로 비밀 파일 읽기와 `lab_public`의 `db:5432/lab` 연결 규약(실제 CI 호스트는 `dev-db`)·공개 뷰 조회를 먼저 검사한 뒤 공개 본문·404·초안 비노출·생존 JSON과 **실제 DB 준비 응답 HTTP 200**을 검사한다. 개발 웹/DB를 멈춘 뒤 배포 이미지 빌드로 진행한다.
 5. **운영용 `runner` target은 정확히 한 번만 빌드**한다. 플랫폼은 현재 데스크탑용 `linux/amd64`, 태그는 아래 단일 태그이며 commit OCI 라벨을 붙인다. 개발 target 빌드는 별도이며 운영 이미지를 두 번 빌드하지 않는다.

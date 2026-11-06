@@ -37,6 +37,8 @@ export function installStudioControls(): () => void {
   }
   const links = Array.from(panel.querySelectorAll<HTMLAnchorElement>("a[href]"));
   let opened = false;
+  // Next temporarily disables CSS smooth scrolling for route transitions.
+  document.documentElement.dataset.scrollBehavior = "smooth";
 
   function renderTheme() {
     const dark = document.documentElement.dataset.theme === "dark";
@@ -47,15 +49,20 @@ export function installStudioControls(): () => void {
   }
   function closeMenu(returnFocus = false) {
     opened = false;
+    // Move focus before making an exiting panel inaccessible.
+    if (returnFocus || panel!.contains(document.activeElement)) menuButton!.focus();
+    panel!.inert = true;
+    panel!.setAttribute("aria-hidden", "true");
     panel!.hidden = true;
     menuButton!.setAttribute("aria-expanded", "false");
     menuButton!.setAttribute("title", "메뉴 열기");
-    if (returnFocus) menuButton!.focus();
   }
   function toggleMenu() {
     if (opened) { closeMenu(true); return; }
     opened = true;
     panel!.hidden = false;
+    panel!.inert = false;
+    panel!.setAttribute("aria-hidden", "false");
     menuButton!.setAttribute("aria-expanded", "true");
     menuButton!.setAttribute("title", "메뉴 닫기");
     links.find((link) => !link.hidden)?.focus();
@@ -94,6 +101,10 @@ export function installStudioControls(): () => void {
       syncLocation();
     }
   }
+  function locationChanged() {
+    closeMenu();
+    syncLocation();
+  }
   function selectLink(event: Event) {
     const link = (event.target as Element | null)?.closest?.("a[href]");
     if (!link || !panel!.contains(link)) return;
@@ -123,8 +134,8 @@ export function installStudioControls(): () => void {
   document.addEventListener("pointerdown", outside);
   document.addEventListener("focusin", outside);
   window.addEventListener("storage", syncTheme);
-  window.addEventListener("hashchange", syncLocation);
-  window.addEventListener("popstate", syncLocation);
+  window.addEventListener("hashchange", locationChanged);
+  window.addEventListener("popstate", locationChanged);
   return () => {
     closeMenu();
     themeButton.removeEventListener("click", toggleTheme);
@@ -135,8 +146,8 @@ export function installStudioControls(): () => void {
     document.removeEventListener("pointerdown", outside);
     document.removeEventListener("focusin", outside);
     window.removeEventListener("storage", syncTheme);
-    window.removeEventListener("hashchange", syncLocation);
-    window.removeEventListener("popstate", syncLocation);
+    window.removeEventListener("hashchange", locationChanged);
+    window.removeEventListener("popstate", locationChanged);
   };
 }
 
@@ -156,7 +167,9 @@ export const STUDIO_SHELL_CSS = `
 .studio-control-label{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 .studio-moon,.studio-menu-cross{display:none}[data-theme=dark] .studio-sun{display:none}[data-theme=dark] .studio-moon{display:block}
 .studio-menu-toggle[aria-expanded=true] .studio-menu-bars{display:none}.studio-menu-toggle[aria-expanded=true] .studio-menu-cross{display:block}
-.studio-menu{position:absolute;inset-inline-end:clamp(16px,2vw,28px);top:calc(100% + 8px);width:min(340px,calc(100% - 32px));max-height:calc(100dvh - 92px);overflow:auto;padding:12px;border:1px solid var(--edge);border-radius:6px;background:var(--paper);box-shadow:0 12px 32px #00000016}
+.studio-menu{position:absolute;display:block;inset-inline-end:clamp(16px,2vw,28px);top:calc(100% + 8px);width:min(340px,calc(100% - 32px));max-height:calc(100dvh - 92px);overflow:auto;padding:12px;border:1px solid var(--edge);border-radius:6px;background:var(--paper);box-shadow:0 12px 32px #00000016;opacity:1;transform:translateY(0);transition:opacity 160ms ease-out,transform 160ms ease-out,display 160ms,background-color 180ms ease,color 180ms ease,border-color 180ms ease;transition-behavior:allow-discrete}
+.studio-menu[hidden]{opacity:0;transform:translateY(-6px);pointer-events:none}
+@starting-style{.site-header .studio-menu:not([hidden]){opacity:0;transform:translateY(-6px)}}
 .studio-menu-title{margin:2px 10px 10px;color:var(--muted);font-size:11px}
 .studio-menu .site-nav{display:grid;gap:4px;margin:0;padding:0}
 .studio-menu .site-nav a{display:flex;align-items:center;min-height:44px;padding:10px 12px;border:1px solid transparent;border-radius:4px;color:var(--muted);font-size:13px;text-decoration:none}
@@ -164,8 +177,13 @@ export const STUDIO_SHELL_CSS = `
 .studio-menu .site-nav a[aria-current]{border-color:var(--edge);background:var(--panel,var(--bg));color:var(--ink);font-weight:600}
 .studio-menu .site-nav .studio-account-link{margin-top:8px;border-top-color:var(--edge);color:var(--ink)}
 .site-header [hidden]{display:none!important}.site-header :where(a,button):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-:root{scroll-padding-top:90px}.skip-link{z-index:100}
+:root{scroll-padding-top:90px;scroll-behavior:smooth}.skip-link{z-index:100}
+body,.site-header,.app-shell :where(.panel,.box,.site-footer,input,textarea,select,th,td){transition:background-color 180ms ease,color 180ms ease,border-color 180ms ease}
+.studio-brand,.app-shell :where(button,.button,.primary),.studio-menu .site-nav a{transition:background-color 160ms ease,color 160ms ease,border-color 160ms ease,box-shadow 160ms ease,transform 120ms ease-out}
+.app-shell :where(button,.button,.primary):not(:disabled):active{transform:translateY(1px)}
+@media(hover:hover) and (pointer:fine){.studio-brand:hover{opacity:.8}.app-shell :where(button,.button,.primary):not(:disabled):hover{box-shadow:0 3px 8px #00000012}}
 @media(max-width:480px){.studio-header-inner{min-height:62px;padding-inline:14px;gap:10px}.studio-brand{gap:7px;font-size:15px}.studio-brand>svg,.studio-brand>span>svg{width:29px;height:29px}.studio-actions{gap:7px}.studio-menu{inset-inline-end:14px;width:min(340px,calc(100% - 28px))}.site-content{width:calc(100% - 28px);padding-top:16px}}
+@media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}body,.app-shell *{transition:none!important;animation:none!important}.app-shell :where(button,.button,.primary,.project-card):active,.project-card:hover{transform:none!important}}
 `;
 
 /** Uses only fixed UI strings and a trusted server boolean; no input is echoed. */
