@@ -1,6 +1,11 @@
 # 현재 상태와 작업 인계
 
-기준일: 2026-11-05 (Asia/Seoul).
+기준일: 2026-11-06 (Asia/Seoul).
+
+## Windows 작업 인계 · 2026-11-06
+
+- Windows에서 GitHub 인증 후 `git fetch origin`으로 맥북에서 올린 `cf9c0b5`를 받았다. 로컬 `main`이 `origin/main`을 추적하며, 전환 직후 `git status -sb`로 작업 폴더가 깨끗한 것을 확인했다.
+- Windows에서 이어갈 다음 작업은 [Windows 안내서](02-windows-server-guide.md) 1장의 읽기 전용 환경 점검이다. 맥북에서는 작업 폴더의 `main`에서 `git pull --ff-only`로 이 인계 기록을 받는다.
 
 ## 사용자 환경과 목표
 
