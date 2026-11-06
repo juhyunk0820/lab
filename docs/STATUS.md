@@ -4,7 +4,11 @@
 
 ## 실버 스튜디오 A 복원과 GitHub 연동 · 2026-11-06
 
-선택한 [원래 A 시안](design/silver-a/screens.png)과 [직전 운영 화면](design/silver-a/lab-live-home.jpg)을 대조했다. 지난 개편이 중성 실버 링·가로 프로필·얇은 카드 대신 컬러 작업대 그림과 커다란 인사말을 도입한 점을 바로잡는다. [원본 색상표](design/silver-a-handoff.md)를 디자인 기준으로 두고, 새 요청은 왼쪽 탐색과 실제 공개 GitHub 커밋 영역으로 추가한다.
+**17:29 KST 운영 반영 완료 (`ad247f9`).** 개발 `a24c2c5`의 [개발 CI](https://github.com/juhyunk0820/lab/actions/runs/42187009946)와 [PR CI](https://github.com/juhyunk0820/lab/actions/runs/42187045898) 통과 후 [PR #4](https://github.com/juhyunk0820/lab/pull/4)를 병합했다. [main CI](https://github.com/juhyunk0820/lab/actions/runs/42187492065)의 Windows·Linux 검사 통과 후 Windows 데스크탑의 자동 배포가 운영 웹만 교체했다. [GitHub 배포 이력](https://github.com/juhyunk0820/lab/deployments/lab-desktop) `7595757308`은 success, 컨테이너는 해당 main 이미지로 healthy. DB·게이트웨이·터널은 같은 컨테이너와 기존 무료 HTTPS 주소를 유지했다.
+
+외부 HTTPS에서 홈·두 목록·프로젝트/글 상세·정적 파일 10개가 200이었다. 홈에 실제 공개 커밋 5개가 표시됐고 최신 원문 링크가 200이었다. 외부의 로그인·관리 로그·준비 상태 경로는 404였으며 내부에서는 DB 준비·미인증·위조 권한 차단 검사도 통과했다. 실제 공개 홈 [라이트](design/silver-a/studio-live-light.jpg) · [다크](design/silver-a/studio-live-dark.jpg), 모바일 검증 [라이트](design/silver-a/lab-silver-restored-mobile-light.jpg) · [다크](design/silver-a/lab-silver-restored-mobile-dark.jpg).
+
+선택한 [원래 A 시안](design/silver-a/screens.png)과 [직전 운영 화면](design/silver-a/lab-live-home.jpg)을 대조했다. 직전 개편에서 도입한 컬러 작업대 그림과 큰 인사말을 걷고, 원래의 가로 프로필·금속 링·얇은 카드를 복원했다. [원본 색상표](design/silver-a-handoff.md)를 따르고, 데스크탑에는 왼쪽 탐색을, 모바일에는 같은 네 메뉴를 한 줄로 배치했다. 공개 GitHub 커밋으로 바로 이동하는 링크를 추가했다.
 
 무료 고정 주소는 조사만 했다. 추천 예시는 `juhkang-lab.<할당된-tailnet>.ts.net`이며 대안은 사용 가능할 때의 `juhkang-lab.duckdns.org`다. [선택 조건과 재기동 방법](domain-registration.md#5-재부팅-뒤에도-같은-무료-주소를-쓰려면)에 기록했다. 두 이름을 발급받거나 터널·DNS·공유기를 변경하지 않았다.
 
