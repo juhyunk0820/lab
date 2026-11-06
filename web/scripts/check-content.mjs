@@ -37,7 +37,7 @@ export function validateCatalog(catalog) {
     assert(project.role === undefined || nonempty(project.role), `Invalid role: ${project.id}`);
     assert(project.kind === undefined || ["career", "personal", "team", "collaboration"].includes(project.kind), `Invalid project kind: ${project.id}`);
     assert(project.clientOwnedCode === undefined || typeof project.clientOwnedCode === "boolean", `Invalid code ownership: ${project.id}`);
-    for (const field of ["organization", "engagement"]) assert(project[field] === undefined || nonempty(project[field]), `Invalid ${field}: ${project.id}`);
+    for (const field of ["organization", "engagement", "period", "outcome"]) assert(project[field] === undefined || nonempty(project[field]), `Invalid ${field}: ${project.id}`);
     if (project.sourceUrl !== undefined) {
       assert(nonempty(project.sourceUrl), `Invalid source URL: ${project.id}`);
       let source;

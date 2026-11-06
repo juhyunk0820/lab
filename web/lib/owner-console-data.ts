@@ -1,0 +1,21 @@
+import "server-only";
+import { accessError, requireOwner } from "./access";
+import { readOwnerLogSnapshot } from "./access-logs";
+import { buildOwnerConsoleData, OwnerConsoleQueryError, parseOwnerConsoleFilters, type OwnerConsoleData } from "./owner-console-core";
+
+export type { OwnerConsoleData, OwnerConsoleEvent, OwnerConsoleFilters } from "./owner-console-core";
+
+/** The only I/O entry point. Both overview and log screens consume this owner-checked DTO. */
+export async function readOwnerConsoleData(request: Request): Promise<OwnerConsoleData | Response> {
+  const owner = await requireOwner(request);
+  if (owner instanceof Response) return owner;
+  try {
+    const filters = parseOwnerConsoleFilters(new URL(request.url));
+    const snapshot = await readOwnerLogSnapshot(request);
+    if (snapshot instanceof Response) return snapshot;
+    return buildOwnerConsoleData(snapshot, filters);
+  } catch (error) {
+    if (error instanceof OwnerConsoleQueryError) return accessError(request, error.status, error.code, error.message);
+    return accessError(request, 503, "OWNER_CONSOLE_UNAVAILABLE", "운영 조회를 일시적으로 사용할 수 없습니다.");
+  }
+}

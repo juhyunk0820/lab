@@ -112,6 +112,7 @@ jobs:
           if ($env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or $env:RUNNER_OS -cne 'Windows') { throw 'Only hosted Windows is supported.' }
           node --test ops/ci/owner-acl.test.mjs ops/owner/owner-setup.test.mjs ops/pipeline/plan.test.mjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./ops/github-public/Register-PublicToken.ps1 -SelfTest
       - name: Check Windows image and project deployment policies
         shell: pwsh
         run: |

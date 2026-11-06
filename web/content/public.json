@@ -217,6 +217,231 @@
         "docs/lab-content.md",
         "2026-11-06 사용자 확인: 실제 스토어 주소 없음, 프로젝트 GitHub 링크는 Artiv만 표시"
       ]
+    },
+    {
+      "id": "plane-black-box",
+      "slug": "plane-black-box",
+      "publication": "published",
+      "progress": "complete",
+      "kind": "career",
+      "title": "항공 사고 조회 앱",
+      "cardSummary": "항공편과 항공기 사고 기록을 조회하는 앱.",
+      "summary": "항공 사고 조회 서비스의 앱 프론트엔드를 맡아 검색·조회 흐름을 구현하고 Android와 iOS 코드를 납품했습니다.",
+      "role": "2인 팀의 앱 프론트엔드 담당",
+      "tags": [
+        "React Native",
+        "Expo",
+        "TypeScript"
+      ],
+      "art": "mobile",
+      "updatedAt": "2026-11-06",
+      "sourceUrl": "https://juhyunkang-portfolio.notion.site/40c595a00da981c89d57de0c7a46648d",
+      "sections": [
+        {
+          "heading": "내가 맡은 일",
+          "paragraphs": [
+            "앱 화면과 항공편·사고 이력의 검색 및 조회 흐름을 구현했습니다. 백엔드 담당자와 API 조건을 협의하며 두 플랫폼의 화면을 연결했습니다."
+          ]
+        },
+        {
+          "heading": "작업 결과",
+          "paragraphs": [
+            "Android와 iOS 제품 코드를 납품하며 작업을 마쳤습니다."
+          ]
+        }
+      ],
+      "evidence": [
+        "docs/design/owner-console/inventory.md",
+        "https://juhyunkang-portfolio.notion.site/40c595a00da981c89d57de0c7a46648d",
+        "2026-11-06 사용자 승인: 포트폴리오·GitHub에서 확인한 프로젝트 게시",
+        "https://github.com/InquiryingAccident",
+        "2026-11-06 사용자 확인: 2025.03–05, Private 배지 불필요"
+      ],
+      "engagement": "외주 계약",
+      "links": [
+        {
+          "kind": "githubOrganization",
+          "url": "https://github.com/InquiryingAccident"
+        }
+      ],
+      "period": "2025.03–2025.05",
+      "outcome": "코드 납품"
+    },
+    {
+      "id": "wit",
+      "slug": "wit",
+      "publication": "published",
+      "progress": "complete",
+      "kind": "team",
+      "title": "Wit",
+      "cardSummary": "여행 동행을 찾는 앱.",
+      "summary": "7인 팀에서 앱 프론트엔드와 프로젝트 리드를 맡아 여행 동행 찾기 서비스를 개발했습니다.",
+      "role": "앱 프론트엔드 1인 · 프로젝트 리드",
+      "tags": [
+        "React Native",
+        "TypeScript",
+        "GitHub Actions",
+        "Fastlane"
+      ],
+      "art": "rings",
+      "updatedAt": "2026-11-06",
+      "sourceUrl": "https://juhyunkang-portfolio.notion.site/348595a00da980838e72c48bfa58b9d9",
+      "sections": [
+        {
+          "heading": "내가 맡은 일",
+          "paragraphs": [
+            "앱 화면과 인증 흐름을 구현하고 팀의 요구사항·API 일정·UI 작업을 조율했습니다."
+          ]
+        },
+        {
+          "heading": "검증과 배포",
+          "paragraphs": [
+            "GitHub Actions와 Fastlane으로 TestFlight·Play Console 내부 테스트 배포를 자동화하고 팀이 앱을 검증할 수 있게 했습니다."
+          ]
+        }
+      ],
+      "evidence": [
+        "docs/design/owner-console/inventory.md",
+        "https://juhyunkang-portfolio.notion.site/348595a00da980838e72c48bfa58b9d9",
+        "2026-11-06 사용자 승인: 포트폴리오·GitHub에서 확인한 프로젝트 게시",
+        "https://github.com/with-travel/FE-Wit"
+      ],
+      "links": [
+        {
+          "kind": "github",
+          "url": "https://github.com/with-travel/FE-Wit"
+        }
+      ],
+      "period": "2025.08–2025.10",
+      "outcome": "내부 테스트"
+    },
+    {
+      "id": "match",
+      "slug": "match",
+      "publication": "published",
+      "progress": "complete",
+      "kind": "team",
+      "title": "Match",
+      "cardSummary": "테니스 대회를 신청하는 앱.",
+      "summary": "테니스 대회 신청 앱에 중도 합류해 앱 프론트엔드와 공통 UI를 개발했습니다.",
+      "role": "중도 합류 후 앱 프론트엔드 담당",
+      "tags": [
+        "React Native",
+        "Expo",
+        "TypeScript"
+      ],
+      "art": "tiles",
+      "updatedAt": "2026-11-06",
+      "sourceUrl": "https://juhyunkang-portfolio.notion.site/40c595a00da9819ea5e9eec89281628c",
+      "sections": [
+        {
+          "heading": "내가 맡은 일",
+          "paragraphs": [
+            "공통 버튼과 하단 탭, 화면 이동 및 전역 상태 공유를 정리했습니다."
+          ]
+        },
+        {
+          "heading": "프로젝트 상태",
+          "paragraphs": [
+            "프로젝트는 중도 종료됐으며 출시하지 않았습니다."
+          ]
+        }
+      ],
+      "evidence": [
+        "docs/design/owner-console/inventory.md",
+        "https://juhyunkang-portfolio.notion.site/40c595a00da9819ea5e9eec89281628c",
+        "2026-11-06 사용자 승인: 포트폴리오·GitHub에서 확인한 프로젝트 게시"
+      ],
+      "period": "2025.06–2025.08",
+      "outcome": "중도 종료 · 미출시"
+    },
+    {
+      "id": "hiff",
+      "slug": "hiff",
+      "publication": "published",
+      "progress": "complete",
+      "kind": "team",
+      "title": "Hiff",
+      "cardSummary": "궁합을 바탕으로 사람을 연결하는 앱.",
+      "summary": "6인 창업 팀에서 Android 개발을 맡아 얼굴 감지 촬영과 React Native 연동을 구현했습니다.",
+      "role": "2인 프론트엔드 중 Android 담당",
+      "tags": [
+        "Kotlin",
+        "React Native",
+        "Android"
+      ],
+      "art": "prism",
+      "updatedAt": "2026-11-06",
+      "sourceUrl": "https://juhyunkang-portfolio.notion.site/348595a00da980478f2ac9f88da1cedd",
+      "sections": [
+        {
+          "heading": "내가 맡은 일",
+          "paragraphs": [
+            "Android SDK와 Kotlin 모듈을 React Native 브리지로 연결했습니다. 얼굴이 감지된 상태를 2초간 유지하면 촬영하는 흐름을 구현했습니다."
+          ]
+        },
+        {
+          "heading": "프로젝트 상태와 성과",
+          "paragraphs": [
+            "클로즈드 베타를 진행했으며 정식 출시하지 않았습니다. 팀으로 교내 창업시연대회 3등을 수상했습니다."
+          ]
+        }
+      ],
+      "evidence": [
+        "docs/design/owner-console/inventory.md",
+        "https://juhyunkang-portfolio.notion.site/348595a00da980478f2ac9f88da1cedd",
+        "2026-11-06 사용자 승인: 포트폴리오·GitHub에서 확인한 프로젝트 게시"
+      ],
+      "period": "2024.07–2024.12",
+      "outcome": "클로즈드 베타"
+    },
+    {
+      "id": "ai-traffic-navigation",
+      "slug": "ai-traffic-navigation",
+      "publication": "published",
+      "progress": "complete",
+      "kind": "team",
+      "title": "AI 기반 실시간 교통안내 시스템",
+      "cardSummary": "교통 예측을 경로와 도착 시간으로 연결한 시스템.",
+      "summary": "4인 캡스톤 팀에서 교통 데이터 전처리와 경로 탐색을 맡고 지도·도착 시간 화면을 함께 개발했습니다.",
+      "role": "VDS 전처리 · 결측 보완 · A* 경로 탐색",
+      "tags": [
+        "Python",
+        "LightGBM",
+        "React",
+        "Kakao Map"
+      ],
+      "art": "host",
+      "updatedAt": "2026-11-06",
+      "sourceUrl": "https://juhyunkang-portfolio.notion.site/348595a00da980bca652d746042d1949",
+      "sections": [
+        {
+          "heading": "내가 맡은 일",
+          "paragraphs": [
+            "VDS 교통 데이터를 전처리하고 LightGBM으로 결측 데이터를 보완했습니다. A* 기반 경로 탐색을 구현했으며 React 지도와 ETA 화면은 공동 개발했습니다."
+          ]
+        },
+        {
+          "heading": "팀의 결과",
+          "paragraphs": [
+            "팀으로 교통 예측을 경로 및 도착 시간 안내로 연결했고 캡스톤 우수상 2등을 수상했습니다."
+          ]
+        }
+      ],
+      "evidence": [
+        "docs/design/owner-console/inventory.md",
+        "https://juhyunkang-portfolio.notion.site/348595a00da980bca652d746042d1949",
+        "2026-11-06 사용자 승인: 포트폴리오·GitHub에서 확인한 프로젝트 게시",
+        "https://github.com/AI-based-ETA"
+      ],
+      "links": [
+        {
+          "kind": "githubOrganization",
+          "url": "https://github.com/AI-based-ETA"
+        }
+      ],
+      "period": "2024.03–2024.06",
+      "outcome": "캡스톤 완료"
     }
   ],
   "notes": [

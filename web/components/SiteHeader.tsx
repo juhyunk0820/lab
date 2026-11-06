@@ -13,7 +13,7 @@ export function SiteHeader({ isOwner = false }: { isOwner?: boolean }) {
   return <header className="site-header">
     <div id="studio-header-inner" className="studio-header-inner">
       <Link id="studio-brand" className="studio-brand" href="/" aria-label="Juhkang Lab 홈"><span dangerouslySetInnerHTML={{ __html: STUDIO_MARK }} /><span>{STUDIO_NAME}</span></Link>
-      <div className="studio-actions"><ThemeToggle /><button id="studio-menu-toggle" className="studio-menu-toggle" type="button" aria-label="탐색 메뉴" aria-expanded="false" aria-controls="studio-navigation" title="메뉴 열기" hidden><span dangerouslySetInnerHTML={{ __html: STUDIO_MENU_ICON }} /></button></div>
+      <div className="studio-actions">{isOwner && <Link className="studio-owner-link" href="/admin" prefetch={false}>관리</Link>}<ThemeToggle /><button id="studio-menu-toggle" className="studio-menu-toggle" type="button" aria-label="탐색 메뉴" aria-expanded="false" aria-controls="studio-navigation" title="메뉴 열기" hidden><span dangerouslySetInnerHTML={{ __html: STUDIO_MENU_ICON }} /></button></div>
       <div id="studio-navigation" className="studio-menu" hidden>
         <p className="studio-menu-title">탐색</p>
         <nav className="site-nav" aria-label="사이트 탐색">

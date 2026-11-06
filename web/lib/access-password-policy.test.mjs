@@ -36,7 +36,12 @@ test("new 10–32 Unicode policy and legacy v1 33–128 login compatibility agre
         const policy = await access.getOwnerPasswordPolicy();
         assert.equal(policy.maxCodePoints, maximum);
         const html = await (await login.GET(new Request(`${origin}/login`))).text();
-        const input = html.match(/<input name="password"[^>]+>/)?.[0];
+        const passwordInputs = [...html.matchAll(/<input\b[^>]*>/g)].map(match => match[0]).filter(input => /\bname="password"/.test(input));
+        assert.equal(passwordInputs.length, 1, "login exposes exactly one password input regardless of attribute order");
+        const input = passwordInputs[0];
+        assert.ok(/\btype="password"/.test(input) && /\bautocomplete="current-password"/.test(input), "native input preserves password semantics");
+        const id = input.match(/\bid="([^"]+)"/)?.[1];
+        assert.ok(id && html.includes(`for="${id}"`), "password input retains an explicit label");
         const pattern = input?.match(/pattern="([^"]+)"/)?.[1];
         assert.ok(pattern, "login has native Unicode-aware validation");
         assert.ok(input.includes(`maxlength="${maximum * 2}"`), "UTF-16 input ceiling permits the full code-point policy");

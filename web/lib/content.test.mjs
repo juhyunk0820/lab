@@ -74,6 +74,23 @@ test("current published content remains reachable and categorized", () => {
   }
 });
 
+test("approved portfolio expansion keeps roles, periods and release outcomes distinct", () => {
+  const projects = content.getProjects();
+  assert.equal(projects.length, 10);
+  assert.deepEqual(['career', 'personal', 'team'].map(kind => projects.filter(p => p.kind === kind).length), [3, 2, 5]);
+  const flight = content.getProject('plane-black-box');
+  assert.equal(flight.period, '2025.03–2025.05');
+  assert.equal(flight.clientOwnedCode, undefined);
+  assert.deepEqual(flight.links, [{ kind: 'githubOrganization', url: 'https://github.com/InquiryingAccident' }]);
+  assert.equal(content.getProject('match').outcome, '중도 종료 · 미출시');
+  assert.equal(content.getProject('wit').outcome, '내부 테스트');
+  for (const slug of ['plane-black-box', 'wit', 'match', 'hiff', 'ai-traffic-navigation']) {
+    const project = content.getProject(slug);
+    assert(project.role && project.period && project.sourceUrl);
+    assert(!project.links?.some(link => ['googlePlay', 'appStore'].includes(link.kind)));
+  }
+});
+
 test("owner-confirmed career, personal and team projects retain the freelance context", () => {
   const expected = { "ai-petdoctor": "career", "healing-sound": "career", "artiv": "personal", "home-lab": "personal", "malsami": "team" };
   for (const [slug, kind] of Object.entries(expected)) {

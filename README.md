@@ -2,7 +2,7 @@
 
 Windows 데스크탑에서 운영하는 강주현의 개인 Lab이다. 어느 화면에서든 왼쪽 위 **Juhkang Lab**을 누르면 스튜디오로 돌아간다. 오른쪽 메뉴를 열어 프로젝트, 최근 작업 기록과 [GitHub 공개 커밋](docs/github-activity.md)으로 이동한다. 오너의 운영 화면은 별도 사설 입구로 접근한다. 데스크탑에는 다른 프로젝트도 독립적으로 배포할 수 있다. [현재 검증 결과와 다음 작업](docs/STATUS.md) · [프로젝트별 운영·저장소 설계](docs/platform.md)
 
-현재 작업은 [오너 로그인·관리 콘솔 설계 검토](docs/design/owner-console/README.md)다. 기능 구현은 설계 승인 후 진행하며, 이번 구현의 통합 대상은 **develop만**이다. main PR·병합·운영 배포는 별도 요청 전까지 보류한다. 기존 자동 CI/CD 설정 자체는 유지한다.
+사용자가 [오너 로그인·관리 콘솔 설계](docs/design/owner-console/README.md)를 승인했고, develop 검증 뒤 main 병합·자동 운영 배포도 요청했다. 조회 전용 오너 콘솔·포트폴리오 프로젝트 10개·[홈 GitHub 기여표](docs/github-contributions.md)를 통합한다. 일반 회원가입·웹에서의 배포/재시작·공개 로그인 입구 개방은 이 범위에 포함하지 않는다. 실제 검증·배포 상태는 STATUS를 기준으로 한다.
 
 ## 데스크탑에서 열기
 

@@ -30,17 +30,23 @@ const child = spawn(process.execPath, [serverFile], { cwd: dirname(serverFile), 
 let startupOutput = "";
 for (const stream of [child.stdout, child.stderr]) stream.on("data", (data) => { startupOutput = (startupOutput + data.toString()).slice(-4000); });
 let checks = 0;
+let privateUiScripts;
 function check(condition, name) { assert.ok(condition, name); checks++; }
 function checkTheme(response, html) {
   // Compatibility mode intentionally targets an older standalone build. It
   // verifies authentication only; the default QA still requires all theme checks.
   if (minimumPolicy) return;
   const scripts = [...html.matchAll(/<script nonce="([^"]+)">([\s\S]*?)<\/script>/g)];
+  const styles = [...html.matchAll(/<style nonce="([^"]+)">/g)];
   const csp = response.headers.get("Content-Security-Policy") ?? "";
-  check(scripts.length === 2 && scripts.every((match) => csp.includes(`script-src 'nonce-${match[1]}'`)) && !csp.includes("unsafe-inline"), "theme scripts are nonce-restricted");
+  check(scripts.length === 2 && styles.length === 1 && scripts.every((match) => match[1] === styles[0][1] && csp.includes(`script-src 'nonce-${match[1]}'`)) && csp.includes(`style-src 'nonce-${styles[0][1]}'`) && !csp.includes("unsafe-inline"), "two static UI scripts and style share the response nonce");
   check(html.includes('id="theme-toggle"') && html.includes("silver-a-theme") && html.includes('class="site-header"'), "public theme and header controls are present");
-  check(!scripts.some((match) => /cookie|csrf|password|session|fetch\(/i.test(match[2])), "theme code does not access private state");
+  check(!scripts.some((match) => /cookie|csrf|password|session|fetch\(|XMLHttpRequest|innerHTML/i.test(match[2])), "static theme and detail code has no private state or network/HTML injection access");
+  const codes = scripts.map(match => match[2]);
+  check(!privateUiScripts || codes.every((code, index) => code === privateUiScripts[index]), "private UI script content is identical across pages and snapshot states");
+  privateUiScripts ??= codes;
 }
+const logRows = html => [...html.matchAll(/<li\b(?=[^>]*\bclass="[^"]*\blog-entry\b)[^>]*>([\s\S]*?)<\/details>/g)].map(match => match[1]);
 const fetchLocal = (path, options = {}) => fetch(`${origin}${path}`, { redirect: "manual", signal: AbortSignal.timeout(10_000), ...options });
 function checkHome(response, html, owner) {
   check(response.status === 200 && html.includes("최근 작업 기록"), "everyone reaches the same public home");
@@ -72,6 +78,18 @@ try {
   const unconfiguredHome = await fetchLocal("/");
   checkHome(unconfiguredHome, await unconfiguredHome.text(), false);
   await writeFile(file, JSON.stringify({ version: 1, username, passwordPolicy: { version: 1, minCodePoints: 10, maxCodePoints: 32 }, password: { algorithm: "scrypt", salt: salt.toString("hex"), hash: hash.toString("hex") } }), { mode: 0o600 });
+  if (!minimumPolicy) {
+    const configuredLogin = await fetchLocal("/login");
+    const configuredText = await configuredLogin.text();
+    checkTheme(configuredLogin, configuredText);
+    const fields = [...configuredText.matchAll(/<input\b[^>]*>/g)].map(match => match[0]).filter(input => /\bname="password"/.test(input));
+    check(fields.length === 1 && /\btype="password"/.test(fields[0]) && /\bautocomplete="current-password"/.test(fields[0]), "configured login retains one native password field regardless of attribute order");
+    const nativePattern = fields[0].match(/pattern="([^"]+)"/)?.[1];
+    check(Boolean(nativePattern) && fields[0].includes('maxlength="64"'), "login allows the full 32 Unicode code points as UTF-16 input");
+    const accepts = value => new RegExp(`^(?:${nativePattern})$`, "v").test(value);
+    check(!accepts("😀".repeat(9)) && accepts("😀".repeat(10)) && accepts("😀".repeat(32)) && !accepts("😀".repeat(33)), "HTML enforces the Unicode 10–32 policy boundaries");
+    check(configuredText.includes("오너 로그인") && configuredText.includes("로그인 후 홈으로 돌아가며"), "owner login describes returning to the common home");
+  }
   check((await fetchLocal("/admin")).status === 401, "configured anonymous denied");
   check((await fetchLocal("/admin/logs", { headers: { "X-Role": "owner", Cookie: "lab_owner_session=forged" } })).status === 401, "forged identity denied");
   check((await signIn(password, "https://other.example")).status === 403, "cross-origin login denied");
@@ -99,16 +117,47 @@ try {
   check(publicFlightText.includes('"isOwner":false') && ownerFlightText.includes('"isOwner":true'), `Flight rendering does not mix owner state across requests (${anonymousFlight.status}/${ownerFlight.status})`);
   const admin = await fetchLocal("/admin", { headers: { Cookie: cookie } });
   const adminText = await admin.text();
-  check(admin.status === 200 && adminText.includes("오너 로그인됨"), "real session opens admin");
+  check(admin.status === 200 && (minimumPolicy ? adminText.includes("오너 로그인됨") : ["관리 개요", "웹 생존 상태", "DB 준비 상태", "상태 이벤트 수집", "오너 전용 · 조회 전용"].every(text => adminText.includes(text))), "real session opens the owner-only overview");
   checkTheme(admin, adminText);
   check(admin.headers.get("Cache-Control")?.includes("no-store") && admin.headers.get("Content-Security-Policy")?.includes("frame-ancestors 'none'"), "private no-store and frame boundary");
-  check((await (await fetchLocal("/admin/logs", { headers: { Cookie: cookie } })).text()).includes("로그 수집 미연결"), "missing snapshot is disconnected");
-  const now = new Date().toISOString();
-  await writeFile(snapshot, JSON.stringify({ version: 1, project: "lab-prod", service: "web", collectedAt: now, events: [{ at: now, level: "INFO", event: "web.ready", secret: "qa-private-field" }] }));
+  const disconnectedResponse = await fetchLocal("/admin/logs", { headers: { Cookie: cookie } });
+  const disconnectedText = await disconnectedResponse.text();
+  check(disconnectedResponse.status === 200 && (minimumPolicy ? disconnectedText.includes("로그 수집 미연결") : disconnectedText.includes("수집 자료가 연결되지 않았습니다.") && logRows(disconnectedText).length === 0), "missing snapshot is explicitly disconnected and has no invented events");
+  checkTheme(disconnectedResponse, disconnectedText);
+  const clock = Date.now();
+  const at = age => new Date(clock - age).toISOString();
+  const fixture = { version: 1, project: "lab-prod", service: "web", collectedAt: at(0), events: [
+    { at: at(1000), level: "INFO", event: "web.ready", secret: "qa-private-field" },
+    { at: at(30_000), level: "INFO", event: "web.ready" },
+    { at: at(50_000), level: "ERROR", event: "web.unhealthy" },
+    { at: at(70_000), level: "WARN", event: "web.died" },
+  ] };
+  await writeFile(snapshot, JSON.stringify(fixture));
   const logResponse = await fetchLocal("/admin/logs?path=ignored", { headers: { Cookie: cookie } });
   const logs = await logResponse.text();
   checkTheme(logResponse, logs);
-  check(logs.includes("web.ready") && !logs.includes("qa-private-field") && !logs.includes(password), "allowlisted projected log data only");
+  check(logResponse.status === 200 && logs.includes("web.ready") && !logs.includes("qa-private-field") && !logs.includes(password) && !logs.includes(username) && !logs.includes(directory), "allowlisted projected log data only");
+  if (!minimumPolicy) {
+    const entries = logRows(logs);
+    check(entries.length === 3 && entries[0].includes("연속 정상 응답 2회") && entries[0].includes("웹 응답 정상") && entries[1].includes("오류 · ERROR") && entries[2].includes("주의 · WARN"), "recent events are newest first and consecutive ready events are counted");
+    check(logs.includes("한국 시각 (KST)") && entries.every(entry => entry.includes('class="owner-inline-detail"') && entry.includes('data-owner-detail-open="')) && logs.includes('id="owner-event-dialog"'), "KST event details support native fallback and the accessible dialog");
+    const filteredResponse = await fetchLocal("/admin/logs?level=ERROR&range=1h", { headers: { Cookie: cookie } });
+    const filteredText = await filteredResponse.text();
+    const filteredRows = logRows(filteredText);
+    check(filteredResponse.status === 200 && filteredRows.length === 1 && filteredRows[0].includes("web.unhealthy") && !filteredRows[0].includes("web.ready") && filteredText.includes('value="ERROR" selected') && filteredText.includes('value="1h" selected'), "GET severity and time filters select actual events and retain the selection");
+    checkTheme(filteredResponse, filteredText);
+    check((await fetchLocal("/admin/logs?environment=dev", { headers: { Cookie: cookie } })).status === 403 && (await fetchLocal("/admin/logs?range=24h", { headers: { Cookie: cookie } })).status === 400, "unregistered scope and unsupported period are rejected");
+    await writeFile(snapshot, JSON.stringify({ ...fixture, collectedAt: at(600_000), events: [{ at: at(610_000), level: "INFO", event: "web.ready" }] }));
+    const staleResponse = await fetchLocal("/admin/logs", { headers: { Cookie: cookie } });
+    const staleText = await staleResponse.text();
+    check(staleResponse.status === 200 && staleText.includes("아래 이벤트는 과거 기록입니다.") && staleText.includes("현재 웹 상태는 알 수 없습니다.") && logRows(staleText).length === 1, "stale source retains historical events without claiming current health");
+    checkTheme(staleResponse, staleText);
+    await writeFile(snapshot, JSON.stringify({ ...fixture, project: "other-project", secret: "qa-invalid-source-field" }));
+    const invalidResponse = await fetchLocal("/admin/logs", { headers: { Cookie: cookie } });
+    const invalidText = await invalidResponse.text();
+    check(invalidResponse.status === 200 && invalidText.includes("자료 검증에 실패했습니다.") && logRows(invalidText).length === 0 && !invalidText.includes("qa-invalid-source-field"), "invalid source displays no events or rejected raw fields");
+    checkTheme(invalidResponse, invalidText);
+  }
   check((await fetchLocal("/admin", { method: "POST", headers: { Cookie: cookie } })).status === 403, "operational writes unavailable");
   check((await fetchLocal("/logout")).status === 405, "GET cannot log out");
   const logoutCsrf = adminText.match(/name="csrf" value="([A-Za-z0-9_-]+)"/)?.[1];
@@ -116,6 +165,12 @@ try {
   check(logout.status === 303 && logout.headers.get("Set-Cookie")?.includes("Max-Age=0"), "logout clears cookie");
   check(logout.headers.get("Location") === "/", "logout returns to common home");
   check((await fetchLocal("/admin", { headers: { Cookie: cookie } })).status === 401, "logout revokes old server session");
+  if (!minimumPolicy) {
+    const expired = await fetchLocal("/admin/logs", { headers: { Cookie: cookie, Accept: "text/html" } });
+    const expiredText = await expired.text();
+    check(expired.status === 401 && expiredText.includes("다시 로그인해 주세요") && logRows(expiredText).length === 0 && !expiredText.includes('id="owner-event-dialog"') && !expiredText.includes('href="/admin"') && expired.headers.get("Cache-Control")?.includes("no-store"), "revoked HTML session replaces private events and admin links with login guidance");
+    checkTheme(expired, expiredText);
+  }
   const loggedOutHome = await fetchLocal("/", { headers: { Cookie: cookie } });
   checkHome(loggedOutHome, await loggedOutHome.text(), false);
   for (let i = 0; i < 5; i++) await signIn("wrong-password");
