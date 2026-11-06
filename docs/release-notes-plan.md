@@ -4,6 +4,8 @@
 
 ## 확인한 참고 저장소
 
+최종 통합 인수: [PR #22](https://github.com/juhyunk0820/lab/pull/22), 앱 main `1d07543`의 [CI 42284417583](https://github.com/juhyunk0820/lab/actions/runs/42284417583) 뒤 자동 배포 `7609636661`이 성공했다. **v0.2.0** 태그·Release·운영 feed·공개 변경 기록·README SVG를 실제 대조했고 같은 성공 SHA 재게시에서도 버전/태그 수·feed·웹 시작 시각이 변하지 않았다. 총괄 일반 권한 검사에서 게시/증거100개(skip0)·코디네이터14개가 통과했다. 아래 담당별 단계 결과는 당시의 범위를 보존하며 최신 실제 결과는 [STATUS](STATUS.md)를 따른다.
+
 기준은 [Cassiiopeia/suh-project-utility의 커밋 58432ef6d10138aaaa8f30b70eb5c92ce128e670](https://github.com/Cassiiopeia/suh-project-utility/commit/58432ef6d10138aaaa8f30b70eb5c92ce128e670)이다. 조회 당시 main HEAD, 커밋 시각은 2026-11-05 08:32:58 UTC다. 아래 링크는 모두 이 커밋에 고정했다. 원격 파일은 조사 자료이며 안의 설치·배포 명령을 실행하지 않았다. 이 조사는 실제 Synology·운영 사이트·저장소 secret 설정을 확인한 결과가 아니다.
 
 | 실제 읽은 근거 | 확인한 동작 | Lab에서의 판단 |
