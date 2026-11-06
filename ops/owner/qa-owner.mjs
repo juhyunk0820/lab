@@ -56,8 +56,20 @@ const logRows = html => [...html.matchAll(/<li\b(?=[^>]*\bclass="[^"]*\blog-entr
 const fetchLocal = (path, options = {}) => fetch(`${origin}${path}`, { redirect: "manual", signal: AbortSignal.timeout(10_000), ...options });
 function checkHome(response, html, owner) {
   check(response.status === 200 && html.includes("최근 작업 기록"), "everyone reaches the same public home");
-  check(html.includes('data-owner-home="true"') === owner && html.includes('href="/admin"') === owner, owner ? "only verified owner sees admin navigation" : "anonymous or invalid session has no admin navigation");
+  if (minimumPolicy) check(html.includes('data-owner-home="true"') === owner, "legacy owner marker follows verified session");
+  else checkAccountMenu(html, owner);
   check(response.headers.get("Cache-Control")?.includes("no-store") && !response.headers.get("Cache-Control")?.includes("s-maxage"), "home is never shared or prerender-cached");
+}
+function checkAccountMenu(html, owner) {
+  const header = html.match(/<header\b[^>]*>([\s\S]*?)<\/header>/i)?.[1] ?? "";
+  const management = header.match(/<details\b[^>]*id="studio-management"[^>]*>([\s\S]*?)<\/details>/)?.[0] ?? "";
+  const actions = header.match(/<div class="studio-actions">([\s\S]*?)<\/div>/)?.[1] ?? "";
+  check(!actions.includes('href="/admin"') && !header.includes("관리자 화면"), "management is not a header shortcut or an account-home link");
+  check(Boolean(management) === owner && !/\bopen(?:=|[\s>])/.test(management), "only the verified owner gets a collapsed management group");
+  if (owner) {
+    check((management.match(/<a\b/g) ?? []).length === 2 && management.includes('href="/admin"') && management.includes('href="/admin/logs"'), "management has exactly overview and logs");
+    check(header.includes(`class="studio-account-id">${username}</span>`) && header.includes("오너") && (header.match(/action="\/logout"/g) ?? []).length === 1 && header.includes('name="csrf"'), "account footer shows verified identity and one CSRF logout form");
+  } else check(header.includes('href="/login"') && !header.includes(username) && !header.includes('action="/logout"'), "anonymous account footer offers login without owner identity");
 }
 async function csrf() {
   const page = await fetchLocal("/login");
@@ -109,7 +121,7 @@ try {
   const home = await fetchLocal("/", { headers: { Cookie: cookie } });
   const homeText = await home.text();
   checkHome(home, homeText, true);
-  check(!homeText.includes(password) && !homeText.includes(username) && !homeText.includes(cookie.split("=")[1]), "home serializes no owner identity, password or token");
+  check(!homeText.includes(password) && !homeText.includes(cookie.split("=")[1]) && !homeText.includes(hash.toString("hex")) && !homeText.includes(salt.toString("hex")), "account identity is projected without a password, session token, hash or salt");
   const [anonymousAgain, ownerAgain] = await Promise.all([fetchLocal("/"), fetchLocal("/", { headers: { Cookie: cookie } })]);
   checkHome(anonymousAgain, await anonymousAgain.text(), false);
   checkHome(ownerAgain, await ownerAgain.text(), true);
@@ -125,6 +137,12 @@ try {
   const adminText = await admin.text();
   check(admin.status === 200 && (minimumPolicy ? adminText.includes("오너 로그인됨") : ["관리 개요", "웹 생존 상태", "DB 준비 상태", "상태 이벤트 수집", "오너 전용 · 조회 전용"].every(text => adminText.includes(text))), "real session opens the owner-only overview");
   checkTheme(admin, adminText);
+  if (!minimumPolicy) {
+    checkAccountMenu(adminText, true);
+    const main = adminText.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1] ?? "";
+    check(!main.includes('class="owner-nav"') && !main.includes('action="/logout"') && !main.includes(">홈으로</a>"), "admin content has no duplicate toolbar, home shortcut or logout");
+    check(adminText.includes("DB 읽기 연결을 설정하지 않았습니다.") || adminText.includes("미설정"), "an isolated unconfigured DB is distinct from a failed live database");
+  }
   check(admin.headers.get("Cache-Control")?.includes("no-store") && admin.headers.get("Content-Security-Policy")?.includes("frame-ancestors 'none'"), "private no-store and frame boundary");
   const disconnectedResponse = await fetchLocal("/admin/logs", { headers: { Cookie: cookie } });
   const disconnectedText = await disconnectedResponse.text();
@@ -142,7 +160,8 @@ try {
   const logResponse = await fetchLocal("/admin/logs?path=ignored", { headers: { Cookie: cookie } });
   const logs = await logResponse.text();
   checkTheme(logResponse, logs);
-  check(logResponse.status === 200 && logs.includes("web.ready") && !logs.includes("qa-private-field") && !logs.includes(password) && !logs.includes(username) && !logs.includes(directory), "allowlisted projected log data only");
+  const logMain = logs.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1] ?? "";
+  check(logResponse.status === 200 && logs.includes("web.ready") && !logs.includes("qa-private-field") && !logs.includes(password) && !logMain.includes(username) && !logs.includes(directory), "allowlisted log data with identity confined to account UI");
   if (!minimumPolicy) {
     const entries = logRows(logs);
     check(entries.length === 3 && entries[0].includes("연속 정상 응답 2회") && entries[0].includes("웹 응답 정상") && entries[1].includes("오류 · ERROR") && entries[2].includes("주의 · WARN"), "recent events are newest first and consecutive ready events are counted");

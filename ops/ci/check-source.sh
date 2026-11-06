@@ -9,6 +9,8 @@ die() { printf '%s\n' "$*" >&2; exit 1; }
 IFS=$'\t' read -r project_id image_name platform context artifact_prefix repository development production adapter < <(node ops/pipeline/profile.mjs "${LAB_CI_PROJECT:-}")
 [[ $adapter == lab-desktop && $context == web ]] || die 'This source adapter supports the Lab web context only.'
 node --test ops/pipeline/plan.test.mjs ops/ci/artifact.test.mjs
+node ops/changelog/generate.mjs --check
+node --test ops/changelog/generate.test.mjs
 if [[ $LAB_CI_VALIDATION == docs ]]; then
   printf '%s\n' 'PASS: documentation-only change; no application install, Docker/DB build or image deployment is required.'
   exit 0
@@ -32,5 +34,7 @@ node --test \
   "$context/lib/github-activity.test.mjs" \
   "$context/lib/github-contributions.test.mjs" \
   "$context/lib/owner-console-data.test.mjs" \
-  "$context/lib/owner-console-ui.test.mjs"
+  "$context/lib/owner-console-ui.test.mjs" \
+  "$context/lib/public-db.test.mjs" \
+  "$context/lib/release-notes.test.mjs"
 printf '%s\n' 'PASS: application source checks; container checks are a separate planned job.'

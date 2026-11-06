@@ -26,21 +26,68 @@ hook.deregister();
 const now = Date.parse("2026-11-06T12:00:00.000Z");
 const iso = age => new Date(now - age).toISOString();
 const row = (age, event = "web.ready", level = "INFO") => ({ at: iso(age), event, level });
-function data(snapshot = { state: "fresh", collectedAt: iso(0), events: [row(1000)] }, query = "") {
-  return buildOwnerConsoleData(snapshot, parseOwnerConsoleFilters(new URL(`http://localhost/admin/logs${query}`), now), now);
+function data(snapshot = { state: "fresh", collectedAt: iso(0), events: [row(1000)] }, query = "", database) {
+  return buildOwnerConsoleData(snapshot, parseOwnerConsoleFilters(new URL(`http://localhost/admin/logs${query}`), now), now, database);
 }
-const render = (value, page = "/admin/logs") => renderOwnerConsole(value, "synthetic-form-token", page);
+const render = (value, page = "/admin/logs") => renderOwnerConsole(value, page);
 
-test("overview separates recent web evidence, disconnected DB, and a single registered target", () => {
+test("console body drops the duplicate toolbar and keeps contextual log navigation", () => {
+  for (const page of ["/admin", "/admin/logs"]) {
+    const html = render(data(), page);
+    assert.doesNotMatch(html, /class="owner-nav"|aria-label="관리 탐색"|action="\/logout"|name="csrf"/);
+    assert.match(html, /class="owner-stack"/);
+    if (page === "/admin") assert.match(html, /href="\/admin\/logs">서버 로그 보기/);
+  }
+});
+
+test("nonce HTML needs a verified identity projection rather than an admin page name", async () => {
+  for (const page of ["/admin", "/admin/logs"]) {
+    const html = await ownerHtml("메뉴 권한 검사", "<p>조회 안내</p>", "GET", page).text();
+    assert.ok(!html.includes('id="studio-management"'));
+    assert.ok(!html.includes('action="/logout"'));
+    assert.ok(html.includes('id="studio-login"'));
+  }
+});
+
+test("overview separates recent web evidence, unchecked DB, and a single registered target", () => {
   const html = render(data(), "/admin");
   assert.match(html, /웹 생존 상태/); assert.match(html, /최근 정상 확인/);
-  assert.match(html, /DB 준비 상태<\/span><strong>미연결/);
+  assert.match(html, /DB 준비 상태<\/span><strong>미확인/);
+  assert.match(html, /현재 웹에 연결된 DB · 읽기 전용 조회 확인/);
+  assert.match(html, /확인 시각 없음/);
   assert.match(html, /CPU·메모리·배포 이력<\/dt><dd>미연결/);
   assert.match(html, /1개 대상/); assert.match(html, /lab-prod · 운영 · web/);
   assert.doesNotMatch(html, /value="dev"|value="db"|value="api"|99\.9|%/);
   const unavailable = render(data({ state: "disconnected", events: [] }), "/admin");
   assert.match(unavailable, /현재 상태 알 수 없음/);
   assert.doesNotMatch(unavailable, /<strong>최근 정상 확인/);
+});
+
+test("DB card displays every readiness state independently of disconnected event collection", () => {
+  for (const [state, reason, label, observedAt] of [
+    ["ready", "query-succeeded", "정상", iso(1000)],
+    ["error", "query-failed", "연결 확인 실패", iso(2000)],
+    ["error", "check-timeout", "연결 확인 실패", iso(3000)],
+    ["not-configured", "configuration-missing", "미설정", null],
+  ]) {
+    const value = data({ state: "disconnected", events: [] }, "", { state, reason, observedAt });
+    const html = render(value, "/admin");
+    const card = html.match(/<section class="owner-metric" aria-labelledby="db-status-title">[\s\S]*?<\/section>/)?.[0];
+    assert.ok(card);
+    assert.ok(card.includes(`<strong>${label}</strong>`));
+    assert.ok(card.includes(value.health.database.description));
+    assert.ok(card.includes("현재 웹에 연결된 DB"));
+    assert.match(html, /수집 자료가 연결되지 않았습니다/);
+    assert.match(html, /웹 생존 상태<\/span><strong>현재 상태 알 수 없음/);
+    assert.doesNotMatch(card, /Lab 운영 웹|lab-prod|DB 자체 고장|DB 장애 확정/);
+    if (observedAt) {
+      assert.ok(card.includes(`datetime="${observedAt}"`));
+      assert.match(card, /20:59:[0-9]{2}<\/time> KST/);
+    } else {
+      assert.match(card, /확인 시각 없음/);
+      assert.ok(!card.includes("<time"));
+    }
+  }
 });
 
 test("stale data remains historical and empty results differ from unavailable collection", () => {
@@ -130,13 +177,15 @@ test("unsupported dialog keeps accessible native details available", () => {
 
 test("synthetic owner flow retains home redirect, HTML expiry and JSON status boundaries", async () => {
   const directory = await mkdtemp(join(tmpdir(), "lab-owner-ui-test-"));
-  const previous = Object.fromEntries(["LAB_OWNER_CREDENTIALS_FILE", "LAB_OWNER_ORIGIN", "LAB_LOG_SNAPSHOT"].map(key => [key, process.env[key]]));
+  const previous = Object.fromEntries(["LAB_OWNER_CREDENTIALS_FILE", "LAB_OWNER_ORIGIN", "LAB_LOG_SNAPSHOT", "LAB_DB_HOST", "LAB_DB_PUBLIC_PASSWORD_FILE"].map(key => [key, process.env[key]]));
   const originalNow = Date.now;
   const origin = "http://127.0.0.1:19432";
   const password = randomBytes(20).toString("base64url");
   const salt = randomBytes(32);
   const hash = scryptSync(password, salt, 64, { N: 131072, r: 8, p: 1, maxmem: 192 * 1024 * 1024 });
   try {
+    delete process.env.LAB_DB_HOST;
+    delete process.env.LAB_DB_PUBLIC_PASSWORD_FILE;
     process.env.LAB_OWNER_CREDENTIALS_FILE = join(directory, "synthetic-owner.json");
     process.env.LAB_OWNER_ORIGIN = origin;
     process.env.LAB_LOG_SNAPSHOT = join(directory, "synthetic-events.json");
@@ -148,13 +197,48 @@ test("synthetic owner flow retains home redirect, HTML expiry and JSON status bo
     assert.match(failedLogin, /aria-invalid="true"/); assert.match(failedLogin, /10~32자/);
     const signedIn = await access.loginOwner(new Request(`${origin}/login/submit`, { method: "POST", headers: { Origin: origin, "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ username: "ui-test-owner", password, csrf: await access.createLoginFormToken() }) }));
     assert.equal(signedIn.status, 303); assert.equal(signedIn.headers.get("Location"), "/");
-    const cookie = signedIn.headers.get("Set-Cookie").split(";")[0];
+    let cookie = signedIn.headers.get("Set-Cookie").split(";")[0];
     const request = (path, method = "GET", html = true) => new Request(`${origin}${path}`, { method, headers: { Cookie: cookie, ...(html ? { Accept: "text/html" } : {}) } });
     assert.equal((await login.GET(request("/login"))).headers.get("Location"), "/");
     const current = await adminRead(request("/admin/logs"));
-    assert.equal(current.status, 200); assert.match(await current.text(), /class="log-entry"/);
+    const currentHtml = await current.text();
+    assert.equal(current.status, 200); assert.match(currentHtml, /class="log-entry"/);
+    assert.match(currentHtml, /class="studio-account-id">ui-test-owner/);
+    assert.match(currentHtml, /class="studio-account-role">오너/);
+    assert.match(currentHtml, /id="studio-management"/);
+    assert.doesNotMatch(currentHtml, /class="owner-nav"|class="studio-owner-link"|id="studio-login"/);
+    assert.equal([...currentHtml.matchAll(/action="\/logout"/g)].length, 1);
+    const session = await access.getOwnerSession(cookie);
+    const view = access.ownerMenuView(session);
+    assert.deepEqual(Object.keys(view).sort(), ["csrf", "id"]);
+    assert.equal(view.id, "ui-test-owner");
+    assert.equal(view.csrf, session.csrf);
+    assert.equal(access.ownerMenuView(null), null);
+    assert.ok(!currentHtml.includes(session.fingerprint));
+    const scripts = [...currentHtml.matchAll(/<script nonce="[^"]+">([\s\S]*?)<\/script>/g)].map(match => match[1]);
+    for (const script of scripts) {
+      assert.ok(!script.includes(view.id) && !script.includes(view.csrf));
+    }
     const badQuery = await adminRead(request("/admin/logs?environment=dev"));
-    assert.equal(badQuery.status, 403); assert.match(await badQuery.text(), /조회 조건을 확인/);
+    const badQueryHtml = await badQuery.text();
+    assert.equal(badQuery.status, 403); assert.match(badQueryHtml, /조회 조건을 확인/);
+    assert.match(badQueryHtml, /class="studio-account-id">ui-test-owner/);
+    assert.match(badQueryHtml, /action="\/logout"/);
+    const csrfFromMenu = currentHtml.match(/<form method="post" action="\/logout"><input type="hidden" name="csrf" value="([^"]+)"/)?.[1];
+    assert.equal(csrfFromMenu, view.csrf);
+    const logoutRequest = csrf => new Request(`${origin}/logout`, { method: "POST", headers: { Origin: origin, Cookie: cookie, "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ csrf }) });
+    assert.equal((await access.logoutOwner(logoutRequest("forged"))).status, 403);
+    assert.ok(await access.getOwnerSession(cookie));
+    const loggedOut = await access.logoutOwner(logoutRequest(csrfFromMenu));
+    assert.equal(loggedOut.status, 303);
+    assert.equal(loggedOut.headers.get("Location"), "/");
+    assert.equal(await access.getOwnerSession(cookie), null);
+    const loggedOutHtml = await (await adminRead(request("/admin"))).text();
+    assert.ok(!loggedOutHtml.includes('id="studio-management"'));
+    assert.ok(!loggedOutHtml.includes('class="studio-account-id"'));
+    const signedInAgain = await access.loginOwner(new Request(`${origin}/login/submit`, { method: "POST", headers: { Origin: origin, "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ username: "ui-test-owner", password, csrf: await access.createLoginFormToken() }) }));
+    assert.equal(signedInAgain.status, 303);
+    cookie = signedInAgain.headers.get("Set-Cookie").split(";")[0];
     Date.now = () => clock + 31 * 60_000;
     const expired = await adminRead(request("/admin/logs"));
     const expiredHtml = await expired.text();
@@ -162,6 +246,7 @@ test("synthetic owner flow retains home redirect, HTML expiry and JSON status bo
     assert.match(expired.headers.get("Content-Security-Policy"), /script-src 'nonce-/);
     assert.match(expiredHtml, /다시 로그인해 주세요/);
     assert.doesNotMatch(expiredHtml, /class="log-entry"|id="owner-event-dialog"|href="\/admin"/);
+    assert.doesNotMatch(expiredHtml, /id="studio-management"|class="studio-account-id"|action="\/logout"/);
     const json = await adminRead(request("/admin/logs", "GET", false));
     assert.equal(json.status, 401); assert.equal((await json.json()).code, "OWNER_AUTH_REQUIRED");
     const head = await adminRead(request("/admin/logs", "HEAD"));

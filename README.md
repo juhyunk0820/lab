@@ -4,6 +4,24 @@ Windows 데스크탑에서 운영하는 강주현의 개인 Lab이다. 어느 �
 
 [조회 전용 오너 콘솔](docs/design/owner-console/README.md), 포트폴리오 프로젝트 10개와 [홈 GitHub 기여표](docs/github-contributions.md)를 제공한다. develop에서 검증한 변경을 main에 병합하면 데스크탑에 자동 배포한다. 일반 회원가입과 웹에서의 배포·재시작은 제공하지 않는다. 정확히 등록한 공개 HTTPS에서 오너 로그인을 제공하며 [접근·전환 계약](docs/public-owner-access.md)과 실제 검증·배포 상태는 STATUS를 기준으로 한다.
 
+## 최근 운영 업데이트
+
+[![최신 성공 배포와 변경 요약](https://five-indication-string-formula.trycloudflare.com/blog/lab-release-card)](https://five-indication-string-formula.trycloudflare.com/blog/lab-updates)
+
+카드는 실제 앱 배포 성공 뒤 자동 갱신한다. 문서 수정·실패·롤백은 새 버전으로 세지 않는다. 이미지는 GitHub 캐시와 홈서버 가용성의 영향을 받는다. 임시 주소가 바뀌면 이 두 URL도 갱신해야 하며, 고정 도메인 연결 후 대체한다. [사이트의 변경 기록](https://five-indication-string-formula.trycloudflare.com/blog/lab-updates)
+
+<!-- lab:latest-release:start -->
+## 최근 소스 변경
+
+**2026-11-07 · 오너 관리 메뉴와 공개 변경 기록**
+
+오너 계정과 관리 메뉴를 정리하고, 실제 DB 준비 상태와 공개 변경 기록을 확인하는 흐름을 연결합니다\.
+
+검토한 소스 변경 요약이며 실제 운영 배포 상태와 구분합니다.
+
+[전체 변경 기록](CHANGELOG.md)
+<!-- lab:latest-release:end -->
+
 ## 데스크탑에서 열기
 
 운영 웹은 [127.0.0.1:13180](http://127.0.0.1:13180), 개발 웹은 [127.0.0.1:13181](http://127.0.0.1:13181)이다. 다른 컴퓨터의 같은 주소는 그 컴퓨터 자신의 루프백을 뜻한다. 공개 HTTPS도 메뉴 하단에서 로그인하고, 인증된 오너만 조회 전용 관리 화면에 접근하는 구조다. 공개 출처를 정확히 등록한 프록시 설정이 필요하며 이전 공개 읽기 전용 설정을 그대로 사용하면 로그인 경로는 404다.

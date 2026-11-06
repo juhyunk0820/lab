@@ -6,9 +6,30 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import test from "node:test";
 
+const dbFixtureKey = Symbol.for("lab.test.owner-console-db");
+const dbCanary = "SYNTHETIC_DB_CONNECTION_ACCOUNT_SQL_ERROR_PRIVATE";
+const dbFixture = globalThis[dbFixtureKey] = { fileReads: 0, pools: 0, queries: 0, mode: "ready", waiters: [] };
+dbFixture.Pool = class {
+  constructor() { dbFixture.pools++; }
+  on() {}
+  async query(sql) {
+    dbFixture.queries++;
+    assert.ok(sql === "SELECT 1 FROM published.projects LIMIT 1", "reuse the existing readiness query only");
+    if (dbFixture.mode === "error") throw new Error(dbCanary);
+    if (dbFixture.mode === "pending") await new Promise(resolve => dbFixture.waiters.push(resolve));
+    return { rows: [] };
+  }
+};
+dbFixture.stat = async () => { dbFixture.fileReads++; return { isFile: () => true, size: 64 }; };
+dbFixture.readFile = async () => { dbFixture.fileReads++; return "synthetic-db-password"; };
 const hook = registerHooks({
   resolve(specifier, context, next) {
     if (specifier === "server-only") return { url: "data:text/javascript,export {};", shortCircuit: true };
+    if (context.parentURL?.endsWith("/public-db.ts")) {
+      const key = 'Symbol.for("lab.test.owner-console-db")';
+      if (specifier === "pg") return { url: `data:text/javascript,export const Pool=globalThis[${key}].Pool;`, shortCircuit: true };
+      if (specifier === "node:fs/promises") return { url: `data:text/javascript,export const stat=globalThis[${key}].stat;export const readFile=globalThis[${key}].readFile;`, shortCircuit: true };
+    }
     try { return next(specifier, context); }
     catch (error) { if (specifier.startsWith(".") && error.code === "ERR_MODULE_NOT_FOUND") return next(`${specifier}.ts`, context); throw error; }
   },
@@ -72,6 +93,22 @@ test("web health uses recent evidence, conservative timestamp ties and lifecycle
   assert.equal(decodeOwnerLogSnapshot(raw([row(-60_001)]), now).state, "invalid");
 });
 
+test("database SQL readiness is independent from event collection and projects fixed safe fields", () => {
+  const snapshot = { state: "disconnected", events: [] };
+  for (const [state, reason, label] of [["ready", "query-succeeded", "정상"], ["error", "query-failed", "연결 확인 실패"], ["error", "check-timeout", "연결 확인 실패"], ["not-configured", "configuration-missing", "미설정"]]) {
+    const observedAt = state === "not-configured" ? null : iso(now);
+    const dto = buildOwnerConsoleData(snapshot, filters(), now, { state, reason, observedAt, password: dbCanary, connection: dbCanary, error: dbCanary });
+    assert.equal(dto.collection.state, "disconnected"); assert.equal(dto.health.web.state, "unknown");
+    assert.equal(dto.health.database.state, state); assert.equal(dto.health.database.label, label);
+    assert.equal(dto.health.database.source, "public-role-query"); assert.equal(dto.health.database.target, "current-web");
+    assert.equal(dto.health.database.observedAt, observedAt);
+    assert.deepEqual(Object.keys(dto.health.database).sort(), ["description", "label", "observedAt", "reason", "source", "state", "target"]);
+    assert.ok(!JSON.stringify(dto).includes(dbCanary));
+  }
+  const unchecked = buildOwnerConsoleData(snapshot, filters(), now).health.database;
+  assert.equal(unchecked.state, "unknown"); assert.equal(unchecked.reason, "not-checked"); assert.equal(unchecked.label, "미확인"); assert.equal(unchecked.observedAt, null);
+});
+
 test("bounded environment/service/severity/time/event/plain-text selectors apply together", () => {
   const source = raw([row(1000), row(2000, "web.unhealthy"), row(900_001, "web.unhealthy"), row(3_600_001, "web.unhealthy")]);
   assert.equal(build(source).pagination.total, 2);
@@ -108,7 +145,7 @@ test("real owner gate precedes filtering; only private scoped DTOs follow synthe
   const directory = await mkdtemp(join(tmpdir(), "lab-owner-console-test-"));
   const credentialFile = join(directory, "synthetic-owner.json");
   const snapshotFile = join(directory, "synthetic-events.json");
-  const previous = Object.fromEntries(["LAB_OWNER_CREDENTIALS_FILE", "LAB_OWNER_ORIGIN", "LAB_LOG_SNAPSHOT"].map(key => [key, process.env[key]]));
+  const previous = Object.fromEntries(["LAB_OWNER_CREDENTIALS_FILE", "LAB_OWNER_ORIGIN", "LAB_LOG_SNAPSHOT", "LAB_DB_HOST", "LAB_DB_PUBLIC_PASSWORD_FILE"].map(key => [key, process.env[key]]));
   const originalNow = Date.now;
   const store = globalThis[Symbol.for("lab.owner.auth.v1")];
   const origin = "http://127.0.0.1:19431";
@@ -122,11 +159,18 @@ test("real owner gate precedes filtering; only private scoped DTOs follow synthe
     assert.equal(response.status, 303);
     return response.headers.get("Set-Cookie").split(";")[0];
   }
+  async function waitForQuery(before) {
+    for (let attempt = 0; attempt < 100 && dbFixture.queries === before; attempt++) await new Promise(resolve => setTimeout(resolve, 5));
+    assert.equal(dbFixture.queries, before + 1, "one synthetic SQL probe starts");
+  }
   try {
+    process.env.LAB_DB_HOST = "synthetic-db.invalid";
+    process.env.LAB_DB_PUBLIC_PASSWORD_FILE = "/synthetic/never-read-from-disk";
     delete process.env.LAB_OWNER_CREDENTIALS_FILE; delete process.env.LAB_OWNER_ORIGIN;
     process.env.LAB_LOG_SNAPSHOT = snapshotFile;
     const unconfigured = await readOwnerConsoleData(request("?environment=dev&level=x&level=y"));
     assert.equal(unconfigured.status, 503); assert.match(unconfigured.headers.get("Cache-Control"), /no-store/);
+    assert.equal(dbFixture.fileReads + dbFixture.pools + dbFixture.queries, 0, "unconfigured owner never touches the DB");
     await writeFile(credentialFile, JSON.stringify({ version: 1, username, passwordPolicy: { version: 1, minCodePoints: 10, maxCodePoints: 32 }, password: { algorithm: "scrypt", salt: salt.toString("hex"), hash: hash.toString("hex") } }), { mode: 0o600 });
     process.env.LAB_OWNER_CREDENTIALS_FILE = credentialFile; process.env.LAB_OWNER_ORIGIN = origin;
     let cookie = await signIn();
@@ -139,21 +183,70 @@ test("real owner gate precedes filtering; only private scoped DTOs follow synthe
         assert.equal(response.status, 401); assert.match(response.headers.get("Cache-Control"), /no-store/);
         assert.ok(!(await response.text()).includes("CANARY"));
       }
+      assert.equal(dbFixture.fileReads + dbFixture.pools + dbFixture.queries, 0, "forged/anonymous owner claims cannot trigger DB I/O");
     });
     await t.test("owner receives only bounded classified data; responses retain private errors and HEAD semantics", async () => {
       const dto = await readOwnerConsoleData(request("", cookie));
       assert.equal(dto.version, 1); assert.equal(dto.scope.project, "lab-prod"); assert.equal(dto.events.length, 1);
-      assert.equal(dto.health.web.state, "healthy"); assert.equal(dto.health.database.state, "unknown");
+      assert.equal(dto.health.web.state, "healthy"); assert.equal(dto.health.database.state, "ready");
       const text = JSON.stringify(dto);
       for (const value of ["CANARY", username, password, cookie.split("=")[1], credentialFile, snapshotFile]) assert.ok(!text.includes(value));
+      const before = dbFixture.queries;
       const badScope = await readOwnerConsoleData(request("?service=db", cookie, "HEAD"));
       assert.equal(badScope.status, 403); assert.equal(await badScope.text(), ""); assert.match(badScope.headers.get("Cache-Control"), /private, no-store/);
       const badQuery = await readOwnerConsoleData(request("?range=24h", cookie));
       assert.equal(badQuery.status, 400); assert.match(badQuery.headers.get("Cache-Control"), /no-store/);
+      const stalePage = await readOwnerConsoleData(request(`?page=2&until=${encodeURIComponent(iso(clock))}&revision=${"0".repeat(64)}`, cookie));
+      assert.equal(stalePage.status, 409);
+      assert.equal(dbFixture.queries, before, "invalid scope, filter and snapshot page are rejected before DB I/O");
+    });
+    await t.test("DB missing/error states preserve the console and never reuse a cached healthy result", async () => {
+      const before = dbFixture.queries;
+      delete process.env.LAB_DB_HOST; delete process.env.LAB_DB_PUBLIC_PASSWORD_FILE;
+      const missing = await readOwnerConsoleData(request("", cookie));
+      assert.equal(missing.health.database.state, "not-configured"); assert.equal(missing.health.database.observedAt, null);
+      assert.equal(missing.events.length, 1); assert.equal(dbFixture.queries, before);
+      process.env.LAB_DB_HOST = "synthetic-db.invalid"; process.env.LAB_DB_PUBLIC_PASSWORD_FILE = "/synthetic/never-read-from-disk";
+      dbFixture.mode = "error";
+      const failed = await readOwnerConsoleData(request("", cookie));
+      assert.equal(failed.health.database.state, "error"); assert.equal(failed.health.database.reason, "query-failed");
+      assert.equal(failed.health.web.state, "healthy"); assert.equal(failed.events.length, 1);
+      assert.ok(!JSON.stringify(failed).includes(dbCanary));
+      dbFixture.mode = "ready";
+      assert.equal((await readOwnerConsoleData(request("", cookie))).health.database.state, "ready");
+      assert.equal(dbFixture.queries, before + 2);
+    });
+    await t.test("concurrent owner reads share a running SQL probe and refresh after completion", async () => {
+      dbFixture.mode = "pending";
+      const before = dbFixture.queries;
+      const requests = Array.from({ length: 12 }, () => readOwnerConsoleData(request("", cookie)));
+      await waitForQuery(before);
+      await new Promise(resolve => setTimeout(resolve, 40));
+      assert.equal(dbFixture.queries, before + 1);
+      dbFixture.waiters.shift()();
+      const results = await Promise.all(requests);
+      assert.ok(results.every(result => result.health.database.state === "ready"));
+      dbFixture.mode = "ready";
+      await readOwnerConsoleData(request("", cookie));
+      assert.equal(dbFixture.queries, before + 2);
+    });
+    await t.test("a timed-out SQL probe returns a safe failed card while preserving owner log data", { timeout: 7000 }, async () => {
+      dbFixture.mode = "pending";
+      const before = dbFixture.queries;
+      const pending = readOwnerConsoleData(request("", cookie));
+      await waitForQuery(before);
+      const dto = await pending;
+      assert.equal(dto.health.database.state, "error"); assert.equal(dto.health.database.reason, "check-timeout");
+      assert.equal(dto.events.length, 1); assert.equal(dto.health.web.state, "healthy");
+      assert.ok(!JSON.stringify(dto).includes(dbCanary));
+      dbFixture.waiters.shift()();
+      await new Promise(resolve => setImmediate(resolve));
+      dbFixture.mode = "ready";
     });
     await t.test("missing/malformed/foreign/large/invalid UTF-8 snapshot never presents a healthy observation", async () => {
       await rm(snapshotFile);
-      assert.equal((await readOwnerConsoleData(request("", cookie))).collection.state, "disconnected");
+      const disconnected = await readOwnerConsoleData(request("", cookie));
+      assert.equal(disconnected.collection.state, "disconnected"); assert.equal(disconnected.health.database.state, "ready");
       for (const content of ["bad-json", JSON.stringify({ version: 1, project: "lab-dev", service: "web", collectedAt: iso(clock), events: [event] }), "x".repeat(65537), Buffer.from([0xff, 0xfe])]) {
         await writeFile(snapshotFile, content);
         const dto = await readOwnerConsoleData(request("", cookie));
@@ -162,6 +255,19 @@ test("real owner gate precedes filtering; only private scoped DTOs follow synthe
       process.env.LAB_LOG_SNAPSHOT = "relative.json";
       assert.equal((await readOwnerLogSnapshot(request("", cookie))).state, "invalid");
       process.env.LAB_LOG_SNAPSHOT = snapshotFile;
+    });
+    await t.test("revocation while a DB check is in flight denies the completed private DTO", async () => {
+      dbFixture.mode = "pending";
+      const before = dbFixture.queries;
+      const pending = readOwnerConsoleData(request("", cookie));
+      await waitForQuery(before);
+      const session = await access.getOwnerSession(cookie);
+      await access.logoutOwner(new Request(`${origin}/logout`, { method: "POST", headers: { Origin: origin, Cookie: cookie, "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ csrf: session.csrf }) }));
+      dbFixture.waiters.shift()();
+      const revoked = await pending;
+      assert.equal(revoked.status, 401); assert.match(revoked.headers.get("Cache-Control"), /no-store/);
+      dbFixture.mode = "ready";
+      cookie = await signIn();
     });
     await t.test("idle expiration and logout revoke data access instead of returning a stale private DTO", async () => {
       Date.now = () => clock + 31 * 60_000;
@@ -174,6 +280,7 @@ test("real owner gate precedes filtering; only private scoped DTOs follow synthe
       assert.equal((await readOwnerConsoleData(request("", cookie))).status, 401);
     });
   } finally {
+    for (const resolve of dbFixture.waiters.splice(0)) resolve();
     Date.now = originalNow;
     store.sessions.clear(); store.forms.clear(); store.attempts = [];
     for (const [key, value] of Object.entries(previous)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; }

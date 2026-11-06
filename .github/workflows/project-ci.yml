@@ -118,6 +118,17 @@ jobs:
         run: |
           ./ops/delivery/tests/Test-Delivery.ps1
           ./ops/release/tests/Test-DeliveryPolicy.ps1
+          ./ops/release/tests/Test-ReleaseVersion.ps1
+          ./ops/release/tests/Test-ReleaseNotesIntegration.ps1
+          ./ops/changelog/tests/Test-ReleaseNotes.ps1
+          if ($env:GITHUB_EVENT_NAME -ceq 'pull_request') {
+            $releaseEvent = Get-Content -LiteralPath $env:GITHUB_EVENT_PATH -Raw | ConvertFrom-Json
+            if ($releaseEvent.pull_request.base.ref -ceq 'main') {
+              if ($releaseEvent.pull_request.head.ref -cne 'develop' -or $releaseEvent.pull_request.head.repo.full_name -cne $env:GITHUB_REPOSITORY) { throw 'Application releases require a develop-to-main PR from this repository.' }
+              Import-Module ./ops/release/ReleaseVersion.psm1 -Force
+              $null = Get-LabReleaseType -Labels @($releaseEvent.pull_request.labels)
+            }
+          }
           ./ops/control/tests/Test-Control.ps1
           powershell.exe -NoProfile -NonInteractive -STA -ExecutionPolicy Bypass -File ./ops/control/tests/Test-Control.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
