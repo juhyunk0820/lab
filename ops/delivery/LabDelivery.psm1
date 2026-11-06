@@ -137,18 +137,89 @@ function Copy-LabDeliveryArtifact {
   }
   $archive = Join-Path $Destination 'lab-web.tar.gz'
   if ((Get-DeliveryHash $archive) -cne $manifest.sha256) { throw 'Image archive SHA256 mismatch.' }
-  $verified = Invoke-DeliveryProcess (Get-DeliveryExecutable python) @((Join-Path $PSScriptRoot 'verify-image-archive.py'),$archive,$Commit,$manifest.imageId) @{} 180
+  $artifact = @{ manifest = $manifest; archive = $archive; tag = "lab-web:git-$Commit" }
+  $artifact.identity = Get-DeliveryArchiveIdentity $artifact
+  return $artifact
+}
+
+function Get-DeliveryArchiveIdentity {
+  param([hashtable]$Artifact)
+  $manifest = $Artifact.manifest
+  if ($manifest.commit -cnotmatch '^[0-9a-f]{40}$' -or $manifest.imageId -cnotmatch '^sha256:[0-9a-f]{64}$' -or
+      $manifest.sha256 -cnotmatch '^[0-9a-f]{64}$' -or $Artifact.tag -cne "lab-web:git-$($manifest.commit)") { throw 'Invalid artifact identity contract.' }
+  $file = Get-Item -LiteralPath $Artifact.archive
+  if ($file.PSIsContainer -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $file.Length -gt 2GB) { throw 'Image archive must be a bounded regular file.' }
+  if ((Get-DeliveryHash $file.FullName) -cne $manifest.sha256) { throw 'Image archive SHA256 mismatch.' }
+  $verified = Invoke-DeliveryProcess (Get-DeliveryExecutable python) @((Join-Path $PSScriptRoot 'verify-image-archive.py'),$file.FullName,$manifest.commit,$manifest.imageId) @{} 180
   if ($verified.code -ne 0) { throw ('Image archive metadata validation failed: ' + $verified.error.Trim().Substring(0,[Math]::Min(256,$verified.error.Trim().Length))) }
-  return @{ manifest = $manifest; archive = $archive; tag = "lab-web:git-$Commit" }
+  return ConvertFrom-DeliveryJson $verified.output
+}
+
+function Get-DeliveryImageInspection {
+  param([string]$Reference)
+  $reply = Invoke-DeliveryDocker @('image','inspect',$Reference) -AllowFailure
+  if ($reply.code -ne 0) { return $null }
+  $items = ConvertFrom-DeliveryJson $reply.output
+  if ($items.Count -ne 1) { throw 'Local image inspection is ambiguous.' }
+  $item = $items[0]
+  $descriptor = $null
+  if ($item.ContainsKey('Descriptor')) { $descriptor = $item.Descriptor }
+  # Never emit Config.Env, history or other image config values.
+  return @{ Id = $item.Id; Descriptor = $descriptor; RootFS = $item.RootFS; Os = $item.Os; Architecture = $item.Architecture }
+}
+
+function Resolve-DeliveryLocalIdentity {
+  param([hashtable]$Identity, [hashtable]$Inspection)
+  if (-not $Inspection -or $Inspection.Id -cnotmatch '^sha256:[0-9a-f]{64}$' -or
+      $Inspection.Id -cnotin @($Identity.acceptedImageIds)) { throw 'Local image ID is not cryptographically proven by the archive.' }
+  if ($Inspection.Os -cne $Identity.os -or $Inspection.Architecture -cne $Identity.architecture -or $Inspection.RootFS.Type -cne 'layers') { throw 'Local image platform or rootfs type differs from the archive.' }
+  $actualLayers = @($Inspection.RootFS.Layers)
+  $expectedLayers = @($Identity.diffIds)
+  if ($actualLayers.Count -ne $expectedLayers.Count -or ($actualLayers -join '|') -cne ($expectedLayers -join '|')) { throw 'Local ordered rootfs layers differ from the verified archive bytes.' }
+  if ($Inspection.Descriptor) {
+    $descriptor = $Identity.rootDescriptor
+    if (-not $descriptor -or $Inspection.Descriptor.digest -cne $descriptor.digest -or
+        $Inspection.Descriptor.mediaType -cne $descriptor.mediaType -or $Inspection.Descriptor.size -ne $descriptor.size) { throw 'Local OCI descriptor differs from the byte-verified archive descriptor.' }
+    if ($Inspection.Id -cne $Identity.configId -and $Inspection.Id -cne $descriptor.digest) { throw 'Local OCI ID does not match the verified descriptor.' }
+  } elseif ($Inspection.Id -cne $Identity.configId) { throw 'An OCI local image ID requires a verified inspect descriptor.' }
+  return @{ imageId = $Inspection.Id; localImageId = $Inspection.Id; artifactImageId = $Identity.imageId
+    configId = $Identity.configId; descriptor = $Identity.rootDescriptor; diffIds = $expectedLayers }
+}
+
+function Resolve-LabLoadedImage {
+  param([hashtable]$Artifact)
+  $proof = Get-DeliveryArchiveIdentity $Artifact
+  $inspection = Get-DeliveryImageInspection $Artifact.tag
+  if (-not $inspection) { throw 'The verified commit tag is not loaded locally.' }
+  $identity = Resolve-DeliveryLocalIdentity $proof $inspection
+  $Artifact.localImageId = $identity.localImageId
+  return $identity
 }
 
 function Import-LabDeliveryImage {
   param([hashtable]$Artifact)
-  $existing = Invoke-DeliveryDocker @('image','inspect','--format','{{.Id}}',$Artifact.tag) -AllowFailure
-  if ($existing.code -eq 0 -and $existing.output -cne $Artifact.manifest.imageId) { throw 'Immutable commit tag already points to another image.' }
-  $null = Invoke-DeliveryDocker @('image','load','--input',$Artifact.archive) @{} 180
-  $actual = Invoke-DeliveryDocker @('image','inspect','--format','{{.Id}}',$Artifact.tag)
-  if ($actual.output -cne $Artifact.manifest.imageId) { throw 'Loaded image ID differs from manifest.' }
+  # Recompute proof from archive bytes even when a caller supplies cached metadata.
+  $proof = Get-DeliveryArchiveIdentity $Artifact
+  $existing = Get-DeliveryImageInspection $Artifact.tag
+  if ($existing) {
+    try { $identity = Resolve-DeliveryLocalIdentity $proof $existing }
+    catch { throw ('Immutable commit tag points to an unverified local image: ' + $_.Exception.Message) }
+    $Artifact.localImageId = $identity.localImageId
+    $identity.reused = $true
+    return $identity
+  }
+  try { $null = Invoke-DeliveryDocker @('image','load','--input',$Artifact.archive) @{} 180 }
+  catch {
+    # A timed-out CLI may still have completed server-side. Verify the tag before
+    # declaring success; never blindly reload or accept a different image.
+    if (-not (Get-DeliveryImageInspection $Artifact.tag)) { throw }
+  }
+  $actual = Get-DeliveryImageInspection $Artifact.tag
+  if (-not $actual) { throw 'Loaded commit tag is missing.' }
+  $identity = Resolve-DeliveryLocalIdentity $proof $actual
+  $Artifact.localImageId = $identity.localImageId
+  $identity.reused = $false
+  return $identity
 }
 
 function Get-DeliveryContainer {
@@ -346,9 +417,12 @@ function Invoke-DeliveryCutoverHook {
 }
 
 function Get-DeliveryDecision {
-  param($Last, [hashtable]$Manifest)
+  param($Last, [hashtable]$Manifest, [Parameter(Mandatory)][hashtable]$Identity)
+  $localId = $Identity.localImageId
   if ($Last -and $Last.commit -ceq $Manifest.commit) {
-    if ($Last.imageId -cne $Manifest.imageId) { throw 'Same commit has a different artifact image ID.' }
+    if ($Last.imageId -cne $localId) { throw 'Same commit has a different verified local image ID.' }
+    if ($Last.ContainsKey('artifactImageId') -and $Last.artifactImageId -cne $Manifest.imageId) { throw 'Same commit has a different CI artifact image ID.' }
+    if ($Identity -and $Last.ContainsKey('configId') -and $Last.configId -cne $Identity.configId) { throw 'Same commit has a different verified config ID.' }
     return 'already-active'
   }
   return 'candidate-required'
@@ -385,13 +459,14 @@ function Invoke-LabPromotion {
     if ($last -and $last.imageId -cne $stack.web.Image) { throw 'Actual production image differs from the last successful release record.' }
     $stage = Join-Path $deliveryRoot ('staging-' + [Guid]::NewGuid().ToString('N'))
     $artifact = Copy-LabDeliveryArtifact $ArtifactDirectory $stage $Commit $Repository
-    Import-LabDeliveryImage $artifact
-    if ((Get-DeliveryDecision $last $artifact.manifest) -ceq 'already-active') {
+    $identity = Import-LabDeliveryImage $artifact
+    $imageId = $identity.localImageId
+    if ((Get-DeliveryDecision $last $artifact.manifest $identity) -ceq 'already-active') {
       Test-DeliveryProduction $stack $last.imageId
-      return @{ outcome = 'already-active'; commit = $Commit; imageId = $last.imageId }
+      return @{ outcome = 'already-active'; commit = $Commit; imageId = $last.imageId; artifactImageId = $identity.artifactImageId; configId = $identity.configId }
     }
-    $candidate = Test-LabDeliveryCandidate $artifact.manifest.imageId $Commit
-    if ($CandidateOnly) { return @{ outcome = 'candidate-passed'; commit = $Commit; imageId = $artifact.manifest.imageId } }
+    $candidate = Test-LabDeliveryCandidate $imageId $Commit
+    if ($CandidateOnly) { return @{ outcome = 'candidate-passed'; commit = $Commit; imageId = $imageId; artifactImageId = $identity.artifactImageId; configId = $identity.configId } }
     Invoke-DeliveryCutoverHook $BeforeCutover
     Assert-LabDeliverySource $Repository $Commit
     $current = Get-DeliveryContainer 'lab-prod' 'web'
@@ -408,7 +483,7 @@ function Invoke-LabPromotion {
     $markerOwned = $true
     $monitorBackup = [IO.File]::ReadAllBytes($stack.monitorPath)
     [IO.File]::WriteAllBytes((Join-Path $stage 'monitor-before.json'),$monitorBackup)
-    Write-DeliveryJson $pendingPath @{ commit = $Commit; imageId = $artifact.manifest.imageId; previousCommit = $previousCommit; previousImageId = $stack.web.Image; stage = $stage; token = $token }
+    Write-DeliveryJson $pendingPath @{ commit = $Commit; imageId = $imageId; artifactImageId = $identity.artifactImageId; configId = $identity.configId; artifactSha256 = $artifact.manifest.sha256; previousCommit = $previousCommit; previousImageId = $stack.web.Image; stage = $stage; token = $token }
     $guard.Dispose(); $guard = $null
     $owned = @{ originalHash = $stack.monitorHash; updatedHash = '' }
     $moduleContext = $MyInvocation.MyCommand.Module
@@ -448,12 +523,12 @@ function Invoke-LabPromotion {
       } $stack $owned $monitorBackup
     }.GetNewClosure()
     $changed = $true
-    $result = Invoke-DeliveryTransition $stack.web.Image $artifact.manifest.imageId $apply $verify $setAllowlist $restoreAllowlist
+    $result = Invoke-DeliveryTransition $stack.web.Image $imageId $apply $verify $setAllowlist $restoreAllowlist
     if ((Get-DeliveryHash $stack.monitorPath) -cne $owned.updatedHash) { throw 'Monitor changed after activation.' }
-    Write-DeliveryJson $lastPath @{ commit = $Commit; imageId = $artifact.manifest.imageId; previousCommit = $previousCommit; previousImageId = $stack.web.Image; completedUtc = [datetime]::UtcNow.ToString('o'); sessionImpact = 'web replacement clears in-memory sessions' }
+    Write-DeliveryJson $lastPath @{ commit = $Commit; imageId = $imageId; artifactImageId = $identity.artifactImageId; configId = $identity.configId; artifactSha256 = $artifact.manifest.sha256; previousCommit = $previousCommit; previousImageId = $stack.web.Image; completedUtc = [datetime]::UtcNow.ToString('o'); sessionImpact = 'web replacement clears in-memory sessions' }
     $settled = $true
     try { [IO.File]::Delete($pendingPath) } catch { Write-Warning 'Activated release journal needs manual cleanup.' }
-    return @{ outcome = $result.outcome; commit = $Commit; imageId = $artifact.manifest.imageId; operatorToolsChanged = $changes.tools; sessionImpact = 'Owner may need to sign in again.' }
+    return @{ outcome = $result.outcome; commit = $Commit; imageId = $imageId; artifactImageId = $identity.artifactImageId; configId = $identity.configId; operatorToolsChanged = $changes.tools; sessionImpact = 'Owner may need to sign in again.' }
   } catch {
     if ($changed -and -not $settled) {
       try {
@@ -491,3 +566,4 @@ Export-ModuleMember -Function Invoke-DeliveryProcess, Invoke-DeliveryDocker, Ass
 Export-ModuleMember -Function Invoke-LabPromotion, Invoke-DeliveryTransition
 Export-ModuleMember -Function Get-LabReleaseChangeKinds
 Export-ModuleMember -Function Invoke-DeliveryCutoverHook, Get-DeliveryDecision
+Export-ModuleMember -Function Resolve-DeliveryLocalIdentity, Resolve-LabLoadedImage

@@ -20,17 +20,18 @@ $stage = Join-Path $deliveryRoot ('manual-validation-' + [Guid]::NewGuid().ToStr
 try {
   if (Test-Path -LiteralPath (Join-Path $deliveryRoot 'pending.json')) { throw 'Recover the unfinished promotion journal before recording a manual release.' }
   $artifact = Copy-LabDeliveryArtifact $ArtifactDirectory $stage $Commit $repository
+  $identity = Resolve-LabLoadedImage $artifact
   $module = Get-Module LabDelivery
   $stack = & $module { param($repo,$root) Get-DeliveryStack $repo $root } $repository $runtime
-  if ($stack.web.Image -cne $artifact.manifest.imageId) { throw 'The already running production image differs from the verified artifact.' }
-  & $module { param($context,$image) Test-DeliveryProduction $context $image } $stack $artifact.manifest.imageId
+  if ($stack.web.Image -cne $identity.localImageId) { throw 'The already running production image differs from the verified local artifact identity.' }
+  & $module { param($context,$image) Test-DeliveryProduction $context $image } $stack $identity.localImageId
   $lastPath = Join-Path $deliveryRoot 'last-success.json'
   $previousCommit = 'a579272e6c4b7d67be20f69b7a800d3a485229db'
   if (Test-Path -LiteralPath $lastPath) { $previousCommit = (Read-DeliveryJson $lastPath).commit }
   $changes = Get-LabReleaseChanges $repository $previousCommit $Commit
-  Write-DeliveryJson $lastPath @{ commit = $Commit; imageId = $artifact.manifest.imageId; previousCommit = $previousCommit
+  Write-DeliveryJson $lastPath @{ commit = $Commit; imageId = $identity.localImageId; artifactImageId = $identity.artifactImageId; configId = $identity.configId; artifactSha256 = $artifact.manifest.sha256; previousCommit = $previousCommit
     completedUtc = [datetime]::UtcNow.ToString('o'); manuallyCompleted = $true; reviewedSchemaPaths = $changes.schema; reviewedHostPaths = $changes.host }
-  @{ outcome = 'manual-release-recorded'; commit = $Commit; imageId = $artifact.manifest.imageId } | ConvertTo-Json -Compress
+  @{ outcome = 'manual-release-recorded'; commit = $Commit; imageId = $identity.localImageId; artifactImageId = $identity.artifactImageId; configId = $identity.configId } | ConvertTo-Json -Compress
 } finally {
   foreach ($name in @('lab-web.tar.gz','manifest.json')) {
     $path = Join-Path $stage $name

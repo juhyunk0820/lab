@@ -52,10 +52,44 @@ Assert-DeliveryTest $failed 'remote recheck exception rejects cutover'
 Invoke-DeliveryCutoverHook { return $true }
 Assert-DeliveryTest $true 'remote recheck can approve without exposing its output'
 $manifest = @{ commit = ('c' * 40); imageId = $new }
-Assert-DeliveryTest ((Get-DeliveryDecision @{ commit = ('c' * 40); imageId = $new } $manifest) -ceq 'already-active') 'same SHA and ID selects the verification-only idempotent path'
+$classicIdentity = @{ localImageId = $new; configId = $new }
+Assert-DeliveryTest ((Get-DeliveryDecision @{ commit = ('c' * 40); imageId = $new } $manifest $classicIdentity) -ceq 'already-active') 'same SHA and ID selects the verification-only idempotent path'
 $failed = $false
-try { $null = Get-DeliveryDecision @{ commit = ('c' * 40); imageId = $old } $manifest } catch { $failed = $true }
+try { $null = Get-DeliveryDecision @{ commit = ('c' * 40); imageId = $old } $manifest $classicIdentity } catch { $failed = $true }
 Assert-DeliveryTest $failed 'same SHA with another image is rejected'
+$configId = 'sha256:' + ('c' * 64)
+$runtimeId = 'sha256:' + ('d' * 64)
+$layerId = 'sha256:' + ('e' * 64)
+$proof = @{ imageId = $configId; configId = $configId; os = 'linux'; architecture = 'amd64'; diffIds = @($layerId)
+  acceptedImageIds = @($configId,$runtimeId); rootDescriptor = @{ digest = $runtimeId; size = 1616; mediaType = 'application/vnd.oci.image.manifest.v1+json' } }
+$inspection = @{ Id = $runtimeId; Os = 'linux'; Architecture = 'amd64'; RootFS = @{ Type = 'layers'; Layers = @($layerId) }
+  Descriptor = @{ digest = $runtimeId; size = 1616; mediaType = 'application/vnd.oci.image.manifest.v1+json' } }
+$mapped = Resolve-DeliveryLocalIdentity $proof $inspection
+Assert-DeliveryTest ($mapped.localImageId -ceq $runtimeId -and $mapped.artifactImageId -ceq $configId -and $mapped.configId -ceq $configId) 'CI config ID maps to the proven local OCI ID'
+$classic = $inspection.Clone(); $classic.Id = $configId; $classic.Descriptor = $null
+Assert-DeliveryTest ((Resolve-DeliveryLocalIdentity $proof $classic).localImageId -ceq $configId) 'classic local config ID stays valid with exact rootfs proof'
+foreach ($condition in @('id','digest','size','media-type','missing-descriptor','layer','platform')) {
+  $changed = $inspection.Clone(); $changed.Descriptor = $inspection.Descriptor.Clone(); $changed.RootFS = $inspection.RootFS.Clone()
+  switch ($condition) {
+    'id' { $changed.Id = $old }
+    'digest' { $changed.Descriptor.digest = $old }
+    'size' { $changed.Descriptor.size++ }
+    'media-type' { $changed.Descriptor.mediaType = 'application/vnd.docker.distribution.manifest.v2+json' }
+    'missing-descriptor' { $changed.Descriptor = $null }
+    'layer' { $changed.RootFS.Layers = @($old) }
+    'platform' { $changed.Architecture = 'arm64' }
+  }
+  $failed = $false
+  try { $null = Resolve-DeliveryLocalIdentity $proof $changed } catch { $failed = $true }
+  Assert-DeliveryTest $failed "unproven local $condition is rejected"
+}
+$mappedManifest = @{ commit = ('f' * 40); imageId = $configId }
+$mappedLast = @{ commit = ('f' * 40); imageId = $runtimeId; artifactImageId = $configId; configId = $configId }
+Assert-DeliveryTest ((Get-DeliveryDecision $mappedLast $mappedManifest $mapped) -ceq 'already-active') 'same SHA is idempotent across CI config and local OCI identity formats'
+$wrongLast = $mappedLast.Clone(); $wrongLast.artifactImageId = $old
+$failed = $false
+try { $null = Get-DeliveryDecision $wrongLast $mappedManifest $mapped } catch { $failed = $true }
+Assert-DeliveryTest $failed 'same SHA rejects changed CI artifact identity even if local ID is unchanged'
 $changes = Get-LabReleaseChangeKinds @('ops/delivery/Promote-Lab.ps1','ops/Enable-LabMonitor.ps1','ops/db/Backup-LabDatabase.ps1','web/app/page.tsx')
 Assert-DeliveryTest ($changes.schema.Count -eq 0 -and $changes.host.Count -eq 0 -and $changes.tools.Count -eq 3) 'operator tooling changes are not mislabeled as schema migrations'
 $changes = Get-LabReleaseChangeKinds @('ops/db/migrations/002_posts.sql','ops/db/roles.sql','compose.preview.yaml')

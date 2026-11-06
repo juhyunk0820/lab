@@ -18,7 +18,7 @@ fork PR도 `pull_request` 이벤트의 hosted runner에서 실행한다. `pull_r
 
 ## 실행 순서
 
-1. `owner-registration` 작업은 `windows-2025` hosted runner에서 Node 24와 **`ops/owner/owner-setup.test.mjs` 전체**를 실행한다. PowerShell 5.1/private pipe/ACL/WinForms delegate가 Windows 전용이므로 Linux에서 실행하거나 시험을 생략하지 않는다. 임시 합성 자격·경로만 쓰며 실제 오너 등록과 구분한다. 권한은 `contents: read`, checkout 자격 저장과 공유 cache는 끈다.
+1. `owner-registration` 작업은 `windows-2025` hosted runner에서 Node 24로 **`ops/ci/owner-acl.test.mjs`와 `ops/owner/owner-setup.test.mjs` 전체**를 실행한다. PowerShell 5.1/private pipe/ACL/WinForms delegate가 Windows 전용이므로 Linux에서 실행하거나 시험을 생략하지 않는다. 임시 합성 자격·경로만 쓰며 실제 오너 등록과 구분한다. 권한은 `contents: read`, checkout 자격 저장과 공유 cache는 끈다.
 2. 등록 시험이 성공해야 `verify` Linux 작업을 시작한다. `ubuntu-24.04` x64, Node 24와 앱의 `packageManager`와 같은 npm 11.18.0으로 `web`의 `npm ci`, 타입·콘텐츠 검사를 실행한다. `access.test.mjs`, `access-theme.test.mjs`, **`access-password-policy.test.mjs`**, 아티팩트 계약 시험을 모두 명시적으로 실행한다. 새 등록의 10~32 유니코드 문자 경계와 기존 형식의 긴 비밀번호 로그인 호환성을 검사한다.
 3. CI 전용 개발 이미지를 `web/Dockerfile`의 `dev` target으로 빌드한다. 실제 일회용 PostgreSQL에 현재 `ops/db/apply.sh`로 역할·마이그레이션을 적용하고 `runtime-access.sh`로 공개/편집 계정 경계를 검사한다.
 4. 개발 웹을 그 DB에 연결한다. 웹 실행 사용자로 비밀 파일 읽기와 `lab_public`의 `db:5432/lab` 연결 규약(실제 CI 호스트는 `dev-db`)·공개 뷰 조회를 먼저 검사한 뒤 공개 본문·404·초안 비노출·생존 JSON과 **실제 DB 준비 응답 HTTP 200**을 검사한다. 개발 웹/DB를 멈춘 뒤 배포 이미지 빌드로 진행한다.
@@ -96,7 +96,7 @@ GitHub 공식 Ubuntu 24.04 x64 이미지 목록에서 Docker/Compose/Buildx·Bas
 | CI Compose | CLI의 `config --quiet` 정적 검증 통과. 개발/배포 DB·네트워크·볼륨 구분, 호스트 포트 없음 |
 | Bash | Git Bash `bash -n ops/ci/run.sh` 구문 검사 통과. 초기 샌드박스의 Git Bash/WSL 실행은 접근 제한으로 실패했고, 구문 검사만 일반 실행 권한에서 재확인 |
 | 운영 영향 | Windows dev/prod 명령을 실행하지 않았고 운영 교체·오너 등록·DB 변경 없음. 기본 샌드박스의 Docker API는 접근 거절. 일반 실행 권한의 별도 일회용 Node 컨테이너에서는 가짜 파일 권한만 시험했으며 실제 앱·DB 로컬 기동 시험과 구분 |
-| 원격 CI | develop `f94c6ee`의 run `42174612115` 성공을 GitHub API로 확인. 새 비밀번호/등록 시험을 추가한 다음 run은 아직 미실시 |
+| 원격 CI | develop `f94c6ee`의 run `42174612115` 성공 확인. 이후 Windows 등록 작업을 추가한 run `42176122643`은 ACL 검사 실패. 아래에 수정·실측을 구분 |
 
 ### 실제 CI 1회차 · develop 25496e9
 
@@ -115,5 +115,21 @@ GitHub 공식 Ubuntu 24.04 x64 이미지 목록에서 Docker/Compose/Buildx·Bas
 이 성공 commit 이후 새 `web/lib/access-password-policy.test.mjs`와 `ops/owner/owner-setup.test.mjs`를 CI에 추가했다. 후자는 Windows 전용 호출을 포함하므로 별도 hosted Windows 작업을 두고 Linux 이미지 검사 작업의 선행 조건으로 연결했다. 시험 소스·제품 비밀번호 정책·등록 GUI 파일은 소유 세션의 변경을 그대로 사용하며 이 담당에서 수정하지 않았다. **새 시험까지 포함한 hosted run과 현 기기의 GUI 버튼 회귀는 아직 이 성공 결과에 포함되지 않는다.**
 
 다음 회차는 총괄이 등록 도구·정책·시험 파일과 CI 변경을 함께 develop에 올려 두 작업의 성공을 확인하는 일이다. main에서는 실제 develop→main 머지 SHA의 성공 push run과 두 파일의 다운로드·해시·load 결과를 Windows 파트와 맞춘다. 초기 오너 등록과 운영 교체 시점은 총괄이 관리한다. 원격 required checks를 설정한다면 `Windows owner registration`과 `Linux tests and one release image` 두 작업의 이름·의존성에 맞춰 검토한다.
+
+### 실제 CI 3회차 · Windows ACL 검사
+
+[run 42176122643](https://github.com/juhyunk0820/lab/actions/runs/42176122643), commit `0a2bfac0297a4cbdc3d359133202d9f70779753a`의 실패를 GitHub API에서 확인했다. 총괄이 인계한 실패는 `Windows PowerShell private pipe and ACL check succeed (TEST_ACL_OTHERS)`다. 이 결과를 계정 표시 이름 차이라는 이유로 허용하거나 다른 주체를 허용 목록에 넣지 않는다.
+
+기존 실제 ACL 설정은 `icacls /inheritance:r /grant:r *<현재 SID>:(F)`였다. `/inheritance:r`은 상속 ACE만 제거하고 `/grant:r`은 지정 SID의 권한을 교체하므로 **다른 주체의 명시적 ACE는 남을 수 있다**. 기존 시험도 SID 형식으로 규칙을 읽고 있어 단순 계정 표시 이름 차이로 단정할 근거는 없다. 실제 실패 로그에는 추가 주체의 값이 없으므로 어떤 runner 주체였는지는 미확인으로 둔다. [Microsoft icacls 동작](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/icacls)
+
+수정 범위는 다음과 같다.
+
+- [owner-credentials.mjs](../owner/owner-credentials.mjs)의 Windows ACL 부분은 새 `FileSecurity`로 상속을 끄고 **현재 사용자 SID의 단일 Allow/FullControl DACL**을 만든다. 소유자도 같은 SID로 지정한다. 기존 DACL에서 일부 grant만 바꾸지 않는다. 실제 저장된 DACL의 보호 상태·소유자·규칙 수 1·SID 동일성·권한·상속/전파 없음까지 재검증한 뒤에만 자격 내용을 기록한다. 실패는 `ACL_FAILED`로 처리하고 새 파일을 제거하는 기존 동작을 유지한다. 계정 문자열·지역화된 이름이나 whoami 출력 파싱을 쓰지 않는다.
+- [owner-setup.test.mjs](../owner/owner-setup.test.mjs)의 ACL 검사는 `SecurityIdentifier.Translate/Equals`로 비교하고 소유자·단일 규칙·FullControl·상속/전파 없음도 요구한다. 다른 SID나 과한 권한을 허용하는 예외는 추가하지 않았다.
+- [owner-acl.test.mjs](owner-acl.test.mjs)를 hosted Windows 작업에 추가했다. 내용이 공개된 비밀 없는 새 시험 파일에만 외부 SID의 명시적 Read ACE를 넣어 기존 방식으로 남는 것을 재현하고, 실제 새 ACL 함수가 이를 제거하는지 검사한다. 이어 실제 등록 함수로 합성 자격을 만들어 SID 단독 권한과 평문 미저장, 강제 ACL 실패의 `ACL_FAILED`·파일 제거를 확인한다. 실제 계정·운영 경로·등록 GUI는 사용하지 않는다.
+
+**로컬 실제 검증:** 지정된 쓰기 가능 임시 공간에서 이 새 ACL 회귀 검사 1개를 실행해 통과했다. 열린 파일 핸들을 유지한 상태에서도 DACL 교체가 성공했고, 기존 방식의 외부 ACE 잔존·새 방식의 제거·실제 합성 등록·ACL 실패 시 파일 제거를 모두 확인했다. Node 구문 검사와 `git diff --check`도 통과했다. 임시 파일은 정리했다.
+
+이 담당은 로그인·홈·`qa-owner.mjs`를 수정하거나 현 기기의 GUI 회귀 시험을 실행하지 않았다. 실제 계정의 기존 ACL·자격 파일도 변경하지 않았다. 다음 hosted run은 총괄의 commit/push 후 확인해야 하며, 이번 로컬 통과를 hosted Windows 전체 등록/GUI 시험 성공으로 표시하지 않는다.
 
 담당 파일 제한에 따라 STATUS는 수정하지 않았다. Git commit/push/dispatch·원격 설정 변경·다른 세션 연락은 수행하지 않았다.
