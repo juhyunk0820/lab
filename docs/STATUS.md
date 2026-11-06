@@ -4,6 +4,10 @@
 
 ## Juhkang Lab 공통 헤더와 최근 활동 · 2026-11-06
 
+**운영 자동 배포: 18:08 KST, `c756033`.** [개발 CI](https://github.com/juhyunk0820/lab/actions/runs/42191712892)와 [PR CI](https://github.com/juhyunk0820/lab/actions/runs/42191720928)의 Windows·Linux 검사 통과 후 [PR #5](https://github.com/juhyunk0820/lab/pull/5)를 병합했다. [main CI](https://github.com/juhyunk0820/lab/actions/runs/42192234210) 통과 후 데스크탑이 운영 웹만 교체했다. [GitHub 배포](https://github.com/juhyunk0820/lab/deployments/lab-desktop) `7596420663` 성공과 실제 컨테이너의 이미지 revision·healthy 상태를 대조했다. DB·게이트웨이·기존 임시 HTTPS 터널의 컨테이너 ID는 그대로였다.
+
+외부 HTTPS에서 새 소개 문구와 공통 헤더, 홈/목록/상세 5개와 정적 자원 10개(200), 비회원의 로그인·관리·DB 준비 경로(404)를 확인했다. 최근 활동에는 실제 공개 커밋 5개가 표시됐고 최신 원문은 200이었다. [운영 홈 화면](design/studio-sections/live-home.jpg) · [운영 최근 활동](design/studio-sections/live-activity.jpg) · [모바일 다크](design/studio-sections/mobile-dark.jpg). 다음에는 공개 카탈로그로 새 프로젝트나 글을 추가한다. 고정 도메인과 외부 사설 관리 접속은 별도 단계다.
+
 고정 사이드바를 접이식 탐색 메뉴로 바꾸고, 상단 왼쪽의 **Juhkang Lab** 아이콘·이름을 홈 링크로 통일한다. 사용자가 선택한 소개 문구는 **“앱부터 서버까지 확장하는 풀스택 개발자”**다. 홈 프로젝트는 표지·제목·한 줄 소개로 압축하고 역할·기술·상태는 상세로 옮긴다. 작업 기록과 공개 GitHub 커밋은 같은 카드 안에서 각각 왼쪽·오른쪽에 배치하고 좁은 화면에서는 기록부터 세로로 읽는다.
 
 - 인계: [공통 헤더와 권한](design/studio-shell.md) · [홈 섹션 추가 방법](design/studio-sections.md) · [프로젝트 한 줄 소개와 콘텐츠 편집](lab-content.md). 프로젝트·글 분류 목록은 [CatalogPage](../web/components/CatalogPage.tsx)로 묶어 앵커와 결과 수가 서로 어긋나지 않도록 했다.
