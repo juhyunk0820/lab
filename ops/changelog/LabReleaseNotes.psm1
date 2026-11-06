@@ -192,7 +192,11 @@ function Invoke-NotesApi($Headers,[string]$Repository,[string]$Path,[string]$Met
 function Get-NotesPages($Headers,[string]$Repository,[string]$Collection) {
   $all=[Collections.Generic.List[object]]::new()
   for ($page=1;$page -le 10;$page++) {
-    $batch=@(Invoke-NotesApi $Headers $Repository "/$($Collection)?per_page=100&page=$page")
+    # Invoke-RestMethod writes JSON arrays as a single pipeline object. Capture
+    # first, then normalize; @(<command>) would box even an empty [] as one item.
+    $response=Invoke-NotesApi $Headers $Repository "/$($Collection)?per_page=100&page=$page"
+    $batch=@()
+    if ($null -ne $response) { $batch=@($response) }
     if ($batch.Count -gt 100) { Stop-Notes 'API_SHAPE' }
     foreach ($entry in $batch) { $all.Add($entry) }
     if ($batch.Count -lt 100) { return ,$all.ToArray() }

@@ -97,8 +97,8 @@ GitHub Release가 비공개 저장소에 속하면 익명 방문자의 releaseUr
 | 실행 | 결과 |
 |---|---|
 | `node --test ops/changelog/generate.test.mjs` | **13개 통과**. 원본/파생물 동기화·빈 기록·스키마/공개 필드·날짜·중복/정렬·Markdown/HTML 문자 처리·README 마커 외/CRLF 보존·불일치 비수정 실패·CLI 오용 거절. |
-| `pwsh -NoProfile -File ops/changelog/tests/Test-ReleaseNotes.ps1` | **62개 assertion 통과**. 합성 API·실제 임시 파일 원자 교체·모형 Docker/성공 증거로 유형별 버전·다음 성공·동일SHA·API 응답 유실·feed 저장 실패·타입 고정·태그/본문 충돌·운영 불일치·이력 페이지 상한·intent 손상/복원·feed20개 상한·대량 한글 UTF-8 256KiB trim/상한 거절·이모지 UTF-16 한도·ACL 보존/상속·재진입 잠금·소스 추적/변경 검증·모형 reparse 거절·인접 설치 모듈 로딩 확인. |
-| 실제 Windows junction fixture | 생성 자체를 샌드박스가 거절하여 **1개 환경 의존 시험 미실행**. 이를 실제 junction 통과로 표시하지 않는다. 모형 reparse 거절은 위62개에 포함. |
+| `pwsh -NoProfile -File ops/changelog/tests/Test-ReleaseNotes.ps1` | **77개 assertion 통과**. 합성 API·실제 임시 파일 원자 교체·모형 Docker/성공 증거로 유형별 버전·다음 성공·동일SHA·API 응답 유실·feed 저장 실패·타입 고정·태그/본문 충돌·운영 불일치·이력 페이지 상한·intent 손상/복원·feed20개 상한·대량 한글 UTF-8 256KiB trim/상한 거절·이모지 UTF-16 한도·ACL 보존/상속·재진입 잠금·소스 추적/변경 검증·모형 reparse 거절·인접 설치 모듈 로딩과 아래 배열 반환 회귀 확인. |
+| 실제 Windows junction fixture | 이번 제한 환경에서는 생성 자체를 거절하여 **1개 환경 의존 시험 미실행**. 모형 reparse 거절은 위77개에 포함. 총괄이 이전 일반 로컬 실행에서 실제 junction을 포함한63개를 통과한 기록과 구분한다. |
 | `node ops/changelog/generate.mjs --write --changelog-only`와 `--check --changelog-only` | 소유한 CHANGELOG를 원본3개 항목으로 재생성했고 일치 확인. README는 수정하지 않음. |
 | 일반 `node ops/changelog/generate.mjs --check` | 총괄의 README 생성 구간 동기화 전에는 **불일치를 정확히 거절**함. 총괄이 마지막에 `--write` 후 기본 `--check`를 실행해야 한다. |
 | 파일/구문 점검 | Node 구문·PowerShell import/구문 확인, 담당 Markdown3개의 상대 파일 링크 존재 확인 통과. |
@@ -106,3 +106,16 @@ GitHub Release가 비공개 저장소에 속하면 익명 방문자의 releaseUr
 테스트는 `.local/lab-notes-tests-*` 및 Node의 임시 폴더에서 실행했고 생성 폴더를 정리했다. Windows 사용자 temp에서 원자 rename이 거절되어 PowerShell fixture는 작업 공간 내부 Git 제외 경로로 옮겨 동일 원자 교체를 시험했다. **실제 GitHub tag/Release·운영 feed·컨테이너·운영 DB는 변경하지 않았다.** checkout/reset/commit/push·설치·Next 빌드·배포를 실행하지 않았다. 병행 담당의 파일 변경은 보존했다.
 
 유형 출처는 PR 라벨로 확정됐고 총괄이 CI·pending·설치 연결을 구현했다고 인계했다. 남은 인수는 해당 통합의 최종 검사, README 생성 동기화, 실제 공개 페이지/SVG·운영 feed 읽기와 원격 배포 확인이다. 이 문서의 로컬 시험 결과를 원격 CI·실제 배포 성공으로 표시하지 않는다. STATUS는 총괄 소유로 최종 인계 결과를 합쳐 기록한다.
+
+## 실제 API 배열 반환 회귀 보완 · 2026-11-07
+
+총괄의 실제 읽기 전용 사전 조회에서 빈 `/tags` 응답 `[]`가 기존 `Get-NotesPages` 안에서는1개로 계산되는 문제를 확인했다. 기존 합성 API는 배열을 열거해 반환했으므로 `Invoke-RestMethod`가 JSON 배열을 한 파이프라인 객체로 내보내는 차이를 놓쳤다. `@(<API 명령>)`는 빈 배열조차 내부 원소가0개인 배열 객체 하나로 감쌀 수 있다. 총괄은 모듈에서 응답을 먼저 변수에 대입한 뒤 null 검사와 `@($response)`로 실제 배열 원소를 정규화하도록 수정했다. 본 담당은 게시 모듈을 추가 수정하지 않았다.
+
+합성 `/tags`는 이제 **모든 배열 응답을 `Write-Output -NoEnumerate`로 반환**한다. 빈 배열·한 개·여러 개·100개 페이지·다음 빈 페이지가 같은 실제 반환 경계를 거친다. 추가15개 assertion은 다음을 확인한다.
+
+- 0/1/3개 응답 각각이 실제로 파이프라인 객체 한 개 안의 배열인지 확인한 뒤, 게시기의 조회 결과가0/1/3개 평평한 레코드인지 검사한다.
+- 100개 배열 다음에 빈 배열이 오면 정확히100개를 유지하고2번째 페이지에서 조회를 종료한다.
+- 빈 태그의 최초 patch/minor/major 발행이 각각0.1.1/0.2.0/1.0.0이며1페이지에서 종료된다. 기존 같은 SHA 재시도 검사도 이 반환 모형을 사용한다.
+- 한 태그2.3.4에서 minor2.4.0, 여러 태그0.1.1/2.9.9/2.10.0에서 minor2.11.0으로 계산한다. 기존 태그를 유지하고 새 태그·Release를 각각 한 번만 만든다.
+
+최신 실행은 **77개 assertion 통과·실제 junction 생성1개 미실행**이다. 담당 시험은 합성 API와 임시 runtime에 한정한다. 실제 원격 태그0개 확인·main 병합·배포기 일시 중지·재활성화·최종 tag/Release/운영 배포는 총괄 범위이며 여기서 실행하거나 성공으로 표시하지 않았다. 이번 담당 변경은 시험 파일·이 계획·로컬 인계 기록뿐이며 총괄의 모듈 및 배포기 변경을 보존했다.

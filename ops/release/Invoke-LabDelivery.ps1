@@ -156,10 +156,11 @@ function Invoke-Cycle {
     if ($state.commit -ceq $sha -and $state.status -eq 'failure' -and $state.attempt -eq $run.run_attempt -and -not $RetryFailed) {
         return "Failed deployment requires review $sha"
     }
-    $prs=(Repo-Api $headers "/commits/$sha/pulls") | Where-Object {
+    $pullRequests=Repo-Api $headers "/commits/$sha/pulls"
+    $prs=@($pullRequests | Where-Object {
         $_.merged_at -and $_.base.ref -ceq $production -and $_.head.ref -ceq $development -and
         $_.head.repo.full_name -ceq $repo -and $_.merge_commit_sha -ceq $sha
-    }
+    })
     $from=($prs | Select-Object -First 1).head.sha
     if (-not $from) {
         # Also accept fast-forward and two-parent local merges of a tested develop revision.

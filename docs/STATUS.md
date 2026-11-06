@@ -18,6 +18,10 @@
 
 원격 CI·실제 자동 배포/버전 태그·웹/README 카드 인수는 아직 진행 중이다. 실제 계정·원시 운영 로그는 저장하거나 Git에 추가하지 않았다.
 
+첫 [PR #21](https://github.com/juhyunk0820/lab/pull/21)의 [develop](https://github.com/juhyunk0820/lab/actions/runs/42279728509)·[라벨 반영 PR](https://github.com/juhyunk0820/lab/actions/runs/42279800555)·[main `4960c09`](https://github.com/juhyunk0820/lab/actions/runs/42280586450) CI는 모두 성공했다. 호스트 전환 전 실제 GitHub 읽기 사전 검사에서 **PowerShell이 JSON 배열을 한 pipeline 객체로 내보내는 차이**를 발견했다. 빈 태그 `[]`를 command 결과에 직접 `@(...)`로 감싸면 1개처럼 처리하던 것을, 직접 대입 뒤 배열로 정규화해 0개로 바로잡았다. 병합 PR 목록도 동일하게 정규화했다. 실제 API 읽기에서 태그 0개, 정확한 병합 PR 1개와 minor 유형 선택을 확인했다.
+
+추가 회귀는 실제 API처럼 boxed 빈/단일/복수 배열·100개 다음 빈 페이지 종료·빈 태그 첫 게시와 다중 태그 증가를 포함한다. 일반 로컬 권한에서 게시기 **78개·skip 0개**, 버전8개·코디네이터4개가 통과했다. 담당 제한 환경의 77개/junction skip1과 구분한다. 그동안 **배포 task만 poll 잠금 확보 후 일시 중지·Disabled**, 웹·DB와 monitor task는 유지했고 새 앱/태그/Release를 만들지 않았다. 마지막 실제 운영 앱은 계속 `5c8e52b`다. 이 상태를 완료로 남기지 않고, 수정본 CI 후 호스트 재설치·배포 task 활성화·최종 단일 minor 릴리스를 인수한다.
+
 현재 문서 50개·상대 파일 링크 499개에서 누락 대상과 절대 파일 링크 0개를 확인했다. 새 버전의 첫 PR은 공개 변경 기록/자동 릴리스 기능 추가를 포함하는 minor로 분류한다. 이 소스 분류와 운영 성공 여부는 별도로 기록한다.
 
 ## Windows 바탕화면 Lab 실행기 · 2026-11-07
