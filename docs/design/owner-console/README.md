@@ -10,7 +10,7 @@
 - [프로젝트 10개 구성과 원문 대조](inventory.md).
 - [최근 활동 아래 GitHub 기여표](contributions.md).
 
-검토 중인 Windows 데스크탑에서는 [시안 미리보기](http://127.0.0.1:13290/)로 열 수 있다. 이 주소는 지정된 가상 시안 파일만 제공하는 로컬 검토 서버이며 외부 배포가 아니다. 맥북에서는 최신 develop을 받은 뒤 `preview.html`을 같은 폴더의 CSS와 함께 연다. 양 기기에서 이 루프백 주소가 같은 서버를 뜻하지 않는다.
+초기 검토에는 Windows의 루프백 13290 서버를 사용했고, 구현·배포를 마친 뒤 종료했다. 이 시안은 `preview.html`을 같은 폴더의 CSS와 함께 열어 볼 수 있다. 맥북에서도 최신 develop을 받은 뒤 같은 파일을 연다. 실제 운영 화면과 검증 결과는 [STATUS](../../STATUS.md)를 따른다.
 
 [로그인 예시](screens/login-light.jpg) · [관리 개요 예시](screens/dashboard-light.jpg) · [다크 로그 예시](screens/logs-dark.jpg) · [홈 기여표 배치](screens/home-contributions-light.jpg) · [모바일 수집 중단 예시](screens/mobile-unknown-dark.jpg).
 
