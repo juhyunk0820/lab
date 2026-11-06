@@ -18,6 +18,8 @@
 
 [로그인](design/owner-console/screens/login-light.jpg) · [관리 개요](design/owner-console/screens/dashboard-light.jpg) · [서버 로그](design/owner-console/screens/logs-dark.jpg) · [최근 활동 아래 기여표](design/owner-console/screens/home-contributions-light.jpg) · [모바일 수집 중단](design/owner-console/screens/mobile-unknown-dark.jpg). 캡처의 모든 자료는 가상이다. 다음은 이 설계·1차 구현 범위 검토이며 승인 전 라이브 기능 구현을 진행하지 않는다.
 
+설계 커밋 [`3d2f55c`](https://github.com/juhyunk0820/lab/commit/3d2f55cdc8c0ad515362b0c30380be5c00467207)의 develop push [Lab CI #42213584970](https://github.com/juhyunk0820/lab/actions/runs/42213584970)가 성공했다. 변경 분류·Linux source checks·계획 결과 검사·필수 Lab CI gate가 통과했고 Windows·격리 DB/이미지 작업은 건너뛰었다. 새 인증·수집 백엔드를 구현해 시험한 결과로 해석하지 않는다. push 후 원격 main은 기준 `93609b8c9d4ceca03c61fe850ba193bff3fccc04` 그대로였고 운영 웹·DB·공개 게이트웨이·터널의 컨테이너 ID·이미지·시작 시각도 모두 기준과 일치했다. 이 결과를 추가한 후속 문서 커밋 역시 develop에만 저장한다.
+
 ## 외주 소스 소유권과 링크 공개 범위 정정 · 2026-11-06
 
 사용자가 AI 펫닥터·Healing Sound는 대모산개발단 외주이며 **소스는 클라이언트 소유 비공개**라고 확인했다. 프로젝트 소개는 공개하되 홈·목록·상세에 `Private` 배지와 소유 안내를 표시한다. 앞선 GitHub 개발 기록 버튼도 제거했고, 자동 커밋 피드에서 관련 저장소가 다시 노출되지 않게 제외한다. 공개 저장소 발견을 게시 허가로 판단했던 기준을 정정했다.
