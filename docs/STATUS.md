@@ -56,7 +56,7 @@
 ## Windows에서 다음에 할 일
 
 1. [로드맵](00-lab-roadmap.md)의 첫 복구 시험을 격리한 Compose 프로젝트에서 진행한다. PC를 켠 상태에서 앱 비정상 종료와 HTTP 응답 정지를 따로 유발해 자동 복구 시간과 실패 알림을 기록한다. 현재 검증된 범위는 로컬 HTTP 정상 응답까지다.
-2. [같은 공개 홈에 적용한 디자인 10안](design/home-styles.html)의 라이트·다크를 비교해 시각 방향을 고른다. [오너·뷰어 기능 구조](design/operations-concepts.html)와 [기능·권한 설계](design/owner-viewer.md)를 참고해, 첫 공개 콘텐츠와 오너 편집 범위를 정한다. Docker 개발·운영 환경과 데이터를 분리한다.
+2. [최종 후보 01·08·10 (10번 라이트 배경 조정)](design/home-styles.html)의 라이트·다크를 비교해 시각 방향을 고른다. [오너·뷰어 기능 구조](design/operations-concepts.html)와 [기능·권한 설계](design/owner-viewer.md)를 참고해, 첫 공개 콘텐츠와 오너 편집 범위를 정한다. Docker 개발·운영 환경과 데이터를 분리한다.
 3. 두 기기의 관리 경로, 실제 배포·롤백과 데이터 복원, 외부 HTTPS 방문을 검증한다. Windows 무로그인 부팅과 기존 Desktop 소켓 오류의 재발 시험은 중단 가능한 시간에 별도로 진행한다.
 
 ## 다른 컴퓨터의 Codex에서 이어갈 때 사용할 요청
