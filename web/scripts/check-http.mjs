@@ -11,9 +11,16 @@ async function publicPage(path, status = 200) {
   const body = await response.text();
   assert.match(response.headers.get("content-type") ?? "", /text\/html/, path);
   // Next.js can deliver its 404 boundary as a streamed Flight response in HTML.
-  if (status === 200) assert(/<h1\b/.test(body) && /<main\b/.test(body), `${path}: expected public page missing`);
+  if (status === 200) {
+    assert(/<h1\b/.test(body) && /<main\b/.test(body), `${path}: expected public page missing`);
+    const header = body.match(/<header\b[^>]*>([\s\S]*?)<\/header>/i)?.[1] ?? "";
+    const links = [...header.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)];
+    assert(links.some(([, attrs, label]) => /\bhref="\/"/.test(attrs) && label.replace(/<[^>]*>/g, "").includes("Juhkang Lab")), `${path}: shared brand must link to home`);
+    assert(/<summary\b|<button\b[^>]*(?:aria-controls|popovertarget)=/.test(header), `${path}: shared navigation must be operable`);
+  }
   for (const marker of canaries) assert(!body.includes(marker), `${path}: unpublished fixture leaked`);
   if (path === "/") {
+    assert(/Full[ -]Stack Developer|풀스택 개발자/i.test(body), "studio introduces the full-stack developer");
     assert(!body.includes('data-owner-home="true"') && !body.includes('href="/admin"'), "anonymous home exposes no admin navigation");
     assert.match(response.headers.get("cache-control"), /no-store/);
     assert(body.includes('href="/projects"') && body.includes('href="/blog"'), "home exposes public navigation");

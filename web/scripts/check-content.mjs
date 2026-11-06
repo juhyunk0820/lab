@@ -29,6 +29,7 @@ export function validateCatalog(catalog) {
     }
   }
   for (const project of catalog.projects) {
+    if (project.cardSummary !== undefined) assert(nonempty(project.cardSummary) && !/[\r\n]/.test(project.cardSummary), `Card copy must be a single short description: ${project.id}`);
     assert(["profile", "rings", "prism", "tiles", "mobile", "pet", "host"].includes(project.art), `Unknown art: ${project.id}`);
     assert(["in-progress", "complete"].includes(project.progress), `Unknown progress: ${project.id}`);
     assert(Array.isArray(project.tags) && project.tags.every(nonempty), `Invalid tags: ${project.id}`);

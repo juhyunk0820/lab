@@ -1,0 +1,177 @@
+/** Static shared UI only. Never put credentials, form values or private content here. */
+export const STUDIO_NAME = "Juhkang Lab";
+export const STUDIO_NAV = [
+  { key: "studio", href: "/", label: "스튜디오" },
+  { key: "projects", href: "/projects", label: "프로젝트" },
+  { key: "blog", href: "/blog", label: "최근 작업 기록" },
+  { key: "github", href: "/#github-activity", label: "GitHub 커밋" },
+] as const;
+
+export const STUDIO_MARK = `<svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true" focusable="false"><defs><linearGradient id="studio-silver" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f5f6f7"/><stop offset=".42" stop-color="#b8bdc4"/><stop offset=".66" stop-color="#e5e7ea"/><stop offset="1" stop-color="#8b929c"/></linearGradient></defs><path d="M7 9 24 4l6 5v19l-17 5-6-5Z" fill="url(#studio-silver)" stroke="currentColor" stroke-width="1"/><path d="m7 9 6 5 17-5M13 14v19" fill="none" stroke="currentColor" stroke-width=".8" opacity=".6"/><path d="M21 13v8c0 4-2 6-5 5m8-12v10l3-1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+export const STUDIO_THEME_ICON = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><g class="studio-sun"><circle cx="12" cy="12" r="3.8"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g><path class="studio-moon" d="M20.4 14a8.5 8.5 0 0 1-10.4-10.4A8.5 8.5 0 1 0 20.4 14Z"/></svg>`;
+export const STUDIO_MENU_ICON = `<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path class="studio-menu-bars" d="M4 6h16M4 12h16M4 18h16"/><path class="studio-menu-cross" d="m6 6 12 12M18 6 6 18"/></svg>`;
+export const STUDIO_THEME_INIT = `(function(){try{document.documentElement.dataset.theme=localStorage.getItem('silver-a-theme')==='dark'?'dark':'light'}catch{document.documentElement.dataset.theme='light'}})()`;
+
+export function activeStudioItem(path: string, hash = "") {
+  if (path === "/") return hash === "#github-activity" ? "github" : "studio";
+  if (path === "/projects" || path.startsWith("/projects/")) return "projects";
+  if (path === "/blog" || path.startsWith("/blog/")) return "blog";
+  return null;
+}
+
+/** Self-contained so the exact same controller can run under an HTML nonce. */
+export function installStudioControls(): () => void {
+  const themeButton = document.getElementById("theme-toggle");
+  const themeLabel = document.getElementById("theme-label");
+  const menuButton = document.getElementById("studio-menu-toggle");
+  const panel = document.getElementById("studio-navigation");
+  const header = document.getElementById("studio-header-inner");
+  const brand = document.getElementById("studio-brand");
+  const login = document.getElementById("studio-login");
+  if (!themeButton || !themeLabel || !menuButton || !panel || !header) return () => {};
+  if (login) {
+    const local = ["localhost", "127.0.0.1", "[::1]", "::1"].includes(window.location.hostname.toLowerCase());
+    login.hidden = !local;
+    if (local) login.setAttribute("href", "/login");
+    else login.removeAttribute("href");
+  }
+  const links = Array.from(panel.querySelectorAll<HTMLAnchorElement>("a[href]"));
+  let opened = false;
+
+  function renderTheme() {
+    const dark = document.documentElement.dataset.theme === "dark";
+    themeLabel!.textContent = dark ? "라이트로 보기" : "다크로 보기";
+    themeButton!.setAttribute("aria-pressed", String(dark));
+    themeButton!.setAttribute("title", themeLabel!.textContent!);
+    themeButton!.hidden = false;
+  }
+  function closeMenu(returnFocus = false) {
+    opened = false;
+    panel!.hidden = true;
+    menuButton!.setAttribute("aria-expanded", "false");
+    menuButton!.setAttribute("title", "메뉴 열기");
+    if (returnFocus) menuButton!.focus();
+  }
+  function toggleMenu() {
+    if (opened) { closeMenu(true); return; }
+    opened = true;
+    panel!.hidden = false;
+    menuButton!.setAttribute("aria-expanded", "true");
+    menuButton!.setAttribute("title", "메뉴 닫기");
+    links.find((link) => !link.hidden)?.focus();
+  }
+  function toggleTheme() {
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem("silver-a-theme", next); } catch {}
+    renderTheme();
+  }
+  function syncTheme(event: StorageEvent) {
+    if (event.key !== "silver-a-theme" && event.key !== null) return;
+    document.documentElement.dataset.theme = event.newValue === "dark" ? "dark" : "light";
+    renderTheme();
+  }
+  function syncLocation() {
+    const path = window.location.pathname;
+    const hash = window.location.hash;
+    for (const link of links) {
+      const href = link.getAttribute("href");
+      const active = href === "/" ? path === "/" && hash !== "#github-activity"
+        : href === "/#github-activity" ? path === "/" && hash === "#github-activity"
+        : href === "/projects" ? path === "/projects" || path.startsWith("/projects/")
+        : href === "/blog" ? path === "/blog" || path.startsWith("/blog/")
+        : href === "/admin" ? path === "/admin" || path.startsWith("/admin/")
+        : href === "/login" && path === "/login";
+      if (active) link.setAttribute("aria-current", href?.includes("#") ? "location" : "page");
+      else link.removeAttribute("aria-current");
+    }
+  }
+  function home() {
+    closeMenu();
+    if (window.location.pathname === "/") {
+      if (window.location.hash) window.location.hash = "";
+      window.scrollTo({ top: 0, behavior: "auto" });
+      syncLocation();
+    }
+  }
+  function selectLink(event: Event) {
+    const link = (event.target as Element | null)?.closest?.("a[href]");
+    if (!link || !panel!.contains(link)) return;
+    // Next also handles same-page anchors with pushState (no hashchange event).
+    for (const item of links) {
+      if (item === link) item.setAttribute("aria-current", item.getAttribute("href")?.includes("#") ? "location" : "page");
+      else item.removeAttribute("aria-current");
+    }
+    closeMenu();
+    if (link.getAttribute("href") === "/") home();
+  }
+  function escape(event: KeyboardEvent) {
+    if (event.key === "Escape" && opened) { event.preventDefault(); closeMenu(true); }
+  }
+  function outside(event: Event) {
+    if (opened && event.target && !header!.contains(event.target as Node)) closeMenu();
+  }
+  closeMenu();
+  renderTheme();
+  syncLocation();
+  menuButton.hidden = false;
+  themeButton.addEventListener("click", toggleTheme);
+  menuButton.addEventListener("click", toggleMenu);
+  panel.addEventListener("click", selectLink);
+  brand?.addEventListener("click", home);
+  document.addEventListener("keydown", escape);
+  document.addEventListener("pointerdown", outside);
+  document.addEventListener("focusin", outside);
+  window.addEventListener("storage", syncTheme);
+  window.addEventListener("hashchange", syncLocation);
+  window.addEventListener("popstate", syncLocation);
+  return () => {
+    closeMenu();
+    themeButton.removeEventListener("click", toggleTheme);
+    menuButton.removeEventListener("click", toggleMenu);
+    panel.removeEventListener("click", selectLink);
+    brand?.removeEventListener("click", home);
+    document.removeEventListener("keydown", escape);
+    document.removeEventListener("pointerdown", outside);
+    document.removeEventListener("focusin", outside);
+    window.removeEventListener("storage", syncTheme);
+    window.removeEventListener("hashchange", syncLocation);
+    window.removeEventListener("popstate", syncLocation);
+  };
+}
+
+export const STUDIO_CONTROLS_SCRIPT = `(${installStudioControls.toString()})()`;
+
+export const STUDIO_SHELL_CSS = `
+.app-shell{display:block;width:100%;margin:0;min-width:0}
+.site-content{width:min(1100px,calc(100% - 32px));min-width:0;margin:0 auto;padding-top:22px}
+.site-header{position:sticky;top:0;z-index:40;display:block;width:100%;height:auto;min-width:0;padding:0;background:var(--bg);border:0;border-bottom:1px solid var(--edge);font-size:13px}
+.studio-header-inner{position:relative;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:66px;padding:10px clamp(16px,2vw,28px)}
+.studio-brand{display:inline-flex;align-items:center;gap:10px;min-height:42px;color:var(--ink);font-size:17px;font-weight:600;letter-spacing:-.025em;white-space:nowrap;text-decoration:none}
+.studio-brand:hover{text-decoration:none}.studio-brand>svg,.studio-brand>span>svg{display:block;flex:none}
+.studio-actions{display:flex;align-items:center;gap:10px}
+.studio-actions .theme-toggle,.studio-menu-toggle{display:inline-grid;place-items:center;width:40px;height:40px;min-height:40px;padding:8px;border:1px solid var(--edge);border-radius:5px;background:var(--paper);color:var(--ink);cursor:pointer}
+.studio-actions .theme-toggle:hover,.studio-menu-toggle:hover{background:var(--panel,var(--paper))}
+.studio-actions svg{display:block;flex:none}.studio-actions .theme-toggle svg{width:20px;height:20px}
+.studio-control-label{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.studio-moon,.studio-menu-cross{display:none}[data-theme=dark] .studio-sun{display:none}[data-theme=dark] .studio-moon{display:block}
+.studio-menu-toggle[aria-expanded=true] .studio-menu-bars{display:none}.studio-menu-toggle[aria-expanded=true] .studio-menu-cross{display:block}
+.studio-menu{position:absolute;inset-inline-end:clamp(16px,2vw,28px);top:calc(100% + 8px);width:min(340px,calc(100% - 32px));max-height:calc(100dvh - 92px);overflow:auto;padding:12px;border:1px solid var(--edge);border-radius:6px;background:var(--paper);box-shadow:0 12px 32px #00000016}
+.studio-menu-title{margin:2px 10px 10px;color:var(--muted);font-size:11px}
+.studio-menu .site-nav{display:grid;gap:4px;margin:0;padding:0}
+.studio-menu .site-nav a{display:flex;align-items:center;min-height:44px;padding:10px 12px;border:1px solid transparent;border-radius:4px;color:var(--muted);font-size:13px;text-decoration:none}
+.studio-menu .site-nav a:hover{background:var(--bg);color:var(--ink)}
+.studio-menu .site-nav a[aria-current]{border-color:var(--edge);background:var(--panel,var(--bg));color:var(--ink);font-weight:600}
+.studio-menu .site-nav .studio-account-link{margin-top:8px;border-top-color:var(--edge);color:var(--ink)}
+.site-header [hidden]{display:none!important}.site-header :where(a,button):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+:root{scroll-padding-top:90px}.skip-link{z-index:100}
+@media(max-width:480px){.studio-header-inner{min-height:62px;padding-inline:14px;gap:10px}.studio-brand{gap:7px;font-size:15px}.studio-brand>svg,.studio-brand>span>svg{width:29px;height:29px}.studio-actions{gap:7px}.studio-menu{inset-inline-end:14px;width:min(340px,calc(100% - 28px))}.site-content{width:calc(100% - 28px);padding-top:16px}}
+`;
+
+/** Uses only fixed UI strings and a trusted server boolean; no input is echoed. */
+export function studioHeaderHtml(page: string, isOwner: boolean): string {
+  const active = activeStudioItem(page);
+  const links = STUDIO_NAV.map((item) => `<a href="${item.href}"${item.key === active ? ' aria-current="page"' : ""}>${item.label}</a>`).join("");
+  const account = isOwner ? `<a class="studio-account-link" data-owner-home="true" href="/admin"${page.startsWith("/admin") ? ' aria-current="page"' : ""}>관리자 화면</a>` : `<a id="studio-login" class="studio-account-link"${page === "/login" ? ' aria-current="page"' : ""} hidden>로그인</a>`;
+  return `<header class="site-header"><div id="studio-header-inner" class="studio-header-inner"><a id="studio-brand" class="studio-brand" href="/" aria-label="Juhkang Lab 홈">${STUDIO_MARK}<span>${STUDIO_NAME}</span></a><div class="studio-actions"><button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false" aria-label="다크 테마" title="다크로 보기" hidden>${STUDIO_THEME_ICON}<span id="theme-label" class="studio-control-label">다크로 보기</span></button><button id="studio-menu-toggle" class="studio-menu-toggle" type="button" aria-label="탐색 메뉴" aria-expanded="false" aria-controls="studio-navigation" title="메뉴 열기" hidden>${STUDIO_MENU_ICON}</button></div><div id="studio-navigation" class="studio-menu" hidden><p class="studio-menu-title">탐색</p><nav class="site-nav" aria-label="사이트 탐색">${links}${account}</nav></div></div></header>`;
+}

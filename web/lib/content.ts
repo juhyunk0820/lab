@@ -14,6 +14,7 @@ export type PublicProject = {
   progress: string;
   title: string;
   summary: string;
+  cardSummary?: string;
   tags: string[];
   art: SilverArtVariant;
   updatedAt: string;

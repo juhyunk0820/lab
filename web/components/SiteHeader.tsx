@@ -2,48 +2,27 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import styles from "./OwnerNavigation.module.css";
+import { STUDIO_NAME, STUDIO_NAV, STUDIO_MARK, STUDIO_MENU_ICON, activeStudioItem, installStudioControls } from "@/lib/studio-shell";
 
 export function SiteHeader({ isOwner = false }: { isOwner?: boolean }) {
   const pathname = usePathname();
-  const [showLogin, setShowLogin] = useState(false);
-  const [activeAnchor, setActiveAnchor] = useState("");
-  useEffect(() => {
-    const hostname = window.location.hostname.toLowerCase();
-    setShowLogin(["localhost", "127.0.0.1", "[::1]", "::1"].includes(hostname));
-  }, []);
-  useEffect(() => {
-    const syncAnchor = () => setActiveAnchor(window.location.hash.slice(1));
-    syncAnchor();
-    window.addEventListener("hashchange", syncAnchor);
-    window.addEventListener("popstate", syncAnchor);
-    return () => {
-      window.removeEventListener("hashchange", syncAnchor);
-      window.removeEventListener("popstate", syncAnchor);
-    };
-  }, [pathname]);
-
-  function goToStudio() {
-    setActiveAnchor("");
-    if (pathname === "/") window.scrollTo({ top: 0, behavior: "auto" });
-  }
-
+  useEffect(() => installStudioControls(), [pathname, isOwner]);
+  const active = activeStudioItem(pathname);
   return <header className="site-header">
-    <Link className="brand" href="/" aria-label="Lab 홈" onClick={goToStudio}>juhyun / lab</Link>
-    <p className="sidebar-caption">강주현의 개인 작업실</p>
-    <nav className="site-nav" aria-label="사이트 탐색">
-      <Link href="/" onClick={goToStudio} aria-current={pathname === "/" && activeAnchor !== "github-activity" ? "page" : undefined}>스튜디오</Link>
-      <Link href="/projects" aria-current={pathname.startsWith("/projects") ? "page" : undefined}>프로젝트</Link>
-      <Link href="/blog" aria-current={pathname.startsWith("/blog") ? "page" : undefined}>최근 작업 기록</Link>
-      <Link href="/#github-activity" onClick={() => setActiveAnchor("github-activity")} aria-current={pathname === "/" && activeAnchor === "github-activity" ? "location" : undefined}>GitHub 커밋</Link>
-    </nav>
-    <div className="site-actions">
-      {isOwner
-        ? <Link className={styles.adminLink} data-owner-home="true" href="/admin" prefetch={false}>관리자 화면</Link>
-        : showLogin && <Link className="login-entry" href="/login" prefetch={false} aria-current={pathname === "/login" ? "page" : undefined}>로그인</Link>}
-      <ThemeToggle />
+    <div id="studio-header-inner" className="studio-header-inner">
+      <Link id="studio-brand" className="studio-brand" href="/" aria-label="Juhkang Lab 홈"><span dangerouslySetInnerHTML={{ __html: STUDIO_MARK }} /><span>{STUDIO_NAME}</span></Link>
+      <div className="studio-actions"><ThemeToggle /><button id="studio-menu-toggle" className="studio-menu-toggle" type="button" aria-label="탐색 메뉴" aria-expanded="false" aria-controls="studio-navigation" title="메뉴 열기" hidden><span dangerouslySetInnerHTML={{ __html: STUDIO_MENU_ICON }} /></button></div>
+      <div id="studio-navigation" className="studio-menu" hidden>
+        <p className="studio-menu-title">탐색</p>
+        <nav className="site-nav" aria-label="사이트 탐색">
+          {STUDIO_NAV.map(item => <Link key={item.key} href={item.href} aria-current={active === item.key ? "page" : undefined}>{item.label}</Link>)}
+          {isOwner
+            ? <Link className="studio-account-link" data-owner-home="true" href="/admin" prefetch={false}>관리자 화면</Link>
+            : <a id="studio-login" className="studio-account-link" hidden>로그인</a>}
+        </nav>
+      </div>
     </div>
   </header>;
 }
