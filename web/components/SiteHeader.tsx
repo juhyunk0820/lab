@@ -4,8 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import styles from "./OwnerNavigation.module.css";
 
-export function SiteHeader() {
+export function SiteHeader({ isOwner = false }: { isOwner?: boolean }) {
   const pathname = usePathname();
   const [showLogin, setShowLogin] = useState(false);
   useEffect(() => {
@@ -17,7 +18,9 @@ export function SiteHeader() {
     <nav className="site-nav" aria-label="사이트 탐색">
       <Link href="/projects" aria-current={pathname.startsWith("/projects") ? "page" : undefined}>프로젝트</Link>
       <Link href="/blog" aria-current={pathname.startsWith("/blog") ? "page" : undefined}>작업 기록</Link>
-      {showLogin && <Link href="/login" aria-current={pathname === "/login" ? "page" : undefined}>로그인</Link>}
+      {isOwner
+        ? <Link className={styles.adminLink} data-owner-home="true" href="/admin" prefetch={false}>관리자 화면</Link>
+        : showLogin && <Link href="/login" prefetch={false} aria-current={pathname === "/login" ? "page" : undefined}>로그인</Link>}
       <ThemeToggle />
     </nav>
   </header>;

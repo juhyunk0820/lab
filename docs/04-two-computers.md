@@ -20,9 +20,9 @@
 flowchart LR
   M[맥북 개발 폴더] <-->|pull / push| G[GitHub lab 저장소]
   W[Windows·WSL 개발 폴더] <-->|pull / push| G
-  G --> C[향후 CI에서 검사·이미지 빌드]
-  C --> R[이미지 레지스트리]
-  R -->|명시적 배포| P[집 데스크탑의 Linux 운영 환경]
+  G --> C[GitHub Actions에서 Windows·Linux 검사]
+  C --> R[검증한 운영 이미지 아티팩트]
+  R -->|main 머지·검사 후 자동 배포| P[데스크탑의 Docker 운영 웹]
   M -. Tailscale 사설망 + OpenSSH .-> H[Windows 호스트]
   H -. WSL 실행·진단 .-> P
   L[데스크탑에서 로컬 관리] -. wsl.exe .-> P
@@ -31,11 +31,11 @@ flowchart LR
 ```
 
 - **GitHub 동기화**는 소스의 변경 이력을 주고받는다.
-- **배포**는 검사한 버전을 운영 서버에서 실행하는 일이다. push했다고 서버가 자동으로 바뀌지는 않는다. 자동화 여부와 시작 조건을 따로 정한다.
+- **배포**는 검사한 버전을 운영 서버에서 실행하는 일이다. 개발 변경을 `develop`에 통합하고 테스트한다. `develop`을 `main`에 머지하고 운영 CI가 통과하면 데스크탑이 후보 웹을 검사한 뒤 운영에 반영한다.
 - **관리 접속**은 서버 상태를 보거나 문제를 복구하기 위해 사설망으로 로그인하는 일이다.
 - **사이트 접속**은 두 컴퓨터의 브라우저에서 같은 공개 HTTPS 주소를 여는 일이다. 공개 사이트 방문에는 GitHub나 Tailscale 로그인이 필요하지 않도록 구성할 수 있다.
 
-이미지 레지스트리는 완성된 앱 실행물을 보관하는 장소다. 아직 이미지 빌드 파이프라인은 없으며, 03 안내서에서 배포 단계에 도입한다. GitHub 저장소를 생성한 것과 CI/CD를 구성한 것은 다르다.
+현재는 GitHub Actions 아티팩트에 커밋별 검증 이미지를 보관한다. [환경별 검사와 운영 반영 절차](delivery.md)
 
 ## 3. 어떤 파일을 공유할까
 
@@ -94,12 +94,12 @@ SSH 인증을 준비한 경우에는 위 clone 명령 대신 `git clone git@gith
 
 ```bash
 git status
-git switch main
+git switch develop
 git pull --ff-only
 git switch -c docs/home-server-check
 ```
 
-브랜치는 하나의 작업에 붙이는 이름이다. `docs/home-server-check`는 새 작업의 예시이므로 이미 같은 이름을 사용했다면 기존 브랜치를 확인하거나 다른 이름을 고른다. 작업이 아주 작으면 main에서 순차적으로 작업할 수도 있지만, 앱 구현은 작업 브랜치와 PR을 권장한다.
+브랜치는 하나의 작업에 붙이는 이름이다. `docs/home-server-check`는 문서 작업 예시이고, 기능은 `feat/기능명`을 쓴다. 작은 변경은 `develop`에서 바로 작업할 수도 있다.
 
 ### 작업을 마치고 다른 컴퓨터로 넘길 때
 
@@ -135,7 +135,7 @@ git switch --track origin/docs/home-server-check
 
 ### 작업 완료
 
-GitHub에서 PR을 열고 변경과 검증 결과를 확인한 뒤 main에 합친다. 다음 컴퓨터의 작업 시작 때 main을 다시 pull한다. 브랜치·PR 이력은 두 컴퓨터의 작업을 하나의 프로젝트 이력으로 남긴다.
+기능 PR의 대상은 `develop`이다. 다음 컴퓨터에서 작업을 시작할 때 `develop`을 pull한다. 운영에 올릴 시점에 `develop → main` PR을 머지한다.
 
 Git 폴더 자체를 iCloud Drive·OneDrive·Dropbox로 동기화하거나 USB로 `.git`째 복사하는 방식을 기본 흐름으로 쓰지 않는다. 두 컴퓨터에 각각 clone한 뒤 GitHub를 통해 교환한다.
 

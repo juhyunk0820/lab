@@ -67,6 +67,46 @@ export async function prepareDestination(output) {
   return target;
 }
 
+// A grant replacement only changes that principal's ACEs; other explicit ACEs
+// can survive on hosted Windows. Install a new protected DACL, then verify the
+// persisted ACL by SID before registerOwner writes any credential bytes.
+export function setWindowsOwnerFileAcl(target) {
+  if (process.platform !== "win32" || typeof target !== "string" || !isAbsolute(target) || !process.env.SystemRoot) throw new OwnerSetupError("ACL_FAILED");
+  const script = `
+$ErrorActionPreference = 'Stop'
+try {
+  $reader = [IO.StreamReader]::new([Console]::OpenStandardInput(), [Text.UTF8Encoding]::new($false))
+  $path = ($reader.ReadToEnd() | ConvertFrom-Json).path
+  $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User
+  if ($null -eq $sid) { throw 'No current user SID.' }
+  $acl = [Security.AccessControl.FileSecurity]::new()
+  $acl.SetAccessRuleProtection($true, $false)
+  $acl.SetOwner($sid)
+  $rule = [Security.AccessControl.FileSystemAccessRule]::new($sid, [Security.AccessControl.FileSystemRights]::FullControl, [Security.AccessControl.AccessControlType]::Allow)
+  $acl.AddAccessRule($rule)
+  [IO.File]::SetAccessControl($path, $acl)
+  $stored = [IO.File]::GetAccessControl($path)
+  $rules = @($stored.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]))
+  if (-not $stored.AreAccessRulesProtected -or $rules.Count -ne 1) { throw 'Unexpected DACL shape.' }
+  if (-not $stored.GetOwner([Security.Principal.SecurityIdentifier]).Equals($sid)) { throw 'Unexpected file owner.' }
+  $actual = $rules[0]
+  $actualSid = $actual.IdentityReference.Translate([Security.Principal.SecurityIdentifier])
+  if (-not $actualSid.Equals($sid) -or $actual.IsInherited -or
+      $actual.AccessControlType -ne [Security.AccessControl.AccessControlType]::Allow -or
+      $actual.FileSystemRights -ne [Security.AccessControl.FileSystemRights]::FullControl -or
+      $actual.InheritanceFlags -ne [Security.AccessControl.InheritanceFlags]::None -or
+      $actual.PropagationFlags -ne [Security.AccessControl.PropagationFlags]::None) { throw 'Unexpected file permissions.' }
+  exit 0
+} catch { exit 1 }
+`;
+  try {
+    const powershell = join(process.env.SystemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
+    execFileSync(powershell, ["-NoProfile", "-NonInteractive", "-EncodedCommand", Buffer.from(script, "utf16le").toString("base64")], {
+      input: JSON.stringify({ path: target }), encoding: "utf8", stdio: ["pipe", "ignore", "ignore"], windowsHide: true, timeout: 15_000,
+    });
+  } catch { throw new OwnerSetupError("ACL_FAILED"); }
+}
+
 export async function registerOwner(output, input) {
   if (!input || typeof input.username !== "string" || !/^[A-Za-z0-9_.-]{3,64}$/.test(input.username.trim())) throw new OwnerSetupError("INVALID_ID");
   if (typeof input.password !== "string" || [...input.password].length < 10 || [...input.password].length > 32) throw new OwnerSetupError("PASSWORD_LENGTH");
@@ -87,12 +127,7 @@ export async function registerOwner(output, input) {
     created = true;
     try {
       if (process.platform === "win32") {
-        try {
-          const identity = execFileSync("whoami.exe", ["/user", "/fo", "csv", "/nh"], { encoding: "utf8", windowsHide: true });
-          const sid = identity.match(/S-1-[0-9-]+/i)?.[0];
-          if (!sid) throw new Error();
-          execFileSync("icacls.exe", [target, "/inheritance:r", "/grant:r", `*${sid}:(F)`], { stdio: "ignore", windowsHide: true });
-        } catch { throw new OwnerSetupError("ACL_FAILED"); }
+        setWindowsOwnerFileAcl(target);
       }
       await handle.writeFile(`${JSON.stringify({ version: 1, username: input.username.trim(), passwordPolicy: { version: 1, minCodePoints: 10, maxCodePoints: 32 }, password: { algorithm: "scrypt", salt: salt.toString("hex"), hash: key.toString("hex") } })}\n`);
       await handle.sync();

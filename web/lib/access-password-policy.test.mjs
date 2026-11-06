@@ -45,6 +45,7 @@ test("new 10–32 Unicode policy and legacy v1 33–128 login compatibility agre
         const response = await access.loginOwner(new Request(`${origin}/login/submit`, { method: "POST", headers: { Origin: origin, "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ username: "qa-owner", password, csrf: await access.createLoginFormToken() }) }));
         assert.equal(response.status, permitted ? 303 : 400, `${legacy ? "legacy" : "new"} boundary ${length}`);
         assert.ok(response.headers.has("Set-Cookie") === permitted);
+        if (permitted) assert.equal(response.headers.get("Location"), "/");
       }
     }
   } finally {

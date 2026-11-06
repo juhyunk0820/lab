@@ -35,7 +35,14 @@ jobs:
       - name: Test disposable registration, private pipes, ACL and GUI delegates
         shell: pwsh
         run: |
-          node --test ops/owner/owner-setup.test.mjs
+          node --test ops/ci/owner-acl.test.mjs ops/owner/owner-setup.test.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Check Windows deployment policy and image archive validation
+        shell: pwsh
+        run: |
+          ./ops/delivery/tests/Test-Delivery.ps1
+          python ./ops/delivery/tests/test_archive.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
   verify:

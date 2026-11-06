@@ -5,7 +5,7 @@
 | 순서 | 작업 | 확인 위치 |
 |---|---|---|
 | 1 | 최신 `develop`에서 작업하고 기능 PR의 대상을 `develop`으로 지정한다. 직접 `develop`에 올리는 방법도 지원한다. | 개발 웹과 [브랜치별 CI](https://github.com/juhyunk0820/lab/actions/workflows/lab-ci.yml) |
-| 2 | GitHub의 Linux 러너가 개발 웹·시험 DB와 운영 이미지의 공개 페이지·권한·DB 준비 상태를 검사한다. 성공한 브랜치 push의 이미지를 커밋 SHA와 해시가 있는 아티팩트에 보관한다. | [CI 구현·시험 명령](../ops/ci/README.md) |
+| 2 | GitHub의 Windows 러너가 등록 도구와 계정 파일 권한을 검사한다. 이어서 Linux 러너가 개발 웹·시험 DB와 운영 이미지의 공개 페이지·오너 로그인·권한·DB 준비 상태를 검사한다. 성공한 브랜치 push의 이미지를 커밋 SHA와 해시가 있는 아티팩트에 보관한다. | [CI 구현·시험 명령](../ops/ci/README.md) |
 | 3 | 이번 릴리스에 넣을 기능이 모두 준비되면 `develop → main` PR을 머지한다. 데스크탑 CD는 `develop`의 성공한 push와 **실제 main 머지 커밋에서 다시 성공한 push**를 모두 확인한다. | [운영 브랜치](https://github.com/juhyunk0820/lab/tree/main) |
 | 4 | 로그인 중인 데스크탑의 예약 작업이 약 1분마다 GitHub를 확인한다. 머지 커밋의 아티팩트만 내려받아 ZIP·이미지 아카이브·Docker 이미지 ID를 대조한다. 후보 웹에서 개발 DB를 읽고 HTTP 검사를 통과한 뒤 운영 웹만 교체한다. | [배포 구현](../ops/delivery/) · [운영 배포 이력](https://github.com/juhyunk0820/lab/deployments) |
 

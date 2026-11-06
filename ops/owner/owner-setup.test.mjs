@@ -49,15 +49,24 @@ $text = $job.Output.GetAwaiter().GetResult()
 $code = $job.Process.ExitCode
 if ($code -eq 0) {
   $acl = [IO.File]::GetAccessControl($data.output)
-  $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
-  if (-not $acl.AreAccessRulesProtected) { throw 'Temporary ACL is inherited.' }
-  foreach ($rule in $acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier])) { if ($rule.IdentityReference.Value -ne $sid) { throw 'Temporary ACL includes another principal.' } }
+  $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User
+  $rules = @($acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]))
+  if (-not $acl.AreAccessRulesProtected) { throw 'TEST_ACL_INHERITED' }
+  if ($rules.Count -ne 1) { throw 'TEST_ACL_COUNT' }
+  if (-not $acl.GetOwner([Security.Principal.SecurityIdentifier]).Equals($sid)) { throw 'TEST_ACL_OWNER' }
+  foreach ($rule in $rules) {
+    if (-not $rule.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Equals($sid)) { throw 'TEST_ACL_OTHERS' }
+    if ($rule.IsInherited -or $rule.AccessControlType -ne [Security.AccessControl.AccessControlType]::Allow -or
+        $rule.FileSystemRights -ne [Security.AccessControl.FileSystemRights]::FullControl -or
+        $rule.InheritanceFlags -ne [Security.AccessControl.InheritanceFlags]::None -or
+        $rule.PropagationFlags -ne [Security.AccessControl.PropagationFlags]::None) { throw 'TEST_ACL_RIGHTS' }
+  }
 }
 $job.Process.Dispose()
 [Console]::Write($text)
 exit $code
 } catch {
-  $reason = if ($_.Exception.Message -eq 'Temporary ACL is inherited.') { 'TEST_ACL_INHERITED' } elseif ($_.Exception.Message -eq 'Temporary ACL includes another principal.') { 'TEST_ACL_OTHERS' } else { 'PS_TEST_' + $_.FullyQualifiedErrorId + '_' + $_.Exception.GetType().Name }
+  $reason = if ($_.Exception.Message -match '^TEST_ACL_[A-Z]+$') { $_.Exception.Message } else { 'PS_TEST_' + $_.FullyQualifiedErrorId + '_' + $_.Exception.GetType().Name }
   [Console]::Error.WriteLine($reason)
   exit 3
 }

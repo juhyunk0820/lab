@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 export async function GET(request: Request) {
   if (await getOwnerSession(request.headers.get("cookie"))) {
     const headers = privateHeaders();
-    headers.set("Location", "/admin");
+    headers.set("Location", "/");
     return new Response(null, { status: 303, headers });
   }
   const token = await createLoginFormToken();

@@ -76,10 +76,11 @@ function cookieToken(cookieHeader: string | null): string | null {
 }
 
 export async function getOwnerSession(cookieHeader: string | null): Promise<OwnerSession | null> {
-  const config = await loadConfig();
   const token = cookieToken(cookieHeader);
   prune();
-  if (!config || !token) return null;
+  if (!token) return null;
+  const config = await loadConfig();
+  if (!config) return null;
   const key = digest(token);
   const session = store.sessions.get(key);
   if (!session) return null;
@@ -189,7 +190,7 @@ export async function loginOwner(request: Request): Promise<Response> {
     const now = Date.now();
     store.sessions.set(digest(token), { owner: config.username, fingerprint: config.fingerprint, expiresAt: now + ABSOLUTE_TTL, idleUntil: now + IDLE_TTL, csrf: randomBytes(32).toString("base64url") });
     store.attempts = [];
-    return redirectResponse("/admin", sessionCookie(token, config.secure));
+    return redirectResponse("/", sessionCookie(token, config.secure));
   } catch { return accessError(request, 503, "LOGIN_UNAVAILABLE", "로그인을 일시적으로 사용할 수 없습니다."); }
   finally { store.hashing = false; }
 }

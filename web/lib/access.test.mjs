@@ -88,6 +88,7 @@ test("single-owner credentials, server sessions, request boundaries and log scop
       assert.equal((await withOneTimeToken()).status, 403);
       const response = await signIn();
       assert.equal(response.status, 303);
+      assert.equal(response.headers.get("Location"), "/");
       const rawCookie = response.headers.get("Set-Cookie");
       assert.ok(rawCookie?.includes("HttpOnly") && rawCookie.includes("SameSite=Strict") && !rawCookie.includes("Domain="));
       cookie = rawCookie.split(";")[0];
@@ -96,6 +97,9 @@ test("single-owner credentials, server sessions, request boundaries and log scop
       assert.ok(cookie !== earlierCookie);
       assert.equal((await root.GET(request("/admin", earlierCookie))).status, 401);
       assert.equal((await root.GET(request("/admin", cookie))).status, 200);
+      const loginAgain = await login.GET(request("/login", cookie));
+      assert.equal(loginAgain.status, 303);
+      assert.equal(loginAgain.headers.get("Location"), "/");
       assert.match(await (await nested.GET(request("/admin/logs", cookie))).text(), /로그 수집 미연결/);
       assert.equal((await root.POST(request("/admin", cookie, "POST"))).status, 403);
     });
@@ -118,6 +122,7 @@ test("single-owner credentials, server sessions, request boundaries and log scop
       assert.equal((await logout.POST(crossOriginLogout)).status, 403);
       const response = await logout.POST(makeLogout(session.csrf));
       assert.equal(response.status, 303);
+      assert.equal(response.headers.get("Location"), "/");
       assert.ok(response.headers.get("Set-Cookie")?.includes("Max-Age=0"));
       assert.equal((await root.GET(request("/admin", cookie))).status, 401);
     });

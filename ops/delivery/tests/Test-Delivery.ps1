@@ -16,7 +16,7 @@ $privateResult = & $module {
   $callback = { & $context { Get-DeliveryExecutable git } }.GetNewClosure()
   & $callback
 }
-Assert-DeliveryTest ($privateResult -like '*git.exe') 'deferred callbacks retain access to the trusted module private functions'
+Assert-DeliveryTest ([IO.Path]::GetFileNameWithoutExtension($privateResult) -eq 'git') 'deferred callbacks retain access to the trusted module private functions'
 foreach ($failure in @('none','apply','verify','allowlist','second-verify')) {
   $fake = @{ active = $old; allowlist = $old; applies = [Collections.Generic.List[string]]::new(); verifies = 0 }
   $apply = {
