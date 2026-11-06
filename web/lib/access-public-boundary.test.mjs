@@ -2,11 +2,16 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-test("public preview continues stripping credentials and denying private routes", async () => {
+test("public proxy exposes bounded owner reads and two explicit form writes", async () => {
   const config = await readFile(new URL("../../ops/public-preview.conf", import.meta.url), "utf8");
   assert.ok(config.includes("proxy_pass_request_headers off;") && config.includes("proxy_pass_request_body off;"));
-  assert.ok(!/proxy_set_header\s+(?:Cookie|Authorization|X-Role|X-User-Id)\b/i.test(config));
+  assert.ok(config.includes('"owner.example.invalid" "https://owner.example.invalid";'));
+  assert.ok(config.includes("if ($owner_origin = \"\") { return 404; }"));
+  assert.ok(!/proxy_set_header\s+(?:Authorization|X-Role|X-User-Id|X-Forwarded-For|X-Forwarded-Host|X-Forwarded-Proto|CF-Connecting-IP)\b/i.test(config));
+  assert.ok(config.includes("proxy_set_header Cookie $page_cookie;") && config.includes("proxy_set_header Cookie $trusted_owner_cookie;"));
+  assert.ok(config.includes("location ~ ^/(?:login|admin(?:/logs)?)$") && config.includes("location ~ ^/(?:login/submit|logout)$"));
+  assert.ok(config.includes("if ($http_origin != $owner_origin) { return 403; }") && config.includes("if ($http_next_action != \"\") { return 405; }"));
   assert.ok(config.includes("location / { return 404; }") && config.includes("return 405;"));
-  assert.ok(!/location[^\n]+(?:admin|login|logout)/i.test(config));
-  assert.ok(config.includes('Cache-Control "private, no-store"'));
+  assert.ok(config.includes('Cache-Control "private, no-store, max-age=0" always;') && config.includes("proxy_cache off;"));
+  assert.ok(config.includes("client_max_body_size 4k;") && config.includes("large_client_header_buffers 2 4k;") && config.includes("limit_req_status 429;"));
 });

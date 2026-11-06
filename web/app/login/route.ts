@@ -1,10 +1,12 @@
-import { createLoginFormToken, getOwnerPasswordPolicy, getOwnerSession, privateHeaders } from "../../lib/access";
+import { createLoginFormToken, getOwnerPasswordPolicy, getOwnerSession, privateHeaders, requestEnvelopeError } from "../../lib/access";
 import { escapeHtml, ownerHtml } from "../../lib/access-html";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 export async function GET(request: Request) {
+  const invalidRequest = requestEnvelopeError(request);
+  if (invalidRequest) return invalidRequest;
   if (await getOwnerSession(request.headers.get("cookie"))) {
     const headers = privateHeaders();
     headers.set("Location", "/");

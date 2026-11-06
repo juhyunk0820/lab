@@ -17,16 +17,45 @@ $base = if ($Environment -eq 'prod') { 'compose.yaml' } else { 'compose.dev.yaml
 $stack = @('compose', '--env-file', $dbEnv, '-p', $project, '-f', $base, '-f', 'compose.db.yaml', '-f', 'compose.db-web.yaml')
 if ($Environment -eq 'prod') {
     $runtime = Join-Path $env:USERPROFILE '.lab-server\lab-prod'
+    # A normal start must preserve the deployed immutable image and explicit
+    # owner origins. Do not silently revert an existing public login to defaults.
+    $existingIds = @(docker --context desktop-linux ps -aq --no-trunc --filter 'label=com.docker.compose.project=lab-prod' --filter 'label=com.docker.compose.service=web')
+    if ($LASTEXITCODE -ne 0 -or $existingIds.Count -gt 1) { throw 'Cannot identify the existing production web.' }
+    if ($existingIds.Count -eq 1) {
+        $existingWeb = docker --context desktop-linux inspect $existingIds[0] | ConvertFrom-Json
+        if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect the existing production web.' }
+        if (-not $Build -and -not $env:LAB_IMAGE) { $env:LAB_IMAGE = $existingWeb[0].Config.Image }
+        if (-not $env:LAB_OWNER_ORIGIN) {
+            $originEntry = @($existingWeb[0].Config.Env | Where-Object { $_.StartsWith('LAB_OWNER_ORIGIN=') })
+            if ($originEntry.Count -gt 1) { throw 'Ambiguous existing owner origin.' }
+            if ($originEntry.Count -eq 1) { $env:LAB_OWNER_ORIGIN = $originEntry[0].Substring('LAB_OWNER_ORIGIN='.Length) }
+        }
+    }
     $env:LAB_EVENTS_DIR = Join-Path $runtime 'events'
     [IO.Directory]::CreateDirectory($env:LAB_EVENTS_DIR) | Out-Null
     $stack += @('-f','compose.logs.yaml')
     $env:LAB_OWNER_FILE = Join-Path $runtime 'owner.json'
     if (Test-Path -LiteralPath $env:LAB_OWNER_FILE -PathType Leaf) { $stack += @('-f','compose.owner.yaml') }
     if ($PublicPreview) {
-        $source = Join-Path $PSScriptRoot 'public-preview.conf'
-        $hash = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash.Substring(0,12)
-        $env:LAB_PUBLIC_PROXY_CONFIG = Join-Path $runtime "preview-$hash.conf"
-        Copy-Item -LiteralPath $source -Destination $env:LAB_PUBLIC_PROXY_CONFIG -Force
+        if (-not $env:LAB_PUBLIC_PROXY_CONFIG) {
+            $gatewayIds = @(docker --context desktop-linux ps -aq --filter 'label=com.docker.compose.project=lab-prod' --filter 'label=com.docker.compose.service=public-gateway')
+            if ($LASTEXITCODE -ne 0 -or $gatewayIds.Count -gt 1) { throw 'Cannot identify the existing public gateway.' }
+            if ($gatewayIds.Count -eq 1) {
+                $mounts = docker --context desktop-linux inspect --format '{{json .Mounts}}' $gatewayIds[0] | ConvertFrom-Json
+                if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect the existing public gateway.' }
+                $proxy = @($mounts | Where-Object { $_.Destination -ceq '/etc/nginx/nginx.conf' -and $_.Type -ceq 'bind' -and -not $_.RW })
+                if ($proxy.Count -ne 1) { throw 'Existing read-only public proxy configuration missing.' }
+                $env:LAB_PUBLIC_PROXY_CONFIG = $proxy[0].Source
+            } else {
+                $source = Join-Path $PSScriptRoot 'public-preview.conf'
+                $hash = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash.Substring(0,12)
+                $env:LAB_PUBLIC_PROXY_CONFIG = Join-Path $runtime "preview-$hash.conf"
+                if (-not (Test-Path -LiteralPath $env:LAB_PUBLIC_PROXY_CONFIG)) { Copy-Item -LiteralPath $source -Destination $env:LAB_PUBLIC_PROXY_CONFIG }
+            }
+        }
+        $proxyFile = Get-Item -LiteralPath $env:LAB_PUBLIC_PROXY_CONFIG
+        $runtimePrefix = [IO.Path]::GetFullPath($runtime) + [IO.Path]::DirectorySeparatorChar
+        if ($proxyFile.PSIsContainer -or ($proxyFile.Attributes -band [IO.FileAttributes]::ReparsePoint) -or -not $proxyFile.FullName.StartsWith($runtimePrefix,[StringComparison]::OrdinalIgnoreCase)) { throw 'Public proxy must be a regular file in the registered production runtime.' }
         $stack += @('-f','compose.preview.yaml')
     }
 } elseif ($PublicPreview) { throw 'Only the production image may be previewed externally.' }

@@ -1,5 +1,7 @@
 # Windows 11 Home 게임용 PC로 시작하는 개인 홈랩 서버
 
+**2026-11-07 인계:** 현재 확인된 대상 PC는 **Windows 11 Pro**이며 Docker 웹·DB를 운영 중이다. 제목과 본문은 최초 Home 가정의 학습 안내를 보존한 것이다. 실제 설치·복구 결과와 다음 작업은 [STATUS](STATUS.md), 세션 정리는 [인계 점검표](session-handoff.md)를 따른다.
+
 최신 진행 상태는 [STATUS.md](STATUS.md)에 있다. 맥북과 Windows의 작업 공유, Windows 호스트 Tailscale + OpenSSH를 통한 관리 접속 경로는 [04 안내서](04-two-computers.md)를 함께 읽는다. 본문은 실제 집 PC에서 아직 실행하지 않은 초기 안내다.
 
 작성 기준: 2026-11-05, Asia/Seoul · 설계·학습 안내서 v0.1

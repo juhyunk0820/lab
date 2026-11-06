@@ -139,8 +139,21 @@ test("client-owned source stays private and project links follow the owner's pub
   }
   assert.deepEqual(content.getProject("ai-petdoctor").links.map(link => link.kind), ["googlePlay", "appStore"]);
   assert.deepEqual(content.getProject("artiv").links, [{ kind: "githubOrganization", url: "https://github.com/Artiv-Juhkang" }]);
-  assert.equal(content.getProject("malsami").links, undefined);
+  assert.deepEqual(content.getProject("malsami").links, [{ kind: "github", url: "https://github.com/Sejong-Balsamic/Malsami-FE-Expo" }]);
   const stale = { projects: [{ ...fixture.projects[0], clientOwnedCode: true, links: [{ kind: "github", url: "https://github.com/example/client-app" }] }], notes: [] };
   assert.throws(() => validateCatalog(stale), /Client-owned source links/);
   assert.deepEqual(content.getProjects(stale)[0].links, []);
+});
+
+test("owner-supplied team links remain visible with an independent private-source badge", () => {
+  const hiff = content.getProject("hiff");
+  assert.equal(hiff.sourceVisibility, "private");
+  assert.notEqual(hiff.clientOwnedCode, true);
+  assert.deepEqual(hiff.links, [{ kind: "githubOrganization", url: "https://github.com/Team-Hiff" }]);
+  assert.deepEqual(content.getProject("wit").links, [{ kind: "githubOrganization", url: "https://github.com/with-travel" }]);
+  assert.deepEqual(content.getProject("match").links, [{ kind: "githubOrganization", url: "https://github.com/Team-ServeItUp" }]);
+  const invalid = { projects: [{ ...fixture.projects[0], sourceVisibility: "unknown" }], notes: [] };
+  assert.throws(() => validateCatalog(invalid), /Invalid source visibility/);
+  invalid.projects[0] = { ...fixture.projects[0], clientOwnedCode: true, sourceVisibility: "public" };
+  assert.throws(() => validateCatalog(invalid), /cannot be marked public/);
 });

@@ -27,6 +27,8 @@ node --test \
   "$context/lib/access-theme.test.mjs" \
   "$context/lib/access-password-policy.test.mjs" \
   "$context/lib/access-public-boundary.test.mjs" \
+  "$context/lib/access-origins.test.mjs" \
+  "$context/lib/studio-menu.test.mjs" \
   "$context/lib/github-activity.test.mjs" \
   "$context/lib/github-contributions.test.mjs" \
   "$context/lib/owner-console-data.test.mjs" \
