@@ -16,6 +16,25 @@ if ($existing -and ($existing.Actions.Count -ne 1 -or $existing.Actions[0].Execu
 $stream=[IO.File]::Open((Join-Path (Split-Path $runtime) 'poll.lock'),'OpenOrCreate','ReadWrite','None')
 try {
     if ($existing.State -eq 'Running') { Stop-ScheduledTask -TaskName $name }
+    # Task Scheduler stops the wscript wrapper. Its hidden PowerShell child can
+    # keep polling with an old in-memory GitHub module. The lock excludes cutover.
+    $scriptPath = Join-Path $runtime 'Invoke-LabDelivery.ps1'
+    $workerArgs = '-NoLogo -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "' + $scriptPath + '" -Watch'
+    $currentSid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+    $workers = Get-CimInstance Win32_Process -Filter "Name='pwsh.exe'"
+    foreach ($worker in $workers) {
+        if (-not $worker.ExecutablePath) { continue }
+        $expected = '^' + [regex]::Escape('"' + $worker.ExecutablePath + '"') + '\s+' + [regex]::Escape($workerArgs) + '$'
+        if ($worker.CommandLine -inotmatch $expected) { continue }
+        $owner = Invoke-CimMethod -InputObject $worker -MethodName GetOwnerSid
+        if ($owner.ReturnValue -ne 0 -or $owner.Sid -ne $currentSid) { throw 'Unexpected delivery worker owner.' }
+        $process = Get-Process -Id $worker.ProcessId -ErrorAction SilentlyContinue
+        if ($process -and $process.Path -ieq $worker.ExecutablePath -and
+            [Math]::Abs(($process.StartTime - $worker.CreationDate).TotalMilliseconds) -lt 2) {
+            $process.Kill()
+            if (-not $process.WaitForExit(5000)) { throw 'The previous delivery worker did not exit.' }
+        } elseif ($process) { throw 'Delivery worker changed during installation.' }
+    }
     foreach ($file in 'GitHub.psm1','Invoke-LabDelivery.ps1','../Start-LabTask.vbs') {
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot $file) -Destination $runtime -Force
     }
