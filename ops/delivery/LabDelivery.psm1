@@ -500,6 +500,7 @@ function New-DeliveryReleaseRecord {
 function Invoke-LabPromotion {
   param([string]$Repository, [string]$ArtifactDirectory, [string]$Commit, [string]$RuntimeRoot,
     [scriptblock]$BeforeCutover, [switch]$CandidateOnly)
+  if (Test-Path -LiteralPath (Join-Path $RuntimeRoot 'control/manual-stop.json')) { throw 'Operator stopped lab-prod/web; resume through Lab Server Control before deployment.' }
   Assert-LabDeliverySource $Repository $Commit
   $deliveryRoot = Join-Path $RuntimeRoot 'delivery'
   [IO.Directory]::CreateDirectory($deliveryRoot) | Out-Null
