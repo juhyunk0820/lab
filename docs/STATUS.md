@@ -4,6 +4,10 @@
 
 ## 오너 로그인과 개발·운영 배포 · 2026-11-06
 
+**최종 운영 버전은 `1f101b0`이다.** [PR #2](https://github.com/juhyunk0820/lab/pull/2)의 [develop 테스트](https://github.com/juhyunk0820/lab/actions/runs/42179288760)와 [PR 테스트](https://github.com/juhyunk0820/lab/actions/runs/42179316964) 후 머지했고, [main CI](https://github.com/juhyunk0820/lab/actions/runs/42179659470)가 통과하자 데스크탑 예약 작업이 수동 재시도 없이 운영을 교체했다. 16:20 KST에 GitHub 배포 7594695104의 성공과 실행 중인 이미지의 revision·healthy·감시 허용 ID를 대조했다. 운영·개발의 DB 준비 응답은 각각 200, 외부 HTTPS 홈은 200, 공개 입구의 로그인·로그는 404, 데스크탑 익명 관리 요청은 401이었다. DB·게이트웨이·터널 컨테이너의 ID와 시작 시각은 첫 전환 전과 같았다.
+
+고정 도메인은 구매 전이다. 희망 주소는 `lab.juhkang.kr`이며 16:15 KST에 공식 WHOIS에서 상위 이름이 미등록으로 조회됐다. [도메인 등록과 비용 비교](domain-registration.md)에서 실제 결제 전 확인할 가격·기간과 공개 게이트웨이 연결 절차를 이어간다.
+
 **운영 확인.** [PR #1](https://github.com/juhyunk0820/lab/pull/1)을 통해 `develop`의 `fda986e`를 `main`에 머지했다. [개발 CI](https://github.com/juhyunk0820/lab/actions/runs/42177865926), [PR CI](https://github.com/juhyunk0820/lab/actions/runs/42177870695), [운영 머지 CI](https://github.com/juhyunk0820/lab/actions/runs/42178224921)가 모두 성공했다. 데스크탑에 해당 버전 `8cf28f3`이 기동됐고 실행 이미지의 revision과 검증된 로컬 ID가 일치했다. 공개 HTTPS 홈 200, 외부 관리자 경로 404, 로컬 익명 관리자 경로 401, 운영 DB 준비 응답 200을 확인했다. [GitHub 배포 이력](https://github.com/juhyunk0820/lab/deployments/lab-desktop)
 
 첫 자동 시도(배포 7594513783)는 임시 ZIP이 후보 입력 폴더에 남아 운영 교체 전에 중지됐다. 예약 작업을 갱신할 때 예전 숨은 감시 프로세스가 계속 실행되어 이전 모듈을 사용했다. 설치 프로그램이 배포 잠금을 얻고 정확한 실행 인수·사용자·실행 시각을 대조해 해당 감시기만 종료하도록 고쳤다. 실행 중인 배포 감시기가 한 개임을 확인한 뒤 같은 CI 아티팩트를 재시도해 배포 7594554617의 성공을 GitHub API에서도 확인했다. 오너 자격 파일은 계속 사용하고 웹 프로세스 교체 시 세션은 다시 로그인한다.
