@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { randomBytes, scryptSync } from "node:crypto";
-import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { chmod, copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import http from "node:http";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
@@ -24,6 +24,9 @@ const publicOrigin = "https://owner.qa.test";
 const publicHost = "owner.qa.test";
 const password = randomBytes(24).toString("base64url");
 const username = "qa-owner";
+// Linux CI creates a 0700 directory and 0600 synthetic credentials under its
+// host UID. Match that UID in the fixture instead of exposing those files.
+const fixtureUser = process.platform === "linux" ? `${process.getuid()}:${process.getgid()}` : "node";
 let checks = 0;
 let createdNetwork = false;
 let createdEdge = false;
@@ -92,13 +95,15 @@ try {
   await writeFile(join(directory, "owner.json"), JSON.stringify({ version: 1, username, passwordPolicy: { version: 1, minCodePoints: 10, maxCodePoints: 32 }, password: { algorithm: "scrypt", salt: salt.toString("hex"), hash: hash.toString("hex") } }), { mode: 0o600 });
   await writeFile(join(directory, "events.json"), JSON.stringify({ version: 1, project: "lab-prod", service: "web", collectedAt: new Date().toISOString(), events: [{ at: new Date().toISOString(), level: "ERROR", event: "web.unhealthy", secret: "qa-field-must-not-leak" }] }));
   // Require cached images. Docker never pulls or builds anything for this QA.
+  // Only the synthetic Nginx policy file is mounted into the separate UID 101.
+  if (process.platform === "linux") await chmod(join(directory, "nginx.conf"), 0o644);
   await docker(["image", "inspect", "node:24-alpine", "--format", "{{.Id}}"]);
   await docker(["image", "inspect", "nginx:stable-alpine", "--format", "{{.Id}}"]);
   await docker(["network", "create", "--internal", "--label", "io.lab.qa=public-owner", network]); createdNetwork = true;
   // Like Compose preview_edge: only the disposable gateway joins this bridge.
   // Docker Desktop cannot publish a host port from an internal-only network.
   await docker(["network", "create", "--label", "io.lab.qa=public-owner", edge]); createdEdge = true;
-  await docker(["run", "--detach", "--pull", "never", "--name", backend, "--network", network, "--network-alias", "web", "--read-only", "--tmpfs", "/tmp", "--user", "node", "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--mount", `type=bind,source=${directory},target=/qa,readonly`, "--workdir", "/qa", "--env", "LAB_OWNER_CREDENTIALS_FILE=/qa/owner.json", "--env", `LAB_OWNER_ORIGIN=${publicOrigin},${localOrigin}`, "--env", "LAB_LOG_SNAPSHOT=/qa/events.json", "node:24-alpine", "node", "fixture.mjs"]); containers.push(backend);
+  await docker(["run", "--detach", "--pull", "never", "--name", backend, "--network", network, "--network-alias", "web", "--read-only", "--tmpfs", "/tmp", "--user", fixtureUser, "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--mount", `type=bind,source=${directory},target=/qa,readonly`, "--workdir", "/qa", "--env", "LAB_OWNER_CREDENTIALS_FILE=/qa/owner.json", "--env", `LAB_OWNER_ORIGIN=${publicOrigin},${localOrigin}`, "--env", "LAB_LOG_SNAPSHOT=/qa/events.json", "node:24-alpine", "node", "fixture.mjs"]); containers.push(backend);
   await docker(["run", "--detach", "--pull", "never", "--name", gateway, "--network", network, "--network", edge, "--publish", `127.0.0.1:${port}:8080`, "--read-only", "--tmpfs", "/tmp", "--user", "101:101", "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--mount", `type=bind,source=${join(directory, "nginx.conf")},target=/etc/nginx/nginx.conf,readonly`, "--entrypoint", "nginx", "nginx:stable-alpine", "-g", "daemon off;"]); containers.push(gateway);
   await docker(["exec", gateway, "nginx", "-t"]); check(true, "actual Nginx config validates");
   let ready = false;
