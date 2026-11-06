@@ -12,6 +12,7 @@ const hook = registerHooks({
   },
 });
 const { ownerHtml } = await import("./access-html.ts");
+const { STUDIO_THEME_INIT, STUDIO_NAV, studioHeaderHtml, activeStudioItem } = await import("./studio-shell.ts");
 const login = await import("../app/login/route.ts");
 hook.deregister();
 
@@ -23,33 +24,69 @@ async function output(page) {
   return { response, html, scripts };
 }
 
-function browser(scripts, storage = new Map(), blocked = false) {
-  const clickHandlers = {};
-  const windowHandlers = {};
-  const attrs = {};
-  const button = { hidden: true, textContent: "", setAttribute(key, value) { attrs[key] = value; }, addEventListener(key, handler) { clickHandlers[key] = handler; } };
-  const document = { documentElement: { dataset: {} }, getElementById(id) { assert.equal(id, "theme-toggle"); return button; } };
+function browser(scripts, storage = new Map(), blocked = false, { hostname = "localhost", pathname = "/", hash = "", isOwner = false } = {}) {
+  function events(target = {}) {
+    const handlers = new Map();
+    return Object.assign(target, {
+      handlers,
+      addEventListener(type, handler) { if (!handlers.has(type)) handlers.set(type, new Set()); handlers.get(type).add(handler); },
+      removeEventListener(type, handler) { handlers.get(type)?.delete(handler); },
+      dispatch(type, event = {}) { for (const handler of handlers.get(type) ?? []) handler({ target: target, ...event }); },
+    });
+  }
+  function element(href) {
+    return events({
+      attrs: href ? { href } : {}, hidden: false, textContent: "",
+      setAttribute(key, value) { this.attrs[key] = value; },
+      getAttribute(key) { return this.attrs[key] ?? null; },
+      removeAttribute(key) { delete this.attrs[key]; },
+      focus() { document.activeElement = this; },
+      closest() { return this.attrs.href ? this : null; },
+    });
+  }
+  const label = element();
+  const button = element();
+  Object.defineProperty(button, "textContent", { get: () => label.textContent });
+  const menu = element();
+  const panel = element();
+  const brand = element("/");
+  const loginLink = isOwner ? null : element();
+  const links = STUDIO_NAV.map(({ href }) => element(href));
+  links.push(loginLink ?? element("/admin"));
+  panel.querySelectorAll = () => links.filter(link => link.attrs.href);
+  panel.contains = target => links.includes(target);
+  const header = element();
+  header.contains = target => [header, panel, button, menu, brand, ...links].includes(target);
+  const elements = { "theme-toggle": button, "theme-label": label, "studio-menu-toggle": menu, "studio-navigation": panel, "studio-header-inner": header, "studio-brand": brand, "studio-login": loginLink };
+  const document = events({ documentElement: { dataset: {} }, getElementById(id) { assert.ok(id in elements); return elements[id]; } });
+  const window = events({ location: { hostname, pathname, hash }, scrollTo(options) { window.lastScroll = options; } });
   const context = {
     document,
-    window: { addEventListener(key, handler) { windowHandlers[key] = handler; } },
+    window,
     localStorage: {
       getItem(key) { assert.equal(key, "silver-a-theme"); if (blocked) throw new Error("storage unavailable"); return storage.get(key) ?? null; },
       setItem(key, value) { assert.equal(key, "silver-a-theme"); if (blocked) throw new Error("storage unavailable"); storage.set(key, value); },
     },
   };
   Object.defineProperty(document, "cookie", { get() { throw new Error("theme code must not read cookies"); } });
-  for (const script of scripts) runInNewContext(script.code, context, { timeout: 100 });
-  return { dataset: document.documentElement.dataset, button, attrs, click: () => clickHandlers.click(), sync: (event) => windowHandlers.storage(event) };
+  let cleanup;
+  for (const script of scripts) cleanup = runInNewContext(script.code, context, { timeout: 100 });
+  return {
+    dataset: document.documentElement.dataset, button, attrs: button.attrs, menu, panel, links, loginLink, brand, document, window,
+    click: () => button.dispatch("click"), sync: event => window.dispatch("storage", event),
+    cleanup, reinstall: () => runInNewContext(scripts[1].code, context, { timeout: 100 }),
+  };
 }
 
 test("auth pages use the public initialization policy and nonce-only static theme code", async () => {
   const source = await readFile(new URL("../app/layout.tsx", import.meta.url), "utf8");
-  const publicInit = source.match(/const themeInit = `([^`]+)`;/)?.[1];
+  assert.match(source, /const themeInit = STUDIO_THEME_INIT;/);
+  assert.match(source, /__html: STUDIO_SHELL_CSS/);
   let firstScripts;
   for (const page of pages) {
     const { response, html, scripts } = await output(page);
     assert.equal(scripts.length, 2);
-    assert.ok(scripts[0].code === publicInit, "initial theme policy matches public layout");
+    assert.equal(scripts[0].code, STUDIO_THEME_INIT, "initial theme policy matches public layout");
     const csp = response.headers.get("Content-Security-Policy");
     assert.ok(csp.includes(`script-src 'nonce-${scripts[0].nonce}'`) && csp.includes(`style-src 'nonce-${scripts[0].nonce}'`));
     assert.ok(scripts.every((script) => script.nonce === scripts[0].nonce));
@@ -62,7 +99,7 @@ test("auth pages use the public initialization policy and nonce-only static them
     firstScripts = scripts;
     const another = await output(page);
     assert.ok(another.scripts[0].nonce !== scripts[0].nonce, "nonce is unique for each response");
-    assert.ok(html.includes('class="site-header"') && html.includes('aria-label="사이트 탐색"') && html.includes('href="#main"') && html.includes("나의 Lab"));
+    assert.ok(html.includes('class="site-header"') && html.includes('aria-label="사이트 탐색"') && html.includes('href="#main"') && html.includes("Juhkang Lab"));
   }
 });
 
@@ -106,6 +143,93 @@ test("storage events synchronize tabs and ignore unrelated keys", async () => {
   assert.equal(state.button.textContent, "라이트로 보기");
   state.sync({ key: null, newValue: null });
   assert.equal(state.dataset.theme, "light");
+});
+
+test("navigation starts closed, opens with focus, closes by toggle/Escape and reopens", async () => {
+  for (const page of pages) {
+    const state = browser((await output(page)).scripts);
+    assert.equal(state.panel.hidden, true);
+    assert.equal(state.menu.attrs["aria-expanded"], "false");
+    assert.equal(state.menu.hidden, false);
+    state.menu.dispatch("click");
+    assert.equal(state.panel.hidden, false);
+    assert.equal(state.menu.attrs["aria-expanded"], "true");
+    assert.equal(state.document.activeElement, state.links[0]);
+    state.menu.dispatch("click");
+    assert.equal(state.panel.hidden, true);
+    state.menu.dispatch("click");
+    let prevented = false;
+    state.document.dispatch("keydown", { key: "Escape", preventDefault() { prevented = true; } });
+    assert.equal(prevented, true);
+    assert.equal(state.panel.hidden, true);
+    assert.equal(state.document.activeElement, state.menu);
+    state.menu.dispatch("click");
+    assert.equal(state.panel.hidden, false);
+  }
+});
+
+test("item selection, outside pointer and focus departure close a nonmodal navigation panel", async () => {
+  const state = browser((await output("/login")).scripts);
+  for (const type of ["pointerdown", "focusin"]) {
+    state.menu.dispatch("click");
+    state.document.dispatch(type, { target: state.links[0] });
+    assert.equal(state.panel.hidden, false, "inside interaction keeps it open");
+    state.document.dispatch(type, { target: {} });
+    assert.equal(state.panel.hidden, true);
+  }
+  state.menu.dispatch("click");
+  state.panel.dispatch("click", { target: state.links[3] });
+  assert.equal(state.panel.hidden, true);
+  assert.equal(state.links[3].attrs["aria-current"], "location", "same-page Next anchors activate immediately");
+  state.window.location.hash = "#github-activity";
+  state.window.dispatch("hashchange");
+  assert.equal(state.links[0].attrs["aria-current"], undefined);
+  state.brand.dispatch("click");
+  assert.equal(state.window.lastScroll.top, 0);
+  state.window.location.pathname = "/projects/example";
+  state.window.location.hash = "";
+  state.window.dispatch("popstate");
+  assert.equal(state.links[1].attrs["aria-current"], "page");
+  assert.equal(state.links[3].attrs["aria-current"], undefined);
+});
+
+test("controller cleanup supports route changes and React strict reinstallation without duplicate listeners", async () => {
+  const state = browser((await output("/login")).scripts);
+  state.menu.dispatch("click");
+  state.cleanup();
+  assert.equal(state.panel.hidden, true);
+  for (const element of [state.button, state.menu, state.panel, state.brand, state.document, state.window]) {
+    for (const handlers of element.handlers.values()) assert.equal(handlers.size, 0);
+  }
+  const cleanup = state.reinstall();
+  state.menu.dispatch("click");
+  assert.equal(state.panel.hidden, false);
+  state.click();
+  assert.equal(state.dataset.theme, "dark");
+  cleanup();
+});
+
+test("anonymous SSR has no private href; only exact loopback hosts receive a login link", async () => {
+  const html = studioHeaderHtml("/", false);
+  assert.ok(!/href="\/(?:login|admin)/.test(html));
+  assert.match(html, /aria-label="Juhkang Lab 홈"/);
+  for (const { href, label } of STUDIO_NAV) assert.ok(html.includes(`href="${href}"`) && html.includes(label));
+  for (const hostname of ["localhost", "127.0.0.1", "[::1]", "::1", "LOCALHOST"]) {
+    const state = browser((await output("/login")).scripts, new Map(), false, { hostname });
+    assert.equal(state.loginLink.hidden, false);
+    assert.equal(state.loginLink.attrs.href, "/login");
+  }
+  for (const hostname of ["example.com", "localhost.example.com", "127.0.0.2", "192.168.1.2", "lab.local", ""]) {
+    const state = browser((await output("/login")).scripts, new Map(), false, { hostname });
+    assert.equal(state.loginLink.hidden, true);
+    assert.equal(state.loginLink.attrs.href, undefined);
+  }
+  const owner = studioHeaderHtml("/admin/logs", true);
+  assert.ok(owner.includes('data-owner-home="true" href="/admin" aria-current="page"'));
+  assert.ok(!owner.includes('id="studio-login"'));
+  assert.equal(activeStudioItem("/blog/example"), "blog");
+  assert.equal(activeStudioItem("/projects-other"), null);
+  assert.equal(activeStudioItem("/", "#github-activity"), "github");
 });
 
 test("unconfigured login explains setup and keeps navigation with the same theme controls", async () => {

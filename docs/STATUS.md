@@ -2,6 +2,14 @@
 
 기준일: 2026-11-06 (Asia/Seoul).
 
+## Juhkang Lab 공통 헤더와 최근 활동 · 2026-11-06
+
+고정 사이드바를 접이식 탐색 메뉴로 바꾸고, 상단 왼쪽의 **Juhkang Lab** 아이콘·이름을 홈 링크로 통일한다. 사용자가 선택한 소개 문구는 **“앱부터 서버까지 확장하는 풀스택 개발자”**다. 홈 프로젝트는 표지·제목·한 줄 소개로 압축하고 역할·기술·상태는 상세로 옮긴다. 작업 기록과 공개 GitHub 커밋은 같은 카드 안에서 각각 왼쪽·오른쪽에 배치하고 좁은 화면에서는 기록부터 세로로 읽는다.
+
+- 인계: [공통 헤더와 권한](design/studio-shell.md) · [홈 섹션 추가 방법](design/studio-sections.md) · [프로젝트 한 줄 소개와 콘텐츠 편집](lab-content.md). 프로젝트·글 분류 목록은 [CatalogPage](../web/components/CatalogPage.tsx)로 묶어 앵커와 결과 수가 서로 어긋나지 않도록 했다.
+- DNS·회선·오너 계정 변경은 이 UI 작업에 포함되지 않는다. URL은 기존 것을 사용한다.
+- 개발 Docker 검증: 공개 홈·목록·상세 12개 200, 미등록·비공개 6개 404, DB 준비 200. 홈·목록·상세·로그인에서 공통 메뉴 열기/닫기/다시 열기, Esc 후 초점 복귀, 브랜드 홈 이동을 확인했다. 1280px에서는 최근 활동 두 제목이 같은 높이로 좌우에 배치됐고 390/320px에서는 같은 카드 안에서 기록→커밋 순서로 쌓이며 가로 넘침이 없었다. 320px에서 대표 프로젝트 3개의 짧은 소개는 각 한 줄이었다.
+
 ## 실버 스튜디오 A 복원과 GitHub 연동 · 2026-11-06
 
 **17:29 KST 운영 반영 완료 (`ad247f9`).** 개발 `a24c2c5`의 [개발 CI](https://github.com/juhyunk0820/lab/actions/runs/42187009946)와 [PR CI](https://github.com/juhyunk0820/lab/actions/runs/42187045898) 통과 후 [PR #4](https://github.com/juhyunk0820/lab/pull/4)를 병합했다. [main CI](https://github.com/juhyunk0820/lab/actions/runs/42187492065)의 Windows·Linux 검사 통과 후 Windows 데스크탑의 자동 배포가 운영 웹만 교체했다. [GitHub 배포 이력](https://github.com/juhyunk0820/lab/deployments/lab-desktop) `7595757308`은 success, 컨테이너는 해당 main 이미지로 healthy. DB·게이트웨이·터널은 같은 컨테이너와 기존 무료 HTTPS 주소를 유지했다.

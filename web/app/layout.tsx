@@ -3,15 +3,16 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { SiteHeader } from "@/components/SiteHeader";
 import { getOwnerSession } from "@/lib/access";
+import { STUDIO_THEME_INIT, STUDIO_SHELL_CSS } from "@/lib/studio-shell";
 import "./silver.css";
 
 export const metadata: Metadata = {
-  title: { default: "강주현의 Lab", template: "%s · 강주현의 Lab" },
+  title: { default: "Juhkang Lab", template: "%s · Juhkang Lab" },
   description: "강주현의 프로젝트와 만드는 과정의 기록. 앱에서 웹과 홈서버까지 이어가는 개인 작업실입니다.",
   icons: { icon: "/icon.svg" },
 };
 
-const themeInit = `(function(){try{document.documentElement.dataset.theme=localStorage.getItem('silver-a-theme')==='dark'?'dark':'light'}catch{document.documentElement.dataset.theme='light'}})()`;
+const themeInit = STUDIO_THEME_INIT;
 
 // The header varies by the verified request cookie. Never prerender or share it.
 export const dynamic = "force-dynamic";
@@ -20,10 +21,10 @@ export const runtime = "nodejs";
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const isOwner = Boolean(await getOwnerSession((await headers()).get("cookie")));
   return <html lang="ko" data-theme="light" suppressHydrationWarning>
-    <head><script dangerouslySetInnerHTML={{ __html: themeInit }} /></head>
+    <head><script dangerouslySetInnerHTML={{ __html: themeInit }} /><style data-studio-shell dangerouslySetInnerHTML={{ __html: STUDIO_SHELL_CSS }} /></head>
     <body>
       <a className="skip-link" href="#main">본문으로 건너뛰기</a>
-      <div className="wrap app-shell">
+      <div className="app-shell">
         <SiteHeader isOwner={isOwner} />
         <div className="site-content">
           <main id="main">{children}</main>

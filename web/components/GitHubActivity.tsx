@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { getGitHubActivity } from "@/lib/github-activity";
 import { GITHUB_PROFILE_URL } from "@/lib/github-activity-core";
+import { Section } from "@/components/home/Section";
 import styles from "./GitHubActivity.module.css";
 
 const date = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
@@ -18,9 +19,8 @@ async function ActivityContent() {
   </div>;
 }
 
-export function GitHubActivity() {
-  return <section id="github-activity" className={`home-section ${styles.section}`} aria-labelledby="github-activity-title">
-    <div className={styles.heading}><div><h2 id="github-activity-title">최근 GitHub 커밋</h2><p>최근 1년 · 공개 저장소 기본 브랜치 · 작성 시각순 최대 5개</p></div><a href={GITHUB_PROFILE_URL} target="_blank" rel="noopener noreferrer">GitHub에서 보기<span className="sr-only"> (새 탭)</span></a></div>
+export function GitHubActivity({ variant = "card" }: { variant?: "card" | "part" }) {
+  return <Section id="github-activity" title="최근 GitHub 커밋" variant={variant} description="최근 1년 · 공개 저장소 기본 브랜치 · 작성 시각순 최대 5개" action={<a href={GITHUB_PROFILE_URL} target="_blank" rel="noopener noreferrer">GitHub에서 보기<span aria-hidden="true">↗</span><span className="sr-only"> (새 탭)</span></a>}>
     <Suspense fallback={<p className={styles.notice} role="status">공개 커밋을 확인하고 있습니다.</p>}><ActivityContent /></Suspense>
-  </section>;
+  </Section>;
 }

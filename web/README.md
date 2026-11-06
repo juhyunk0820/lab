@@ -4,6 +4,8 @@
 
 ## 개발
 
+공통 헤더나 메뉴를 변경할 때는 [공통 헤더 계약](../docs/design/studio-shell.md)을, 새 홈 섹션을 추가할 때는 [섹션 추가 안내](../docs/design/studio-sections.md)를 따른다. 프로젝트·글 목록은 동일한 [분류 목록 컴포넌트](components/CatalogPage.tsx)를 사용한다.
+
 Node.js 24와 npm을 사용한다. 저장소 루트가 아닌 이 `web` 폴더에서 실행한다.
 
 ```sh
@@ -27,6 +29,8 @@ npm run check:http -- http://127.0.0.1:3000
 ```
 
 `check:http`는 공개 목록·상세의 본문, 미등록 경로의 HTTP 404, 미공개·시안 데이터 비노출과 생존 JSON을 확인한다. 기본값은 DB 미설정의 ready 503이다. DB를 연결한 내부 환경은 `npm run check:http -- http://127.0.0.1:3000 ready`로 ready 200까지 검사한다. 테마 동작과 모바일 배치는 브라우저에서 따로 확인한다.
+
+운영 반영 후에는 이 폴더에서 `node scripts/check-public-studio.mjs https://<공개-호스트>/`를 실행한다. 공개 호스트로 홈·두 목록·정적 파일을 읽고, 로그인·관리·DB 준비 경로가 외부에선 404인지 검사한다. 계정이나 비밀은 필요 없다. GitHub가 오프라인이면 표시 커밋이 0개일 수 있으니 목록 상태는 홈에서도 확인한다.
 
 ## Docker 계약
 
