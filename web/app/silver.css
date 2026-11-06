@@ -61,7 +61,7 @@
 }
 
 * { box-sizing: border-box; }
-html { min-width: 320px; scroll-padding-top: 30px; }
+html { min-width: 0; scroll-padding-top: 30px; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.65 "Segoe UI Variable Text", "Segoe UI", "Malgun Gothic", sans-serif; word-break: keep-all; overflow-wrap: anywhere; -webkit-text-size-adjust: 100%; }
 :where(h1,h2,h3,h4,p,figure) { margin: 0; }
 h1 { font-size: clamp(30px,3.5vw,43px); letter-spacing: -.055em; line-height: 1.4; }
