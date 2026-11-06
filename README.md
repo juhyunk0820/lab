@@ -9,8 +9,8 @@
 1. [현재 상태와 다음 작업](docs/STATUS.md)을 읽는다.
 2. [맥북·Windows 작업 공유와 서버 접속](docs/04-two-computers.md)을 읽는다.
 3. [아키텍처·DB·기술 선택](docs/01-architecture-guide.md)에서 초기 설계 제안을 검토한다.
-4. [Windows 11 Home 서버 설정](docs/02-windows-server-guide.md)의 읽기 전용 환경 점검부터 진행한다.
-5. 내부 실행과 재부팅 복구를 확인한 뒤 [공개 배포·백업·운영](docs/03-operations-guide.md)으로 진행한다.
+4. [서버 운영 설계](docs/design/server.md)에 따라 시험 앱의 비정상 종료와 HTTP 응답 정지를 따로 재현한다.
+5. PC가 켜진 상태에서 서비스 자동 복구를 확인한 뒤 [공개 배포·백업·운영](docs/03-operations-guide.md)으로 진행한다.
 
 전체 목표와 단계별 완료 기준은 [총괄 로드맵](docs/00-lab-roadmap.md)에 정리한다.
 
@@ -27,7 +27,7 @@
 
 - 사용자의 기존 경험인 TypeScript·React를 살려 Next.js 모듈형 단일 앱을 검토한다.
 - 블로그 본문은 MDX/Git으로 시작할 수 있으며, 상태 저장 기능이 필요할 때 PostgreSQL을 붙인다.
-- Windows 11 Home·게임 겸용 조건에서 WSL2 Ubuntu + Docker Engine/Compose를 우선 학습 경로로 검토한다.
+- 실측한 Windows 11 Pro에서 기존 Docker Desktop과 Compose로 시작한다. 로그인 전 자동 기동은 공개 사이트를 안정화한 뒤 평가한다.
 - 공개 사이트 접속은 도메인·HTTPS·Cloudflare Tunnel, 관리자 접속은 Tailscale + SSH를 후보로 둔다.
 - 이 항목들은 추천안이며 사용자가 전체 스택을 확정했다는 뜻은 아니다. 기능 확장은 필수 요구사항이다.
 
