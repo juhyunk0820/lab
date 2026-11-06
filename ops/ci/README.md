@@ -1,6 +1,6 @@
 # GitHub hosted CI와 Windows 이미지 인계
 
-담당 범위: [Lab CI 워크플로](../../.github/workflows/lab-ci.yml)와 이 디렉터리. GitHub의 일회용 Linux VM에서 코드를 검사하고, 검사한 이미지 파일을 Actions artifact로 보관한다. **CI는 Windows 데스크탑에 접속하거나 운영을 배포하지 않는다.** 기존 `lab-dev`·`lab-prod`의 컨테이너·볼륨·오너 자격은 읽거나 변경하지 않는다.
+담당 범위: [Lab CI 워크플로](../../.github/workflows/lab-ci.yml)와 이 디렉터리. GitHub의 일회용 Linux VM에서 웹·DB·이미지를 검사하고, 별도 hosted Windows VM에서 Windows 등록 도구를 검사한다. 검사한 이미지 파일은 Actions artifact로 보관한다. **CI는 Windows 데스크탑에 접속하거나 운영을 배포하지 않는다.** 기존 `lab-dev`·`lab-prod`의 컨테이너·볼륨·오너 자격은 읽거나 변경하지 않는다.
 
 ## 확정한 브랜치 흐름
 
@@ -18,8 +18,8 @@ fork PR도 `pull_request` 이벤트의 hosted runner에서 실행한다. `pull_r
 
 ## 실행 순서
 
-1. `ubuntu-24.04` x64 hosted runner를 사용한다. Node 24를 선택하고 앱의 `packageManager`와 같은 npm 11.18.0을 설치한다. 권한은 `contents: read`이며 checkout 자격 저장과 공유 npm cache를 끈다.
-2. `web`에서 `npm ci`, `npm run typecheck`, `npm run check:content`를 실행한다. 오너/테마의 Node 시험과 아티팩트 계약 시험도 실행한다.
+1. `owner-registration` 작업은 `windows-2025` hosted runner에서 Node 24와 **`ops/owner/owner-setup.test.mjs` 전체**를 실행한다. PowerShell 5.1/private pipe/ACL/WinForms delegate가 Windows 전용이므로 Linux에서 실행하거나 시험을 생략하지 않는다. 임시 합성 자격·경로만 쓰며 실제 오너 등록과 구분한다. 권한은 `contents: read`, checkout 자격 저장과 공유 cache는 끈다.
+2. 등록 시험이 성공해야 `verify` Linux 작업을 시작한다. `ubuntu-24.04` x64, Node 24와 앱의 `packageManager`와 같은 npm 11.18.0으로 `web`의 `npm ci`, 타입·콘텐츠 검사를 실행한다. `access.test.mjs`, `access-theme.test.mjs`, **`access-password-policy.test.mjs`**, 아티팩트 계약 시험을 모두 명시적으로 실행한다. 새 등록의 10~32 유니코드 문자 경계와 기존 형식의 긴 비밀번호 로그인 호환성을 검사한다.
 3. CI 전용 개발 이미지를 `web/Dockerfile`의 `dev` target으로 빌드한다. 실제 일회용 PostgreSQL에 현재 `ops/db/apply.sh`로 역할·마이그레이션을 적용하고 `runtime-access.sh`로 공개/편집 계정 경계를 검사한다.
 4. 개발 웹을 그 DB에 연결한다. 웹 실행 사용자로 비밀 파일 읽기와 `lab_public`의 `db:5432/lab` 연결 규약(실제 CI 호스트는 `dev-db`)·공개 뷰 조회를 먼저 검사한 뒤 공개 본문·404·초안 비노출·생존 JSON과 **실제 DB 준비 응답 HTTP 200**을 검사한다. 개발 웹/DB를 멈춘 뒤 배포 이미지 빌드로 진행한다.
 5. **운영용 `runner` target은 정확히 한 번만 빌드**한다. 플랫폼은 현재 데스크탑용 `linux/amd64`, 태그는 아래 단일 태그이며 commit OCI 라벨을 붙인다. 개발 target 빌드는 별도이며 운영 이미지를 두 번 빌드하지 않는다.
@@ -83,6 +83,8 @@ manifest.json
 
 GitHub 공식 Ubuntu 24.04 x64 이미지 목록에서 Docker/Compose/Buildx·Bash·gzip/tar 사용 가능 여부와 Node 24 toolcache를 확인했다. 기본 PATH의 Node는 22일 수 있어 setup-node로 24를 선택한다. `ubuntu-latest`는 이미지 전환의 영향을 받으므로 24.04 라벨을 쓴다. 도구의 실제 버전은 매 run에서 기록하며 hosted image가 고정됐다고 가정하지 않는다. [공식 runner 이미지](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md)
 
+등록 도구 작업은 공식 `windows-2025` 이미지의 PowerShell 7·.NET Framework/WindowsDesktop 구성을 대조했다. Windows PowerShell 5.1의 `powershell.exe`와 PowerShell 7의 `pwsh.exe`를 시험 파일이 직접 호출한다. hosted VM의 합성 GUI delegate 시험은 **사용자 데스크탑에서 실제 버튼을 누르는 회귀 확인을 대신하지 않는다**. 현 기기 GUI는 소유 세션의 별도 검증 결과를 따른다. [공식 Windows runner 이미지](https://github.com/actions/runner-images/blob/main/images/windows/Windows2025-Readme.md)
+
 최소 권한·commit 고정·비신뢰 코드의 실행 환경 분리는 [GitHub 보안 지침](https://docs.github.com/en/actions/reference/security/secure-use)에 맞췄다. 실제 계정의 Actions 활성화·요금/용량·fork 승인 정책과 원격 branch protection은 아직 이 담당에서 검증하지 않았다.
 
 ## 현재 검증과 총괄 인계
@@ -90,10 +92,11 @@ GitHub 공식 Ubuntu 24.04 x64 이미지 목록에서 Docker/Compose/Buildx·Bas
 | 검증 | 실제 결과 |
 | --- | --- |
 | 새 manifest 도구 | 로컬 Node 24에서 4개 시험 통과. 정확한 gzip 해시·3키 계약·잘못된 ID/짧은 SHA·덮어쓰기·비gzip 거절 |
+| 새 비밀번호 시험 포함 | 로컬 Node 24에서 access·theme·password-policy·artifact 네 파일 총 20개 통과. Windows 등록/GUI 파일은 이 로컬 명령에서 실행하지 않음 |
 | CI Compose | CLI의 `config --quiet` 정적 검증 통과. 개발/배포 DB·네트워크·볼륨 구분, 호스트 포트 없음 |
 | Bash | Git Bash `bash -n ops/ci/run.sh` 구문 검사 통과. 초기 샌드박스의 Git Bash/WSL 실행은 접근 제한으로 실패했고, 구문 검사만 일반 실행 권한에서 재확인 |
 | 운영 영향 | Windows dev/prod 명령을 실행하지 않았고 운영 교체·오너 등록·DB 변경 없음. 기본 샌드박스의 Docker API는 접근 거절. 일반 실행 권한의 별도 일회용 Node 컨테이너에서는 가짜 파일 권한만 시험했으며 실제 앱·DB 로컬 기동 시험과 구분 |
-| 원격 CI | 첫 develop push run은 실패. 아래에 원인·수정을 기록했고 실제 재push 검증은 총괄이 진행 |
+| 원격 CI | develop `f94c6ee`의 run `42174612115` 성공을 GitHub API로 확인. 새 비밀번호/등록 시험을 추가한 다음 run은 아직 미실시 |
 
 ### 실제 CI 1회차 · develop 25496e9
 
@@ -103,8 +106,14 @@ GitHub 공식 Ubuntu 24.04 x64 이미지 목록에서 Docker/Compose/Buildx·Bas
 
 수정은 각 파일 생성 후 명시적 chmod·mode 검사를 추가한 것이다. 웹 컨테이너의 실제 사용자로 비밀 읽기와 `lab_public`의 공개 뷰 조회를 검사하는 단계도 개발/배포 양쪽에 추가했다. 진단 실패에는 단계와 짧은 오류 코드만 출력하며 암호·연결 문자열·파일 내용은 출력하지 않는다. 앱의 호스트명은 `LAB_DB_HOST`를 받으므로 `dev-db`/`smoke-db`를 그대로 사용하고, DB명 `lab`·포트 5432·사용자 `lab_public`을 맞춘다. 제품 앱이나 Windows DB 설정은 바꾸지 않았다.
 
-수정 원인을 확인하기 위해 포트·네트워크·호스트 마운트가 없는 별도 Node Alpine 컨테이너에서 자리표시자 파일만 생성했다. `umask 0077 + writeFile(mode 0444)`의 실제 mode는 **0400**, 명시적 chmod 뒤에는 **0444**임을 검증하고 일회용 컨테이너를 정리했다. 이 결과는 수정의 POSIX 권한 근거이며 새 GitHub run의 ready 200을 아직 증명하지 않는다.
+수정 원인을 확인하기 위해 포트·네트워크·호스트 마운트가 없는 별도 Node Alpine 컨테이너에서 자리표시자 파일만 생성했다. `umask 0077 + writeFile(mode 0444)`의 실제 mode는 **0400**, 명시적 chmod 뒤에는 **0444**임을 검증하고 일회용 컨테이너를 정리했다. 이는 수정의 POSIX 권한 근거이며 실제 hosted 준비 응답의 결과는 다음 회차 기록과 구분한다.
 
-다음 회차는 총괄이 이 수정과 README를 develop에 올려 재시도하는 일이다. main에서는 실제 develop→main 머지 SHA의 성공 push run과 두 파일의 다운로드·해시·load 결과를 Windows 파트와 맞춘다. 초기 오너 등록 중의 운영 교체 시점은 총괄이 관리한다.
+### 실제 CI 2회차 · develop f94c6ee
+
+[run 42174612115](https://github.com/juhyunk0820/lab/actions/runs/42174612115), commit `f94c6ee580a99d49b3a0e7b789b085f3487442e0`, `push/develop`의 **success**를 GitHub API로 확인했다. 기존 Linux 파이프라인의 개발 DB/웹 준비 200, 동일 배포 이미지의 별도 DB smoke·오너 HTTP QA·아티팩트 보관까지 통과한 결과다. API에서 `lab-web-f94c6ee580a99d49b3a0e7b789b085f3487442e0` 한 개, 81,480,857바이트, 조회 시 미만료인 것도 확인했다. 총괄은 이 아티팩트를 실제 Windows로 받아 검증 완료했다고 인계했다. Windows 다운로드·검증은 총괄의 결과이며 이 담당이 운영 교체를 수행했다는 뜻은 아니다.
+
+이 성공 commit 이후 새 `web/lib/access-password-policy.test.mjs`와 `ops/owner/owner-setup.test.mjs`를 CI에 추가했다. 후자는 Windows 전용 호출을 포함하므로 별도 hosted Windows 작업을 두고 Linux 이미지 검사 작업의 선행 조건으로 연결했다. 시험 소스·제품 비밀번호 정책·등록 GUI 파일은 소유 세션의 변경을 그대로 사용하며 이 담당에서 수정하지 않았다. **새 시험까지 포함한 hosted run과 현 기기의 GUI 버튼 회귀는 아직 이 성공 결과에 포함되지 않는다.**
+
+다음 회차는 총괄이 등록 도구·정책·시험 파일과 CI 변경을 함께 develop에 올려 두 작업의 성공을 확인하는 일이다. main에서는 실제 develop→main 머지 SHA의 성공 push run과 두 파일의 다운로드·해시·load 결과를 Windows 파트와 맞춘다. 초기 오너 등록과 운영 교체 시점은 총괄이 관리한다. 원격 required checks를 설정한다면 `Windows owner registration`과 `Linux tests and one release image` 두 작업의 이름·의존성에 맞춰 검토한다.
 
 담당 파일 제한에 따라 STATUS는 수정하지 않았다. Git commit/push/dispatch·원격 설정 변경·다른 세션 연락은 수행하지 않았다.

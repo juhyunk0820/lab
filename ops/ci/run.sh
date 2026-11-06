@@ -55,7 +55,11 @@ npm --version
   npm run typecheck
   npm run check:content
 )
-node --test web/lib/access.test.mjs web/lib/access-theme.test.mjs ops/ci/artifact.test.mjs
+node --test \
+  web/lib/access.test.mjs \
+  web/lib/access-theme.test.mjs \
+  web/lib/access-password-policy.test.mjs \
+  ops/ci/artifact.test.mjs
 
 # Six unrelated disposable passwords; host directories remain 0700. Only the
 # public password file is 0444 so the image's non-root UID can read its bind mount.

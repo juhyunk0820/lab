@@ -18,7 +18,7 @@ Windows PowerShell 7에서 아래 절차를 사용한다. DB 초기화 도구는
 - **개발**. Windows와 맥북 모두 [웹 개발 안내](web/README.md)의 잠금 파일을 쓴다. Docker 실시간 소스 동기화는 별도 터미널에서 `docker compose -p lab-dev -f compose.dev.yaml watch --no-up`으로 시작한다. 다른 컴퓨터에서 작업할 때는 [Git 인계와 사설 관리](docs/04-two-computers.md)를 참고한다.
 - **맥북에서 웹과 개발 DB 같이 실행**. Docker Desktop을 시작하고 저장소 루트에서 최초 1회 `sh ops/db/lab-dev.sh init`을 실행한 뒤 `sh ops/db/lab-dev.sh up`으로 기동한다. `sh ops/db/lab-dev.sh check`로 웹과 DB를 점검하고, `sh ops/db/lab-dev.sh watch`로 소스 변경을 반영한다. 맥북의 개발 데이터는 그 기기의 전용 볼륨에 보관한다. [환경별 설치·검증](docs/database.md)
 - **운영**. 배포 이미지만 교체한다. DB 볼륨·계정은 개발 환경과 분리한다. 로그인·초안·운영 로그는 임시 외부 입구가 차단한다. 공개 주소는 터널 기동 로그의 `https://…trycloudflare.com`에서 확인하며 재시작 시 바뀔 수 있다.
-- **오너 등록**. 데스크탑의 개인 터미널에서 `node ops/owner/setup-owner.mjs "$env:USERPROFILE/.lab-server/lab-prod/owner.json"`을 실행해 아이디와 비밀번호를 비공개로 입력한다. `./ops/Start-Lab.ps1 -Environment prod -PublicPreview`를 다시 실행한 후 [오너 로그인](http://127.0.0.1:13180/login)을 연다. 사설·고정 HTTPS로 바꿀 때는 `LAB_OWNER_ORIGIN`도 해당 출처로 설정한다.
+- **오너 등록**. 데스크탑에서 [등록 창](ops/owner/Register-Owner.cmd)을 실행해 아이디와 비밀번호(10~32자)를 입력한다. 초록색 저장 완료 안내 후 창을 닫는다. 자세한 오류 설명은 [오너 등록 안내](ops/owner/README.md)에 있다. 운영 앱에 자격 파일을 연결한 뒤 [오너 로그인](http://127.0.0.1:13180/login)에서 관리 → 서버 로그를 연다. 사설·고정 HTTPS로 바꿀 때는 `LAB_OWNER_ORIGIN`도 해당 출처로 설정한다.
 - **감시**. 검증한 배포 이미지를 기동한 뒤 `./ops/Enable-LabMonitor.ps1`로 현재 사용자의 감시 대상을 갱신한다. 새 이미지가 배포되면 다시 실행해 허용할 이미지 ID를 갱신한다. 등록된 웹의 생존 응답과 별개로 DB 준비 상태를 조회할 수 있다.
 - **공개 종료**. `docker compose -p lab-prod -f compose.yaml -f compose.preview.yaml stop preview-tunnel`로 외부 입구만 닫는다. 프로젝트·볼륨을 일괄 삭제하는 명령은 사용하지 않는다.
 
@@ -32,6 +32,7 @@ Windows PowerShell 7에서 아래 절차를 사용한다. DB 초기화 도구는
 | 오너·로그 | [계정과 권한](docs/design/owner-viewer.md) · [호스트 로그 수집기](ops/collect-events.mjs) |
 | DB | [버전, 데이터 경계, 백업·복원](docs/database.md) |
 | 서버 복구 | [감시기와 장애 시험](docs/design/server.md) |
+| 개발에서 운영으로 배포 | [feat → develop → main, GitHub Actions와 데스크탑 자동 배포](docs/delivery.md) |
 | NAS 이전·백업 | [이전 계획과 재현 시험](docs/design/release.md) |
 | 전체 순서 | [로드맵](docs/00-lab-roadmap.md) |
 

@@ -110,8 +110,9 @@ MVP에서 로그·배포·장애를 관리한다는 뜻은 **조회, 연결, 메
 
 ### 설치와 Compose 계약
 
-- 사용자가 개인 대화형 터미널에서 `node ops/owner/setup-owner.mjs "<저장소 밖 owner.json 절대 경로>"`를 실행한다. [설치 도구](../../ops/owner/setup-owner.mjs)는 ID와 비밀번호를 두 번 받고, 비밀번호·난수·해시를 출력하지 않는다. 비밀번호는 15~128자다. 기존 파일·저장소 내부 경로·비대화형 입력을 거절하며, Unix 0600 또는 현재 Windows 사용자만 읽는 ACL을 설정한다. 상위 폴더는 먼저 준비한다.
-- 자격 파일은 `{ "version": 1, "username": "<오너 ID>", "password": { "algorithm": "scrypt", "salt": "<32바이트 hex>", "hash": "<64바이트 hex>" } }` 형식이다. 평문 비밀번호를 저장하지 않는다. 실제 파일은 Git·이미지·채팅에 넣지 않는다.
+- Windows에서는 [등록 폼](../../ops/owner/Register-Owner.ps1) 또는 [CMD 진입점](../../ops/owner/Register-Owner.cmd)을 한 번 실행한다. 한 폼에서 ID·비밀번호·재확인과 진행·오류·저장 결과를 보여준다. 비밀번호는 가리고 비공개 자식 stdin으로만 전달한다. 중복 창·자동 재실행은 없다. [등록 안내](../../ops/owner/README.md)에 실행·복구·검증을 기록한다.
+- 신규 비밀번호는 **유니코드 코드포인트 기준 10~32자**다. GUI·터미널·로그인 서버가 같은 기준을 사용한다. HTML의 유니코드 `pattern`도 같고, UTF-16 `maxlength`는 이모지 32개를 막지 않도록 64다. 터미널 대안 `node ops/owner/setup-owner.mjs "<저장소 밖 owner.json 절대 경로>"`는 별표 입력과 명확한 오류 코드를 제공한다. 누락된 상위 폴더를 만들고 기존 파일·저장소 내부·realpath 우회는 거절한다. Unix 0600 또는 현재 Windows 사용자 전용 ACL을 먼저 설정한다.
+- 신규 자격도 `{ "version": 1, "username": "<오너 ID>", "passwordPolicy": { "version": 1, "minCodePoints": 10, "maxCodePoints": 32 }, "password": { "algorithm": "scrypt", "salt": "<32바이트 hex>", "hash": "<64바이트 hex>" } }` 형식이다. 기존 서버가 선택적 메타데이터를 무시하므로 즉시 10자 로그인이 가능하다. 정책 메타데이터가 없는 기존 v1은 재설정 전까지 10~128자 로그인을 유지한다. 기존 파일을 자동 변환하거나 덮어쓰지 않는다. 평문 비밀번호·난수·해시는 출력하지 않고 실제 파일은 Git·이미지·채팅에 넣지 않는다.
 - 서버에 `LAB_OWNER_CREDENTIALS_FILE=/run/secrets/lab_owner_credentials`, `LAB_OWNER_ORIGIN=http://127.0.0.1:13180`을 준다. Compose secret 이름/target은 `lab_owner_credentials`, 호스트 입력은 저장소 밖 파일이다. 어느 설정이든 없거나 잘못되면 기본 거부한다. 공개용으로 바꾸면 Origin을 실제 HTTPS 출처 하나로 고정한다. 요청의 Host·forwarded 헤더로 신뢰 출처를 정하지 않는다.
 - HTTP는 `127.0.0.1`·`localhost`·`::1` 루프백 시험만 허용하며 이 경우 쿠키에서 Secure를 생략한다. 외부 HTTP 출처는 설정 자체를 거절한다. HTTPS에서는 Secure를 적용한다. **현재 외부 입구에 관리자 경로를 열지 않는 정책은 총괄의 공개 allowlist에서 따로 강제한다.**
 - 비밀번호를 바꾸거나 복구할 때는 콘솔에서 새 파일을 만들고 secret을 교체한다. 기존 파일을 덮어쓰는 설치 기능·웹 등록·웹 비밀번호 재설정은 없다. Compose bind secret 교체는 컨테이너 재생성이 필요할 수 있다. Windows 파일을 Linux 컨테이너의 비루트 계정이 읽는지도 실제 마운트 후 확인한다.
@@ -144,6 +145,8 @@ MVP에서 로그·배포·장애를 관리한다는 뜻은 **조회, 연결, 메
 - `node --test web/lib/access.test.mjs`: **10개 통과**. 익명·위조·비오너, 7개 메서드, ID/비밀번호, Origin/CSRF, 세션 만료·로그아웃·자격 교체, 시도 제한, 로그 튜플·신선도·출력 필드·100건 상한, HTTPS Secure 속성을 검사했다. Node 검사에서만 Next의 빌드 표식을 대체하며 제품의 우회 모드는 없다.
 - `node ops/owner/qa-owner.mjs`: **실제 Next standalone HTTP 18개 통과**. 웹 빌드가 먼저 필요하다. 별도 루프백 포트·임시 무작위 QA 자격·임시 스냅샷을 만들고 로그인·관리·로그·로그아웃·위조·제한을 검사한 뒤 프로세스와 파일을 정리한다. 자격 값을 출력하지 않는다. 기본 샌드박스의 루프백 EACCES 후 정상 권한 검토로 재실행해 통과했다.
 - TypeScript 검사와 설치/QA 스크립트 구문 검사를 통과했다. [미설정 HTTP 검사](../../web/lib/access.http.test.mjs)는 미설정 로컬 앱을 대상으로 별도 실행할 수 있다.
+- 등록 회귀 검사 **8개 통과**. Windows PowerShell 5.1·pwsh 7에서 원래 버튼 이벤트 1회 → 임시 파일 생성 → 재등록 잠금·비밀번호 칸 비우기 → 닫기를 숨겨진 폼으로 확인했다. Node 경로가 2개 반환되던 원인을 수정했다. 파일 ACL·UTF-8 파이프·기존 파일 보존·realpath·9/10/32/33자·CI 난수 32자도 확인했다. 사용자 창은 열지 않았다.
+- 정책·테마·접근 검사 **16개 통과**, 타입 검사 통과. 신규 9/10/32/33 코드포인트와 기존 v1의 33~128자 호환을 실제 서버 함수·로그인 HTML 패턴으로 확인했다. `qa-owner.mjs --minimum-policy`로 임시 10자와 선택적 정책 메타데이터의 기존 standalone 인증 HTTP **18개 통과**도 확인했다. 이 명시적 호환 모드는 이전 빌드의 테마 검사를 제외하며, 일반 QA 명령은 테마/CSP 검사를 그대로 유지한다.
 - 테마 수정 후 `node --test web/lib/access-theme.test.mjs web/lib/access.test.mjs` **15개 통과**, 타입 검사 통과. 생성된 세 화면의 실제 스크립트를 실행해 테마 저장·복원·토글·다른 탭·저장소 차단을 확인했고, 공개 초기화 코드와 일치·nonce 응답별 변경·사설 상태 미접근·미설정 안내 HTML을 검사했다. 이 검사는 DOM 실행 문맥에서의 자동 검사이며 수정 후 실제 브라우저·최종 배포 QA를 대신하지 않는다. HTTP QA 도구도 새 nonce/테마/헤더 검사를 포함하도록 갱신했다.
 - **미실시:** 실 사용자 비공개 설치, Windows ACL 설치 동선의 실제 대화형 실행, 실 비밀번호의 Docker secret 읽기, 실제 브라우저 HTTPS 쿠키·다중 기기, 실제 로그 수집원·감사 저장·초안·CSRF를 포함한 향후 쓰기 기능. QA는 실 운영 계정·데이터·OAuth에 연결하지 않았다.
 

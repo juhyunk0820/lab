@@ -1,7 +1,17 @@
 import "server-only";
 import { accessError, requireOwner } from "./access";
 import { escapeHtml, ownerHtml } from "./access-html";
-import { readOwnerLogSnapshot } from "./access-logs";
+import { eventDescriptions, readOwnerLogSnapshot, recentEventGroups } from "./access-logs";
+
+const seoulTime = new Intl.DateTimeFormat("ko-KR", {
+  timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit",
+  hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+});
+const levelNames = { INFO: "정보", WARN: "주의", ERROR: "오류" };
+
+function eventTime(at: string) {
+  return `<time datetime="${escapeHtml(at)}">${seoulTime.format(new Date(at))}</time>`;
+}
 
 export async function adminRead(request: Request): Promise<Response> {
   const session = await requireOwner(request);
@@ -15,6 +25,12 @@ export async function adminRead(request: Request): Promise<Response> {
   const snapshot = await readOwnerLogSnapshot(request);
   if (snapshot instanceof Response) return snapshot;
   const labels = { disconnected: "로그 수집 미연결", invalid: "수집 데이터 확인 필요", stale: "수집이 오래되었습니다", empty: "수집 완료 · 이벤트 없음", fresh: "최근 수집 완료" };
-  const rows = snapshot.events.map((event) => `<tr><td>${escapeHtml(event.at)}</td><td>${event.level}</td><td>${escapeHtml(event.event)}</td></tr>`).join("");
-  return ownerHtml("서버 로그", `${toolbar}<h1>서버 로그</h1><p>프로젝트 <strong>lab-prod</strong> / 환경 <strong>prod</strong> / 서비스 <strong>web</strong></p><p class="status" role="status">${labels[snapshot.state]}</p>${snapshot.collectedAt ? `<p class="muted">마지막 수집: ${escapeHtml(snapshot.collectedAt)} (UTC)</p>` : ""}<p class="muted">등록된 이벤트 코드만 표시합니다. 원본 로그·자유 텍스트·비밀값은 제공하지 않습니다.</p>${snapshot.truncated ? '<p class="muted">최근 100건만 표시합니다.</p>' : ""}${rows ? `<div class="table" tabindex="0" role="region" aria-label="서버 이벤트"><table><thead><tr><th>시각 (UTC)</th><th>등급</th><th>이벤트</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="muted">표시할 이벤트가 없습니다. 위의 수집 상태를 확인해 주세요.</p>'}`, request.method, "/admin/logs");
+  const rows = recentEventGroups(snapshot.events).map((group) => {
+    const latest = group[0];
+    const [title, description] = eventDescriptions[latest.event];
+    const repeated = group.length > 1;
+    const times = repeated ? `<ul>${group.map((row) => `<li>${eventTime(row.at)}</li>`).join("")}</ul>` : "";
+    return `<li class="log-entry"><div class="log-meta">${eventTime(latest.at)}<span class="log-level" data-level="${latest.level}">${levelNames[latest.level]}</span></div><div><strong>${title}</strong>${repeated ? ` <span class="muted">· ${group.length}회</span>` : ""}<p>${description}</p><details><summary>${repeated ? "점검 시각과 이벤트 코드" : "이벤트 코드"}</summary><code>${latest.event}</code>${times}</details></div></li>`;
+  }).join("");
+  return ownerHtml("서버 로그", `${toolbar}<h1>서버 로그</h1><p>Lab 운영 웹 <span class="muted">· 한국 시각 (KST)</span></p><p class="status" role="status">${labels[snapshot.state]}</p>${snapshot.collectedAt ? `<p class="muted">마지막 수집 ${eventTime(snapshot.collectedAt)}</p>` : ""}${snapshot.state === "stale" ? "<p>마지막 수집 후 5분이 지났습니다. 데스크탑의 감시 작업을 확인하세요.</p>" : ""}${rows ? `<h2>최근 이벤트</h2><ol class="log-list" aria-label="최근 서버 이벤트, 최신순">${rows}</ol>` : '<p class="muted">표시할 이벤트가 없습니다.</p>'}`, request.method, "/admin/logs");
 }

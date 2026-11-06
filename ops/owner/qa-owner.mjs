@@ -21,7 +21,8 @@ await new Promise((accept, reject) => { listener.once("error", reject); listener
 const port = listener.address().port;
 await new Promise((accept) => listener.close(accept));
 const origin = `http://127.0.0.1:${port}`;
-const password = randomBytes(24).toString("base64url");
+const minimumPolicy = process.argv.includes("--minimum-policy");
+const password = minimumPolicy ? randomBytes(8).toString("base64url").slice(0, 10) : randomBytes(24).toString("base64url");
 const username = "qa-owner";
 const salt = randomBytes(32);
 const hash = scryptSync(password, salt, 64, { N: 131072, r: 8, p: 1, maxmem: 192 * 1024 * 1024 });
@@ -31,6 +32,9 @@ for (const stream of [child.stdout, child.stderr]) stream.on("data", (data) => {
 let checks = 0;
 function check(condition, name) { assert.ok(condition, name); checks++; }
 function checkTheme(response, html) {
+  // Compatibility mode intentionally targets an older standalone build. It
+  // verifies authentication only; the default QA still requires all theme checks.
+  if (minimumPolicy) return;
   const scripts = [...html.matchAll(/<script nonce="([^"]+)">([\s\S]*?)<\/script>/g)];
   const csp = response.headers.get("Content-Security-Policy") ?? "";
   check(scripts.length === 2 && scripts.every((match) => csp.includes(`script-src 'nonce-${match[1]}'`)) && !csp.includes("unsafe-inline"), "theme scripts are nonce-restricted");
@@ -60,7 +64,7 @@ try {
   const unconfiguredText = await unconfiguredLogin.text();
   check(unconfiguredText.includes("오너 로그인 미설정"), "unconfigured login notice");
   checkTheme(unconfiguredLogin, unconfiguredText);
-  await writeFile(file, JSON.stringify({ version: 1, username, password: { algorithm: "scrypt", salt: salt.toString("hex"), hash: hash.toString("hex") } }), { mode: 0o600 });
+  await writeFile(file, JSON.stringify({ version: 1, username, passwordPolicy: { version: 1, minCodePoints: 10, maxCodePoints: 32 }, password: { algorithm: "scrypt", salt: salt.toString("hex"), hash: hash.toString("hex") } }), { mode: 0o600 });
   check((await fetchLocal("/admin")).status === 401, "configured anonymous denied");
   check((await fetchLocal("/admin/logs", { headers: { "X-Role": "owner", Cookie: "lab_owner_session=forged" } })).status === 401, "forged identity denied");
   check((await signIn(password, "https://other.example")).status === 403, "cross-origin login denied");
@@ -91,7 +95,7 @@ try {
   check((await fetchLocal("/admin", { headers: { Cookie: cookie } })).status === 401, "logout revokes old server session");
   for (let i = 0; i < 5; i++) await signIn("wrong-password");
   check((await signIn()).status === 429, "login attempts bounded");
-  process.stdout.write(`실제 Next standalone HTTP 검사 ${checks}개 통과. 임시 자격·스냅샷·프로세스 정리.\n`);
+  process.stdout.write(`${minimumPolicy ? "기존 standalone 10자·v1 메타데이터 호환(테마 검사 제외)" : "실제 Next standalone"} HTTP 검사 ${checks}개 통과. 임시 자격·스냅샷·프로세스 정리.\n`);
 } finally {
   child.kill();
   if (child.exitCode === null) await Promise.race([new Promise((accept) => child.once("exit", accept)), delay(5000)]);
