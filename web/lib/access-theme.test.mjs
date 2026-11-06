@@ -186,6 +186,9 @@ test("item selection, outside pointer and focus departure close a nonmodal navig
   assert.equal(state.links[0].attrs["aria-current"], undefined);
   state.brand.dispatch("click");
   assert.equal(state.window.lastScroll.top, 0);
+  assert.equal(state.window.location.hash, "");
+  assert.equal(state.links[0].attrs["aria-current"], "page");
+  assert.equal(state.links[3].attrs["aria-current"], undefined);
   state.window.location.pathname = "/projects/example";
   state.window.location.hash = "";
   state.window.dispatch("popstate");

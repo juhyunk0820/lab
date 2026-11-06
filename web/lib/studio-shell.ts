@@ -88,7 +88,11 @@ export function installStudioControls(): () => void {
   }
   function home() {
     closeMenu();
-    if (window.location.pathname === "/") window.scrollTo({ top: 0, behavior: "auto" });
+    if (window.location.pathname === "/") {
+      if (window.location.hash) window.location.hash = "";
+      window.scrollTo({ top: 0, behavior: "auto" });
+      syncLocation();
+    }
   }
   function selectLink(event: Event) {
     const link = (event.target as Element | null)?.closest?.("a[href]");
@@ -152,7 +156,7 @@ export const STUDIO_SHELL_CSS = `
 .studio-control-label{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 .studio-moon,.studio-menu-cross{display:none}[data-theme=dark] .studio-sun{display:none}[data-theme=dark] .studio-moon{display:block}
 .studio-menu-toggle[aria-expanded=true] .studio-menu-bars{display:none}.studio-menu-toggle[aria-expanded=true] .studio-menu-cross{display:block}
-.studio-menu{position:absolute;inset-inline-end:clamp(16px,2vw,28px);top:calc(100% + 8px);width:min(340px,calc(100vw - 32px));max-height:calc(100dvh - 92px);overflow:auto;padding:12px;border:1px solid var(--edge);border-radius:6px;background:var(--paper);box-shadow:0 12px 32px #00000016}
+.studio-menu{position:absolute;inset-inline-end:clamp(16px,2vw,28px);top:calc(100% + 8px);width:min(340px,calc(100% - 32px));max-height:calc(100dvh - 92px);overflow:auto;padding:12px;border:1px solid var(--edge);border-radius:6px;background:var(--paper);box-shadow:0 12px 32px #00000016}
 .studio-menu-title{margin:2px 10px 10px;color:var(--muted);font-size:11px}
 .studio-menu .site-nav{display:grid;gap:4px;margin:0;padding:0}
 .studio-menu .site-nav a{display:flex;align-items:center;min-height:44px;padding:10px 12px;border:1px solid transparent;border-radius:4px;color:var(--muted);font-size:13px;text-decoration:none}
@@ -161,7 +165,7 @@ export const STUDIO_SHELL_CSS = `
 .studio-menu .site-nav .studio-account-link{margin-top:8px;border-top-color:var(--edge);color:var(--ink)}
 .site-header [hidden]{display:none!important}.site-header :where(a,button):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 :root{scroll-padding-top:90px}.skip-link{z-index:100}
-@media(max-width:480px){.studio-header-inner{min-height:62px;padding-inline:14px;gap:10px}.studio-brand{gap:7px;font-size:15px}.studio-brand>svg,.studio-brand>span>svg{width:29px;height:29px}.studio-actions{gap:7px}.studio-menu{inset-inline-end:14px;width:min(340px,calc(100vw - 28px))}.site-content{width:calc(100% - 28px);padding-top:16px}}
+@media(max-width:480px){.studio-header-inner{min-height:62px;padding-inline:14px;gap:10px}.studio-brand{gap:7px;font-size:15px}.studio-brand>svg,.studio-brand>span>svg{width:29px;height:29px}.studio-actions{gap:7px}.studio-menu{inset-inline-end:14px;width:min(340px,calc(100% - 28px))}.site-content{width:calc(100% - 28px);padding-top:16px}}
 `;
 
 /** Uses only fixed UI strings and a trusted server boolean; no input is echoed. */
