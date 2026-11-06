@@ -148,6 +148,11 @@ docker --context default run --rm --name "$project-owner-qa" --label "io.lab.ci.
   '
 [[ $(docker --context default image inspect "$LAB_CI_IMAGE" --format '{{.Id}}') == "$image_id" ]] || die 'Image tag changed during tests.'
 
+printf '%s\n' 'Check the bounded owner gateway with synthetic credentials on separate Docker networks.'
+docker --context default pull --platform "$platform" node:24-alpine
+docker --context default pull --platform "$platform" nginx:stable-alpine
+node ops/owner/qa-public-owner.mjs
+
 if [[ $LAB_CI_PUBLISH == true ]]; then
   [[ $GITHUB_REPOSITORY == "$repository" && ( $GITHUB_REF == "refs/heads/$production" || $GITHUB_REF == "refs/heads/$development" ) && $GITHUB_EVENT_NAME == push ]] || die 'Artifact export is restricted to development/production pushes in the source repository.'
   mkdir "$LAB_CI_ROOT/artifact"

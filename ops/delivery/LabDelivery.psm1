@@ -356,22 +356,57 @@ function Assert-DeliveryPreserved {
   }
 }
 
+function Get-DeliveryPublicOwnerOrigin {
+  param([string]$Setting)
+  if (-not $Setting) { return $null }
+  $settings = @($Setting.Split(','))
+  if ($settings.Count -gt 2 -or @($settings | Select-Object -Unique).Count -ne $settings.Count) { throw 'Invalid owner origin list; manual configuration reconciliation required.' }
+  $primary = $null
+  for ($index = 0; $index -lt $settings.Count; $index++) {
+    $origin = $null
+    if (-not [Uri]::TryCreate($settings[$index], [UriKind]::Absolute, [ref]$origin)) { throw 'Invalid owner origin; manual configuration reconciliation required.' }
+    $loopback = $origin.Host -in @('localhost','127.0.0.1','[::1]')
+    if ($settings[$index] -cne $origin.GetLeftPart([UriPartial]::Authority) -or $origin.UserInfo -or $origin.AbsolutePath -cne '/' -or $origin.Query -or $origin.Fragment -or $origin.Host.Contains('*') -or
+        ($index -gt 0 -and -not $loopback) -or ($origin.Scheme -cne 'https' -and -not ($origin.Scheme -ceq 'http' -and $loopback))) {
+      throw 'Invalid owner origin; manual configuration reconciliation required.'
+    }
+    if ($index -eq 0 -and -not $loopback) { $primary = $origin }
+  }
+  return $primary
+}
+
 function Test-DeliveryProduction {
   param([hashtable]$Stack, [string]$ImageId)
   $web = Get-DeliveryContainer 'lab-prod' 'web'
   if ($web.Image -cne $ImageId) { throw 'Production web does not use the expected actual image ID.' }
   Invoke-LabHttpValidation 13180 'production'
   if ($Stack.gateway) {
-    foreach ($case in @(@('/',200), @('/projects',200), @('/admin',404), @('/admin/logs',404), @('/login',404), @('/health/live',404), @('/health/ready',404), @('/api',404), @('/%2e%2e/admin','(?:400|404)'))) {
+    $setting = if ($Stack.environment.ContainsKey('LAB_OWNER_ORIGIN')) { $Stack.environment.LAB_OWNER_ORIGIN } else { '' }
+    $publicOwner = Get-DeliveryPublicOwnerOrigin $setting
+    # Only the configured exact public authority is sent. Never infer it from a
+    # wildcard, source template, incoming Host, forwarded header or tunnel log.
+    $hostArguments = if ($publicOwner) { @('--header',('Host: ' + $publicOwner.Authority)) } else { @() }
+    $loginStatus = if ($publicOwner) { 200 } else { 404 }
+    $adminStatus = if ($publicOwner) { 401 } else { 404 }
+    $cases = @(@('/',200), @('/projects',200), @('/admin',$adminStatus), @('/admin/logs',$adminStatus), @('/login',$loginStatus), @('/health/live',404), @('/health/ready',404), @('/api',404), @('/api/auth',404), @('/admin/restart',404), @('/admin/logs/export',404), @('/%2e%2e/admin','(?:400|404)'))
+    if ($publicOwner) { $cases += @(@('/login/submit',405), @('/logout',405)) }
+    foreach ($case in $cases) {
       $matched = $false
       $attempts = 1
       if ($case[1] -eq 200) { $attempts = 10 } # Existing Nginx DNS cache can outlive the web replacement.
       for ($attempt = 0; $attempt -lt $attempts; $attempt++) {
-        $response = Invoke-DeliveryDocker @('exec',$Stack.gateway.Id,'wget','-T','5','-S','-O','/dev/null',('http://127.0.0.1:8080' + $case[0])) -AllowFailure
-        if (($response.output + "`n" + $response.error) -match ('HTTP/1\.[01] ' + $case[1] + '(?: |\r|\n)')) { $matched = $true; break }
+        $response = Invoke-DeliveryDocker (@('exec',$Stack.gateway.Id,'wget','-T','5','-S','-O','/dev/null') + $hostArguments + @('http://127.0.0.1:8080' + $case[0])) -AllowFailure
+        $reply = $response.output + "`n" + $response.error
+        if ($reply -match ('HTTP/1\.[01] ' + $case[1] + '(?: |\r|\n)') -and (-not $publicOwner -or $reply -match '(?i)Cache-Control:\s*[^\r\n]*no-store')) { $matched = $true; break }
         if ($attempt + 1 -lt $attempts) { Start-Sleep -Seconds 2 }
       }
       if (-not $matched) { throw "Public gateway permission boundary verification failed for $($case[0])." }
+    }
+    if ($publicOwner) {
+      foreach ($path in @('/login','/admin','/admin/logs')) {
+        $response = Invoke-DeliveryDocker @('exec',$Stack.gateway.Id,'wget','-T','5','-S','-O','/dev/null','--header','Host: untrusted.example.invalid','--header',('X-Forwarded-Host: ' + $publicOwner.Authority),('http://127.0.0.1:8080' + $path)) -AllowFailure
+        if (($response.output + "`n" + $response.error) -notmatch 'HTTP/1\.[01] 404(?: |\r|\n)') { throw 'Public gateway accepted an unconfigured Host or forwarded authority.' }
+      }
     }
   }
   Assert-DeliveryPreserved $Stack

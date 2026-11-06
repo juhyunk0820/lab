@@ -10,7 +10,7 @@ const ATTEMPT_WINDOW = 15 * 60 * 1000;
 const COOKIE = "lab_owner_session";
 const SCRYPT = { N: 131072, r: 8, p: 1, maxmem: 192 * 1024 * 1024 };
 
-type OwnerConfig = { username: string; salt: string; hash: string; origin: string; secure: boolean; fingerprint: string; passwordMaxCodePoints: number };
+type OwnerConfig = { username: string; salt: string; hash: string; origins: string[]; fingerprint: string; passwordMaxCodePoints: number };
 type OwnerSession = { owner: string; fingerprint: string; expiresAt: number; idleUntil: number; csrf: string };
 type AuthStore = { sessions: Map<string, OwnerSession>; forms: Map<string, number>; attempts: number[]; hashing: boolean };
 const storeKey = Symbol.for("lab.owner.auth.v1");
@@ -38,10 +38,19 @@ async function loadConfig(): Promise<OwnerConfig | null> {
     const path = process.env.LAB_OWNER_CREDENTIALS_FILE;
     const originSetting = process.env.LAB_OWNER_ORIGIN;
     if (!path || !isAbsolute(path) || !originSetting) return null;
-    const origin = new URL(originSetting);
-    const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname);
-    if (origin.username || origin.password || origin.pathname !== "/" || origin.search || origin.hash) return null;
-    if (origin.protocol !== "https:" && !(origin.protocol === "http:" && loopback)) return null;
+    // Keep the existing Compose/delivery variable. One exact primary origin can
+    // optionally be followed by one explicit loopback management origin.
+    // There is no wildcard, request-Host inference or forwarded-header trust.
+    const settings = originSetting.split(",");
+    if (settings.length > 2) return null;
+    const origins = settings.map((setting, index) => {
+      const origin = new URL(setting);
+      const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname);
+      if (setting !== origin.origin || origin.username || origin.password || origin.hostname.includes("*") || (index > 0 && !loopback)
+        || (origin.protocol !== "https:" && !(origin.protocol === "http:" && loopback))) throw new Error("Invalid owner origin");
+      return origin.origin;
+    });
+    if (new Set(origins).size !== origins.length) return null;
     if ((await stat(path)).size > 4096) return null;
     const raw = await readFile(path, "utf8");
     if (Buffer.byteLength(raw) > 4096) return null;
@@ -52,8 +61,8 @@ async function loadConfig(): Promise<OwnerConfig | null> {
     if (policy !== undefined && (policy?.version !== 1 || policy?.minCodePoints !== 10 || policy?.maxCodePoints !== 32)) return null;
     return {
       username: parsed.username, salt: parsed.password.salt, hash: parsed.password.hash,
-      origin: origin.origin, secure: origin.protocol === "https:",
-      fingerprint: digest(`${raw}\n${origin.origin}`),
+      origins,
+      fingerprint: digest(`${raw}\n${origins.join(",")}`),
       passwordMaxCodePoints: policy === undefined ? 128 : 32,
     };
   } catch { return null; }
@@ -69,6 +78,7 @@ export async function getOwnerPasswordPolicy(): Promise<{ minCodePoints: number;
 }
 
 function cookieToken(cookieHeader: string | null): string | null {
+  if (Buffer.byteLength(cookieHeader ?? "") > 4096) return null;
   const values = (cookieHeader ?? "").split(";").map((part) => part.trim()).filter((part) => part.startsWith(`${COOKIE}=`));
   if (values.length !== 1) return null;
   const token = values[0].slice(COOKIE.length + 1);
@@ -109,6 +119,17 @@ export function privateHeaders(): Headers {
   });
 }
 
+/** Bound direct requests too; the public proxy applies its own limits first. */
+export function requestEnvelopeError(request: Request): Response | null {
+  const url = new URL(request.url);
+  let headerBytes = 0;
+  for (const [key, value] of request.headers) headerBytes += Buffer.byteLength(key) + Buffer.byteLength(value) + 4;
+  if (headerBytes > 8192) return accessError(request, 431, "HEADERS_TOO_LARGE", "요청 헤더가 너무 큽니다.");
+  if (url.search.length > 2048) return accessError(request, 414, "QUERY_TOO_LARGE", "조회 조건이 너무 깁니다.");
+  if (request.headers.has("next-action")) return accessError(request, 405, "ACTION_NOT_AVAILABLE", "이 요청은 제공하지 않습니다.");
+  return null;
+}
+
 export function accessError(request: Request, status: number, code: string, message: string): Response {
   const headers = privateHeaders();
   headers.set("Content-Type", "application/json; charset=utf-8");
@@ -116,13 +137,16 @@ export function accessError(request: Request, status: number, code: string, mess
 }
 
 export async function requireOwner(request: Request): Promise<OwnerSession | Response> {
+  const invalid = requestEnvelopeError(request);
+  if (invalid) return invalid;
   if (!await loadConfig()) return accessError(request, 503, "OWNER_AUTH_NOT_CONFIGURED", "오너 로그인 설정이 완료되지 않았습니다.");
   return await getOwnerSession(request.headers.get("cookie")) ?? accessError(request, 401, "OWNER_AUTH_REQUIRED", "오너 로그인이 필요합니다.");
 }
 
 export async function readSmallForm(request: Request): Promise<URLSearchParams | null> {
-  if (!request.headers.get("content-type")?.startsWith("application/x-www-form-urlencoded")) return null;
-  if (Number(request.headers.get("content-length") ?? 0) > 4096 || !request.body) return null;
+  if (!/^application\/x-www-form-urlencoded(?:;\s*charset=utf-8)?$/i.test(request.headers.get("content-type") ?? "")) return null;
+  const length = request.headers.get("content-length");
+  if ((length !== null && (!/^\d{1,4}$/.test(length) || Number(length) > 4096)) || !request.body) return null;
   const reader = request.body.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
@@ -153,11 +177,15 @@ function redirectResponse(location: string, cookie?: string): Response {
 }
 
 export async function loginOwner(request: Request): Promise<Response> {
+  const invalid = requestEnvelopeError(request);
+  if (invalid) return invalid;
   const config = await loadConfig();
   if (!config) return accessError(request, 503, "OWNER_AUTH_NOT_CONFIGURED", "오너 로그인 설정이 완료되지 않았습니다.");
-  if (request.headers.get("origin") !== config.origin) return accessError(request, 403, "ORIGIN_REJECTED", "로그인 화면에서 다시 시도해 주세요.");
+  const origin = request.headers.get("origin") ?? "";
+  if (!config.origins.includes(origin)) return accessError(request, 403, "ORIGIN_REJECTED", "로그인 화면에서 다시 시도해 주세요.");
+  if (new URL(request.url).search) return accessError(request, 400, "INVALID_FORM", "로그인 입력을 확인해 주세요.");
   const form = await readSmallForm(request);
-  if (!form || ["username", "password", "csrf"].some((key) => form.getAll(key).length !== 1)) return accessError(request, 400, "INVALID_FORM", "로그인 입력을 확인해 주세요.");
+  if (!form || [...form.keys()].some(key => !["username", "password", "csrf"].includes(key)) || ["username", "password", "csrf"].some((key) => form.getAll(key).length !== 1)) return accessError(request, 400, "INVALID_FORM", "로그인 입력을 확인해 주세요.");
   const csrf = form.get("csrf")!;
   prune();
   const formKey = digest(csrf);
@@ -190,7 +218,7 @@ export async function loginOwner(request: Request): Promise<Response> {
     const now = Date.now();
     store.sessions.set(digest(token), { owner: config.username, fingerprint: config.fingerprint, expiresAt: now + ABSOLUTE_TTL, idleUntil: now + IDLE_TTL, csrf: randomBytes(32).toString("base64url") });
     store.attempts = [];
-    return redirectResponse("/", sessionCookie(token, config.secure));
+    return redirectResponse("/", sessionCookie(token, origin.startsWith("https:")));
   } catch { return accessError(request, 503, "LOGIN_UNAVAILABLE", "로그인을 일시적으로 사용할 수 없습니다."); }
   finally { store.hashing = false; }
 }
@@ -199,12 +227,14 @@ export async function logoutOwner(request: Request): Promise<Response> {
   const config = await loadConfig();
   const session = await requireOwner(request);
   if (session instanceof Response) return session;
-  if (!config || request.headers.get("origin") !== config.origin) return accessError(request, 403, "ORIGIN_REJECTED", "관리 화면에서 다시 시도해 주세요.");
+  const origin = request.headers.get("origin") ?? "";
+  if (!config || !config.origins.includes(origin)) return accessError(request, 403, "ORIGIN_REJECTED", "관리 화면에서 다시 시도해 주세요.");
+  if (new URL(request.url).search) return accessError(request, 400, "INVALID_FORM", "관리 화면에서 다시 시도해 주세요.");
   const form = await readSmallForm(request);
-  if (!form || form.getAll("csrf").length !== 1 || !equalText(form.get("csrf")!, session.csrf)) return accessError(request, 403, "CSRF_REJECTED", "관리 화면을 새로 열어 주세요.");
+  if (!form || [...form.keys()].some(key => key !== "csrf") || form.getAll("csrf").length !== 1 || !equalText(form.get("csrf")!, session.csrf)) return accessError(request, 403, "CSRF_REJECTED", "관리 화면을 새로 열어 주세요.");
   const token = cookieToken(request.headers.get("cookie"));
   if (token) store.sessions.delete(digest(token));
-  return redirectResponse("/", sessionCookie("", config.secure, true));
+  return redirectResponse("/", sessionCookie("", origin.startsWith("https:"), true));
 }
 
 export async function denyUnconfiguredAdminRequest(request: Request): Promise<Response> {

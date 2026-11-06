@@ -27,6 +27,7 @@ export type PublicProject = {
   sourceUrl?: string;
   links?: ProjectLink[];
   clientOwnedCode?: boolean;
+  sourceVisibility?: "public" | "private";
   period?: string;
   outcome?: string;
 };
@@ -43,7 +44,7 @@ export type PublicNote = {
 };
 
 export type ContentCatalog = {
-  projects: (Omit<PublicProject, "art" | "kind" | "links"> & { art: string; kind?: string; links?: { kind: string; url: string; label?: string }[] })[];
+  projects: (Omit<PublicProject, "art" | "kind" | "links" | "sourceVisibility"> & { art: string; kind?: string; sourceVisibility?: string; links?: { kind: string; url: string; label?: string }[] })[];
   notes: (Omit<PublicNote, "category"> & { category?: string })[];
 };
 
@@ -51,7 +52,7 @@ export type ContentCatalog = {
 export function getProjects(source: ContentCatalog = catalog): PublicProject[] {
   return source.projects
     .filter((project) => project.publication === "published")
-    .map((project) => ({ ...project, links: (project.clientOwnedCode ? project.links?.filter(link => !link.kind.startsWith("github")) : project.links) as ProjectLink[] | undefined, art: project.art as PublicProject["art"], kind: project.kind === "career" ? "career" : project.kind === "team" || project.kind === "collaboration" ? "team" : "personal" }));
+    .map((project) => ({ ...project, sourceVisibility: project.sourceVisibility === "private" ? "private" : project.sourceVisibility === "public" ? "public" : undefined, links: (project.clientOwnedCode ? project.links?.filter(link => !link.kind.startsWith("github")) : project.links) as ProjectLink[] | undefined, art: project.art as PublicProject["art"], kind: project.kind === "career" ? "career" : project.kind === "team" || project.kind === "collaboration" ? "team" : "personal" }));
 }
 
 export function getProject(slug: string, source: ContentCatalog = catalog) {

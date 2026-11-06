@@ -8,6 +8,12 @@ import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 
+// Source routes + actual disposable Nginx; no standalone build is required.
+if (process.argv.includes("--public-proxy")) {
+  await import("./qa-public-owner.mjs");
+  process.exit(0);
+}
+
 // Uses a freshly built standalone app, a separate loopback port, temporary
 // credentials and process. No live server, real account, log source or database.
 const repo = fileURLToPath(new URL("../../", import.meta.url));

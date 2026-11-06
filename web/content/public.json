@@ -197,7 +197,7 @@
         "REST API"
       ],
       "art": "tiles",
-      "updatedAt": "2026-11-06",
+      "updatedAt": "2026-11-07",
       "sourceUrl": "https://juhyunkang-portfolio.notion.site/Malsami-40c595a00da98158a3c6c45fa640e0ee?pvs=25",
       "sections": [
         {
@@ -215,7 +215,14 @@
       ],
       "evidence": [
         "docs/lab-content.md",
-        "2026-11-06 사용자 확인: 실제 스토어 주소 없음, 프로젝트 GitHub 링크는 Artiv만 표시"
+        "2026-11-06 사용자 확인: 실제 스토어 주소 없음, 프로젝트 GitHub 링크는 Artiv만 표시",
+        "2026-11-07 사용자 직접 지정: https://github.com/Sejong-Balsamic/Malsami-FE-Expo"
+      ],
+      "links": [
+        {
+          "kind": "github",
+          "url": "https://github.com/Sejong-Balsamic/Malsami-FE-Expo"
+        }
       ]
     },
     {
@@ -284,7 +291,7 @@
         "Fastlane"
       ],
       "art": "rings",
-      "updatedAt": "2026-11-06",
+      "updatedAt": "2026-11-07",
       "sourceUrl": "https://juhyunkang-portfolio.notion.site/348595a00da980838e72c48bfa58b9d9",
       "sections": [
         {
@@ -304,12 +311,13 @@
         "docs/design/owner-console/inventory.md",
         "https://juhyunkang-portfolio.notion.site/348595a00da980838e72c48bfa58b9d9",
         "2026-11-06 사용자 승인: 포트폴리오·GitHub에서 확인한 프로젝트 게시",
-        "https://github.com/with-travel/FE-Wit"
+        "https://github.com/with-travel/FE-Wit",
+        "2026-11-07 사용자 직접 지정: https://github.com/with-travel"
       ],
       "links": [
         {
-          "kind": "github",
-          "url": "https://github.com/with-travel/FE-Wit"
+          "kind": "githubOrganization",
+          "url": "https://github.com/with-travel"
         }
       ],
       "period": "2025.08–2025.10",
@@ -331,7 +339,7 @@
         "TypeScript"
       ],
       "art": "tiles",
-      "updatedAt": "2026-11-06",
+      "updatedAt": "2026-11-07",
       "sourceUrl": "https://juhyunkang-portfolio.notion.site/40c595a00da9819ea5e9eec89281628c",
       "sections": [
         {
@@ -350,10 +358,17 @@
       "evidence": [
         "docs/design/owner-console/inventory.md",
         "https://juhyunkang-portfolio.notion.site/40c595a00da9819ea5e9eec89281628c",
-        "2026-11-06 사용자 승인: 포트폴리오·GitHub에서 확인한 프로젝트 게시"
+        "2026-11-06 사용자 승인: 포트폴리오·GitHub에서 확인한 프로젝트 게시",
+        "2026-11-07 사용자 직접 지정: https://github.com/Team-ServeItUp"
       ],
       "period": "2025.06–2025.08",
-      "outcome": "중도 종료 · 미출시"
+      "outcome": "중도 종료 · 미출시",
+      "links": [
+        {
+          "kind": "githubOrganization",
+          "url": "https://github.com/Team-ServeItUp"
+        }
+      ]
     },
     {
       "id": "hiff",
@@ -371,7 +386,7 @@
         "Android"
       ],
       "art": "prism",
-      "updatedAt": "2026-11-06",
+      "updatedAt": "2026-11-07",
       "sourceUrl": "https://juhyunkang-portfolio.notion.site/348595a00da980478f2ac9f88da1cedd",
       "sections": [
         {
@@ -390,10 +405,19 @@
       "evidence": [
         "docs/design/owner-console/inventory.md",
         "https://juhyunkang-portfolio.notion.site/348595a00da980478f2ac9f88da1cedd",
-        "2026-11-06 사용자 승인: 포트폴리오·GitHub에서 확인한 프로젝트 게시"
+        "2026-11-06 사용자 승인: 포트폴리오·GitHub에서 확인한 프로젝트 게시",
+        "2026-11-07 사용자 직접 지정: https://github.com/Team-Hiff",
+        "2026-11-07 사용자 지정: 링크는 유지하고 Private 태그 표시"
       ],
       "period": "2024.07–2024.12",
-      "outcome": "클로즈드 베타"
+      "outcome": "클로즈드 베타",
+      "links": [
+        {
+          "kind": "githubOrganization",
+          "url": "https://github.com/Team-Hiff"
+        }
+      ],
+      "sourceVisibility": "private"
     },
     {
       "id": "ai-traffic-navigation",

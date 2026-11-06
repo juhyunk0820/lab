@@ -17,11 +17,13 @@ const login = await import("../app/login/route.ts");
 hook.deregister();
 
 const pages = ["/login", "/admin", "/admin/logs"];
-test("public and private headers retain named activity children within one navigation group", () => {
+test("activity is a native disclosure that starts closed and retains both named children", () => {
   const html = studioHeaderHtml("/blog", false);
-  assert.match(html, /role="group" aria-labelledby="studio-activity-title"/);
-  assert.match(html, /id="studio-activity-title"[^>]*>최근 활동<\/p>/);
+  assert.match(html, /<details id="studio-activity" class="studio-activity-group" aria-labelledby="studio-activity-title">/);
+  assert.match(html, /<summary id="studio-activity-title"[^>]*>최근 활동/);
+  assert.ok(!/<details[^>]*\bopen(?:[\s=>])/.test(html), "active activity pages still start collapsed");
   assert.match(html, /class="studio-activity-children"><a href="\/blog" aria-current="page">최근 작업 기록<\/a><a href="\/#github-activity">최근 GitHub 커밋<\/a>/);
+  assert.ok(!html.includes('class="studio-menu-title"'));
 });
 async function output(page) {
   const response = ownerHtml("테마 검사", '<p>private-content-canary</p>', "GET", page);
@@ -55,15 +57,18 @@ function browser(scripts, storage = new Map(), blocked = false, { hostname = "lo
   Object.defineProperty(button, "textContent", { get: () => label.textContent });
   const menu = element();
   const panel = element();
+  const activity = element();
+  const activitySummary = element();
+  activity.open = true;
   const brand = element("/");
-  const loginLink = isOwner ? null : element();
+  const loginLink = isOwner ? null : element("/login");
   const links = STUDIO_NAV.map(({ href }) => element(href));
   links.push(loginLink ?? element("/admin"));
   panel.querySelectorAll = () => links.filter(link => link.attrs.href);
-  panel.contains = target => links.includes(target);
+  panel.contains = target => [activity, activitySummary, ...links].includes(target);
   const header = element();
-  header.contains = target => [header, panel, button, menu, brand, ...links].includes(target);
-  const elements = { "theme-toggle": button, "theme-label": label, "studio-menu-toggle": menu, "studio-navigation": panel, "studio-header-inner": header, "studio-brand": brand, "studio-login": loginLink };
+  header.contains = target => [header, panel, activity, activitySummary, button, menu, brand, ...links].includes(target);
+  const elements = { "theme-toggle": button, "theme-label": label, "studio-menu-toggle": menu, "studio-navigation": panel, "studio-header-inner": header, "studio-brand": brand, "studio-activity": activity };
   const document = events({ documentElement: { dataset: {} }, getElementById(id) { assert.ok(id in elements); return elements[id]; } });
   const window = events({ location: { hostname, pathname, hash }, scrollTo(options) { window.lastScroll = options; } });
   const context = {
@@ -78,7 +83,7 @@ function browser(scripts, storage = new Map(), blocked = false, { hostname = "lo
   let cleanup;
   for (const script of scripts) cleanup = runInNewContext(script.code, context, { timeout: 100 });
   return {
-    dataset: document.documentElement.dataset, button, attrs: button.attrs, menu, panel, links, loginLink, brand, document, window,
+    dataset: document.documentElement.dataset, button, attrs: button.attrs, menu, panel, activity, activitySummary, links, loginLink, brand, document, window,
     click: () => button.dispatch("click"), sync: event => window.dispatch("storage", event),
     cleanup, reinstall: () => runInNewContext(scripts[1].code, context, { timeout: 100 }),
   };
@@ -204,13 +209,16 @@ test("item selection, outside pointer and focus departure close a nonmodal navig
 
 test("controller cleanup supports route changes and React strict reinstallation without duplicate listeners", async () => {
   const state = browser((await output("/login")).scripts);
+  assert.equal(state.activity.open, false);
   state.menu.dispatch("click");
+  state.activity.open = true;
   state.cleanup();
   assert.equal(state.panel.hidden, true);
   for (const element of [state.button, state.menu, state.panel, state.brand, state.document, state.window]) {
     for (const handlers of element.handlers.values()) assert.equal(handlers.size, 0);
   }
   const cleanup = state.reinstall();
+  assert.equal(state.activity.open, false, "route changes and reinstallation restore the default closed activity group");
   state.menu.dispatch("click");
   assert.equal(state.panel.hidden, false);
   state.click();
@@ -259,20 +267,35 @@ test("location changes close an open panel and focus departure preserves the new
   assert.equal(state.document.activeElement, field);
 });
 
-test("anonymous SSR has no private href; only exact loopback hosts receive a login link", async () => {
+test("Escape returns focus from the activity summary and reopening preserves a user's disclosure choice", async () => {
+  const state = browser((await output("/login")).scripts);
+  state.menu.dispatch("click");
+  state.activity.open = true;
+  state.activitySummary.focus();
+  state.document.dispatch("focusin", { target: state.activitySummary });
+  assert.equal(state.panel.hidden, false);
+  state.document.dispatch("keydown", { key: "Escape", preventDefault() {} });
+  assert.equal(state.panel.hidden, true);
+  assert.equal(state.document.activeElement, state.menu);
+  state.menu.dispatch("click");
+  assert.equal(state.activity.open, true);
+  assert.equal(state.document.activeElement, state.links[0]);
+});
+
+test("login is available in anonymous SSR on every host while management stays owner-only", async () => {
   const html = studioHeaderHtml("/", false);
-  assert.ok(!/href="\/(?:login|admin)/.test(html));
+  assert.ok(!/href="\/admin/.test(html));
+  assert.match(html, /<\/nav><div class="studio-menu-account"><a id="studio-login" class="studio-account-link" href="\/login">/);
+  assert.ok(html.includes("로그인하기"));
   assert.match(html, /aria-label="Juhkang Lab 홈"/);
   for (const { href, label } of STUDIO_NAV) assert.ok(html.includes(`href="${href}"`) && html.includes(label));
-  for (const hostname of ["localhost", "127.0.0.1", "[::1]", "::1", "LOCALHOST"]) {
+  for (const hostname of ["localhost", "127.0.0.1", "[::1]", "::1", "LOCALHOST", "example.com", "localhost.example.com", "127.0.0.2", "192.168.1.2", "lab.local", ""]) {
     const state = browser((await output("/login")).scripts, new Map(), false, { hostname });
     assert.equal(state.loginLink.hidden, false);
     assert.equal(state.loginLink.attrs.href, "/login");
-  }
-  for (const hostname of ["example.com", "localhost.example.com", "127.0.0.2", "192.168.1.2", "lab.local", ""]) {
-    const state = browser((await output("/login")).scripts, new Map(), false, { hostname });
-    assert.equal(state.loginLink.hidden, true);
-    assert.equal(state.loginLink.attrs.href, undefined);
+    state.menu.dispatch("click");
+    state.panel.dispatch("click", { target: state.loginLink });
+    assert.equal(state.panel.hidden, true);
   }
   const owner = studioHeaderHtml("/admin/logs", true);
   assert.ok(owner.includes('data-owner-home="true" href="/admin" aria-current="page"'));

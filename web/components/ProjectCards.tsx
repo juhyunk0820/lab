@@ -10,7 +10,7 @@ export function ProjectCards({ projects }: { projects: PublicProject[] }) {
       <Link className="card" href={`/projects/${project.slug}`}>
         <div className="cover project-cover" data-project={project.slug}><SilverArt variant={project.art} /></div>
         <div className="project-card-copy">
-          <div className="project-card-heading"><h3>{project.title}</h3>{project.clientOwnedCode && <PrivateCodeBadge />}</div>
+          <div className="project-card-heading"><h3>{project.title}</h3>{(project.clientOwnedCode || project.sourceVisibility === "private") && <PrivateCodeBadge clientOwned={project.clientOwnedCode} />}</div>
           <p>{project.cardSummary ?? project.summary}</p>
         </div>
       </Link>

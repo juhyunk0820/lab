@@ -144,6 +144,74 @@ $changes = Get-LabReleaseChangeKinds @('ops/delivery/Promote-Lab.ps1','ops/Enabl
 Assert-DeliveryTest ($changes.schema.Count -eq 0 -and $changes.host.Count -eq 0 -and $changes.tools.Count -eq 3) 'operator tooling changes are not mislabeled as schema migrations'
 $changes = Get-LabReleaseChangeKinds @('ops/db/migrations/002_posts.sql','ops/db/roles.sql','compose.preview.yaml')
 Assert-DeliveryTest ($changes.schema.Count -eq 2 -and $changes.host.Count -eq 1) 'SQL migrations and persistent host configuration remain manual boundaries'
+$changes = Get-LabReleaseChangeKinds @('ops/public-preview.conf')
+Assert-DeliveryTest ($changes.host.Count -eq 1 -and $changes.tools.Count -eq 0) 'public gateway policy still requires a manual infrastructure release'
+
+$publicOwner = & $module { Get-DeliveryPublicOwnerOrigin 'https://owner.qa.test,http://127.0.0.1:13180' }
+Assert-DeliveryTest ($publicOwner.Authority -ceq 'owner.qa.test') 'public owner probes use the exact configured HTTPS authority with an explicit loopback fallback'
+$localOwner = & $module { Get-DeliveryPublicOwnerOrigin 'http://127.0.0.1:13180' }
+Assert-DeliveryTest ($null -eq $localOwner) 'existing loopback-only configuration retains a public read-only boundary'
+foreach ($invalid in @('https://*.trycloudflare.com','https://owner.qa.test,https://other.qa.test','http://owner.qa.test','https://owner.qa.test/','https://owner.qa.test,http://127.0.0.1:1,http://localhost:2','https://owner.qa.test,','https://owner.qa.test#fragment')) {
+  $failed = $false
+  try { $null = & $module { param($setting) Get-DeliveryPublicOwnerOrigin $setting } $invalid } catch { $failed = $true }
+  Assert-DeliveryTest $failed 'gateway verification rejects malformed, wildcard or extra remote origins'
+}
+
+# Exercise production boundary orchestration with module-local synthetic I/O.
+# No Docker engine, running container, owner file, real environment or logs.
+$originalDocker = & $module { ${function:Invoke-DeliveryDocker} }
+$originalContainer = & $module { ${function:Get-DeliveryContainer} }
+$originalHttp = & $module { ${function:Invoke-LabHttpValidation} }
+$originalPreserved = & $module { ${function:Assert-DeliveryPreserved} }
+$probeState = @{ image = $new; public = $true; requests = [Collections.Generic.List[object]]::new(); dropNoStorePath = ''; acceptUntrusted = $false }
+try {
+  & $module {
+    param($state)
+    $script:PublicOwnerProbeTest = $state
+    function script:Get-DeliveryContainer { param($Project,$Service) return @{ Image = $script:PublicOwnerProbeTest.image } }
+    function script:Invoke-LabHttpValidation { param($Port,$Mode) }
+    function script:Assert-DeliveryPreserved { param($Stack) }
+    function script:Invoke-DeliveryDocker {
+      param([string[]]$Arguments,[hashtable]$Environment=@{},[int]$Timeout=30,[switch]$AllowFailure)
+      if ($Arguments[0] -cne 'exec' -or $Arguments[1] -cne 'synthetic-gateway') { throw 'Unexpected production test command.' }
+      $path = $Arguments[-1].Substring('http://127.0.0.1:8080'.Length)
+      $trusted = 'Host: owner.qa.test' -cin $Arguments
+      $untrusted = 'Host: untrusted.example.invalid' -cin $Arguments
+      $script:PublicOwnerProbeTest.requests.Add(@{ path = $path; trusted = $trusted; untrusted = $untrusted; arguments = $Arguments })
+      $status = 404
+      if ($path -in @('/','/projects')) { $status = 200 }
+      elseif ($path -in @('/login','/admin','/admin/logs') -and (($trusted -and $script:PublicOwnerProbeTest.public) -or ($untrusted -and $script:PublicOwnerProbeTest.acceptUntrusted))) { $status = if ($path -eq '/login') { 200 } else { 401 } }
+      elseif ($path -in @('/login/submit','/logout') -and $trusted -and $script:PublicOwnerProbeTest.public) { $status = 405 }
+      $cache = if ($path -ceq $script:PublicOwnerProbeTest.dropNoStorePath) { '' } else { "Cache-Control: private, no-store`n" }
+      return @{ output = ''; error = "HTTP/1.1 $status Test`n$cache"; code = if ($status -ge 400) { 1 } else { 0 } }
+    }
+  } $probeState
+  $fakeStack = @{ gateway = @{ Id = 'synthetic-gateway' }; environment = @{ LAB_OWNER_ORIGIN = 'https://owner.qa.test,http://127.0.0.1:13180' } }
+  & $module { param($stack,$image) Test-DeliveryProduction $stack $image } $fakeStack $new
+  Assert-DeliveryTest (@($probeState.requests | Where-Object { $_.path -in @('/login','/admin','/admin/logs') -and $_.trusted }).Count -eq 3) 'new public boundary probes login 200 and anonymous admin 401 with only the exact public Host'
+  Assert-DeliveryTest (@($probeState.requests | Where-Object { $_.untrusted -and $_.arguments -ccontains 'X-Forwarded-Host: owner.qa.test' }).Count -eq 3) 'forwarded Host spoofing is independently required to remain closed'
+  $probeState.dropNoStorePath = '/admin'
+  $failed = $false
+  try { & $module { param($stack,$image) Test-DeliveryProduction $stack $image } $fakeStack $new } catch { $failed = $true }
+  Assert-DeliveryTest $failed 'public owner response without no-store fails deployment verification'
+  $probeState.dropNoStorePath = ''; $probeState.acceptUntrusted = $true
+  $failed = $false
+  try { & $module { param($stack,$image) Test-DeliveryProduction $stack $image } $fakeStack $new } catch { $failed = $true }
+  Assert-DeliveryTest $failed 'an unconfigured Host accepted through forwarded authority fails deployment verification'
+  $probeState.acceptUntrusted = $false; $probeState.public = $false; $probeState.requests.Clear()
+  $fakeStack.environment.LAB_OWNER_ORIGIN = 'http://127.0.0.1:13180'
+  & $module { param($stack,$image) Test-DeliveryProduction $stack $image } $fakeStack $new
+  Assert-DeliveryTest (@($probeState.requests | Where-Object { $_.trusted -or $_.untrusted }).Count -eq 0) 'legacy public-only gateway checks remain compatible without a configured public owner origin'
+} finally {
+  & $module {
+    param($dockerFunction,$containerFunction,$httpFunction,$preservedFunction)
+    Set-Item -Path Function:script:Invoke-DeliveryDocker -Value $dockerFunction
+    Set-Item -Path Function:script:Get-DeliveryContainer -Value $containerFunction
+    Set-Item -Path Function:script:Invoke-LabHttpValidation -Value $httpFunction
+    Set-Item -Path Function:script:Assert-DeliveryPreserved -Value $preservedFunction
+    Remove-Variable -Scope Script -Name PublicOwnerProbeTest -ErrorAction SilentlyContinue
+  } $originalDocker $originalContainer $originalHttp $originalPreserved
+}
 $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..'))
 $failed = $false
 try { Assert-LabDeliverySource $repo ('0' * 40) } catch { $failed = $true }
