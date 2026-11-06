@@ -20,8 +20,10 @@ const network = `${prefix}-net`;
 const edge = `${prefix}-edge`;
 const backend = `${prefix}-web`;
 const gateway = `${prefix}-gateway`;
-const publicOrigin = "https://owner.qa.test";
-const publicHost = "owner.qa.test";
+// Exercise a long authority as well as exact Host matching. A short fixture
+// misses Nginx's map_hash_bucket_size failure with real Quick Tunnel names.
+const publicHost = "long-name-for-a-public-owner-fixture.trycloudflare.test";
+const publicOrigin = `https://${publicHost}`;
 const password = randomBytes(24).toString("base64url");
 const username = "qa-owner";
 // Linux CI creates a 0700 directory and 0600 synthetic credentials under its
