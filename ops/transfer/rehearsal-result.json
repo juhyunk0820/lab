@@ -1,0 +1,81 @@
+{
+  "format": "lab-transfer-rehearsal-result-v1",
+  "passed": true,
+  "generated_at_utc": "2026-11-06T05:10:16.665919+00:00",
+  "runtime": {
+    "os": "Windows",
+    "python": "3.14.2",
+    "sqlite": "3.50.4"
+  },
+  "scope": "synthetic-local-sqlite-only",
+  "stores": {
+    "portfolio/dev": {
+      "rows": 4,
+      "units_total": 50,
+      "rows_sha256": "2dd9b81ea46e52ae4c27b291f0c0501e9dd121d393932ac19cbbdbae5c1567fb",
+      "upload_files": 4,
+      "upload_bytes": 309,
+      "uploads_sha256": "3910f4191ed5ef6d9c889c3be865b31030c0d1f7bcd5036341c92d4c73274f8f"
+    },
+    "portfolio/prod": {
+      "rows": 4,
+      "units_total": 90,
+      "rows_sha256": "c62835938a97d80cc74a2067965c2cd50173e85c19ba38c32c785239fb0cab50",
+      "upload_files": 4,
+      "upload_bytes": 311,
+      "uploads_sha256": "a7d955bd8f3ed2a2e01c8859fc216d5a21bf35ef1866a1770f7113440a388d7a"
+    },
+    "toolbox/dev": {
+      "rows": 4,
+      "units_total": 130,
+      "rows_sha256": "c3b16322b62dfabaa73d08e5c3ba27e7dfab0c9ba1859968ba3b46cecd144b04",
+      "upload_files": 4,
+      "upload_bytes": 305,
+      "uploads_sha256": "407c7fdf141d25af80c1c0b63be4c99708320eec14ab8248a9ffd115cb07a091"
+    },
+    "toolbox/prod": {
+      "rows": 4,
+      "units_total": 170,
+      "rows_sha256": "724ecee0c561e506f35a7357ed2b8c7d6f971bc3800d25c65f3b980bbedf7dc5",
+      "upload_files": 4,
+      "upload_bytes": 307,
+      "uploads_sha256": "9aa3716433f14c3704298c613ef5d3163247a76b7396b697d2ef2febae1a5136"
+    }
+  },
+  "totals": {
+    "stores": 4,
+    "rows": 16,
+    "units_total": 440,
+    "upload_files": 16,
+    "upload_bytes": 1232
+  },
+  "rejected_cases": [
+    "corrupt_file",
+    "missing_file",
+    "unexpected_file",
+    "wrong_project_environment",
+    "existing_destination",
+    "parent_path_member",
+    "other_scope_database_even_with_updated_checksum"
+  ],
+  "raw_db_and_placeholder_secrets_excluded": true,
+  "timings": {
+    "seed_ms": 92.651,
+    "export_ms": 410.459,
+    "restore_ms": 163.94,
+    "negative_checks_ms": 158.755,
+    "total_ms": 1221.677
+  },
+  "not_tested": [
+    "Synology",
+    "DSM",
+    "Docker",
+    "PostgreSQL",
+    "cross-OS restore",
+    "off-host backup",
+    "backup encryption",
+    "permissions and ACL",
+    "traffic cutover"
+  ],
+  "temporary_directory_removed": true
+}

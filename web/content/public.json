@@ -1,0 +1,80 @@
+{
+  "projects": [
+    {
+      "id": "lab",
+      "slug": "home-lab",
+      "publication": "published",
+      "progress": "in-progress",
+      "title": "개인 홈랩",
+      "summary": "Windows 데스크탑에서 시작하는 개인 사이트와 서버 운영 실험.",
+      "tags": ["Windows", "Docker", "TypeScript"],
+      "art": "rings",
+      "updatedAt": "2026-11-06",
+      "sections": [
+        {
+          "heading": "만들고 있는 것",
+          "paragraphs": ["집의 게임용 데스크탑을 활용해 프로젝트와 작업 기록을 소개하는 개인 Lab을 만들고 있습니다. 포트폴리오와 블로그로 시작해 필요한 도구를 하나씩 더하는 것이 목표입니다.", "진행 중인 프로젝트입니다. 현재 확인한 결과와 앞으로 검증할 범위를 구분해 기록합니다."]
+        },
+        {
+          "heading": "지금까지 확인한 결과",
+          "paragraphs": ["Windows의 Docker Linux 엔진에서 격리된 HTTP 시험 서비스를 실행했습니다. 로컬 요청의 HTTP 200 상태와 예상 본문을 확인한 뒤 시험 컨테이너를 정리했습니다.", "맥북과 데스크탑이 Git 저장소로 작업을 이어가기 위한 절차와 설계 문서를 준비했습니다. Windows에서 원격 변경을 받아 추적 브랜치와 깨끗한 작업 폴더를 확인했습니다."]
+        },
+        {
+          "heading": "다음에 검증할 것",
+          "paragraphs": ["PC가 켜진 상태에서 앱이 종료되거나 응답을 멈추는 상황을 따로 재현하고 자동 복구를 검증할 예정입니다.", "외부 HTTPS 공개, 오너 인증과 웹 편집, 백업 복원은 후속 작업입니다. Windows 로그인 전 자동 기동도 별도로 검증합니다."]
+        }
+      ],
+      "evidence": ["docs/STATUS.md", "docs/00-lab-roadmap.md"]
+    }
+  ],
+  "notes": [
+    {
+      "id": "lab-http",
+      "slug": "docker-http-check",
+      "publication": "published",
+      "title": "Docker에서 HTTP 응답 확인",
+      "summary": "격리한 시험 서비스의 HTTP 상태와 본문을 확인했습니다.",
+      "publishedAt": "2026-11-06",
+      "projectId": "lab",
+      "sections": [
+        {
+          "heading": "작업 내용",
+          "paragraphs": ["Windows의 Docker Linux 엔진에서 독립된 Compose 시험 프로젝트를 실행했습니다. 다른 서비스와 구분된 시험 서비스에 로컬 HTTP 요청을 보냈습니다."]
+        },
+        {
+          "heading": "검증 결과",
+          "paragraphs": ["첫 요청에서는 본문 비교가 실패했습니다. 응답의 콘텐츠 유형을 명시하고 다시 요청해 HTTP 200과 예상 본문을 확인했습니다. 시험에 사용한 컨테이너와 네트워크는 정리했습니다.", "이 결과는 로컬 HTTP 시험에 한정됩니다. 외부 접속이나 앱 장애 후 자동 복구까지 검증한 결과는 아닙니다."]
+        },
+        {
+          "heading": "다음 작업",
+          "paragraphs": ["프로세스 종료와 HTTP 응답 정지를 서로 다른 장애로 나누어 시험합니다. 정상 응답이 돌아오는 시간과 복구 시도 횟수를 남길 예정입니다."]
+        }
+      ],
+      "evidence": ["docs/STATUS.md"]
+    },
+    {
+      "id": "lab-handoff",
+      "slug": "two-computer-handoff",
+      "publication": "published",
+      "title": "맥북과 데스크탑에서 작업 이어가기",
+      "summary": "소스 공유와 운영 배포를 구분하고, 작업 인계 절차를 정리했습니다.",
+      "publishedAt": "2026-11-06",
+      "projectId": "lab",
+      "sections": [
+        {
+          "heading": "작업 내용",
+          "paragraphs": ["맥북과 Windows 데스크탑에서 같은 저장소로 개발과 문서 작업을 이어가기 위한 절차를 정리했습니다. 작업을 시작할 때 Git 상태를 확인하고, 끝낼 때 검증 결과와 다음 작업을 남기는 흐름입니다."]
+        },
+        {
+          "heading": "검증 결과",
+          "paragraphs": ["Windows에서 원격 저장소의 변경을 받았고, 로컬 기본 브랜치의 추적 상태와 깨끗한 작업 폴더를 확인했습니다.", "소스 공유와 서버 배포는 별도 동작으로 구분했습니다. 비밀값·운영 DB·업로드·백업은 Git으로 공유하지 않으며, 두 기기의 개발 환경과 운영 환경도 분리합니다."]
+        },
+        {
+          "heading": "다음 작업",
+          "paragraphs": ["같은 앱 버전과 잠금 파일로 양쪽 개발 환경을 실행하는 시험, 집 밖에서 서버를 관리하는 접속 시험은 후속으로 진행합니다."]
+        }
+      ],
+      "evidence": ["docs/STATUS.md", "docs/04-two-computers.md"]
+    }
+  ]
+}

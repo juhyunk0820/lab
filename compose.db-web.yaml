@@ -1,0 +1,6 @@
+services:
+  web:
+    environment:
+      LAB_DB_HOST: db
+      LAB_DB_PUBLIC_PASSWORD_FILE: /run/secrets/db_public_password
+    secrets: [db_public_password]

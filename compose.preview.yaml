@@ -1,0 +1,40 @@
+services:
+  web:
+    networks: [default, preview_origin]
+  public-gateway:
+    image: nginx:stable-alpine
+    user: "101:101"
+    entrypoint: ["nginx"]
+    command: ["-g", "daemon off;"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - type: bind
+        source: "${LAB_PUBLIC_PROXY_CONFIG:-./ops/public-preview.conf}"
+        target: /etc/nginx/nginx.conf
+        read_only: true
+        bind:
+          create_host_path: false
+    networks: [preview_origin, preview_edge]
+    restart: unless-stopped
+    mem_limit: 64m
+    logging:
+      options: {max-size: "2m", max-file: "2"}
+  preview-tunnel:
+    image: cloudflare/cloudflared:latest
+    command: ["tunnel", "--no-autoupdate", "--protocol", "http2", "--url", "http://public-gateway:8080"]
+    depends_on: [public-gateway]
+    networks: [preview_edge]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    restart: unless-stopped
+    mem_limit: 128m
+    logging:
+      options: {max-size: "2m", max-file: "2"}
+networks:
+  preview_origin:
+    internal: true
+  preview_edge: {}

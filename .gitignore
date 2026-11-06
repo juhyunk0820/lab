@@ -39,6 +39,7 @@ __pycache__/
 *.sql.gz
 *.db
 *.db-*
+!/compose.db-web.yaml
 *.sqlite
 *.sqlite3
 *.sqlite*-wal

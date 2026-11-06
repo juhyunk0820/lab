@@ -1,0 +1,10 @@
+services:
+  web:
+    environment:
+      LAB_OWNER_CREDENTIALS_FILE: /run/secrets/lab_owner_credentials
+      LAB_OWNER_ORIGIN: "${LAB_OWNER_ORIGIN:-http://127.0.0.1:13180}"
+    secrets:
+      - lab_owner_credentials
+secrets:
+  lab_owner_credentials:
+    file: "${LAB_OWNER_FILE:?Set LAB_OWNER_FILE to the private credentials file}"

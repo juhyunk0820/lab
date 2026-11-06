@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "dockerContext": "desktop-linux",
+  "expectedDockerEndpoint": "npipe:////./pipe/dockerDesktopLinuxEngine",
+  "stateDirectory": "%LOCALAPPDATA%\\LabRecovery",
+  "policy": {
+    "failureThreshold": 3,
+    "successThreshold": 2,
+    "startupGraceSeconds": 120,
+    "cooldownSeconds": 300,
+    "maxRestarts": 2,
+    "restartWindowSeconds": 600,
+    "commandTimeoutSeconds": 5,
+    "restartTimeoutSeconds": 30,
+    "stopTimeoutSeconds": 10,
+    "engineFailureThreshold": 3
+  },
+  "targets": [
+    {
+      "project": "lab-prod",
+      "service": "web",
+      "expectedImageId": "<verified-sha256-image-id>",
+      "containerPort": 3000,
+      "url": "http://127.0.0.1:13000/health/live",
+      "expectedBody": "lab-live-ok"
+    }
+  ]
+}

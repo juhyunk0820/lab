@@ -1,0 +1,50 @@
+# Add after compose.yaml (prod) or compose.dev.yaml (dev), always with -p.
+# Values are paths in a local env file; passwords never enter Compose variables.
+services:
+  db:
+    image: "${LAB_DB_IMAGE:-postgres:18.6-bookworm@sha256:f1ea2a1a4fb7b68d4836be1fdcb8a6466a89b072158bf9d97663600538c294c5}"
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: lab
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_admin_password
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+      PGDATA: /var/lib/postgresql/18/docker
+    command: [postgres, -c, max_connections=40, -c, shared_buffers=64MB, -c, password_encryption=scram-sha-256]
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - type: bind
+        source: "${LAB_DB_TOOLS_DIR:?Run ops/db/Initialize-LabDatabase.ps1 first}"
+        target: /opt/lab-db
+        read_only: true
+    secrets:
+      - db_admin_password
+      - db_public_password
+      - db_editor_password
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U postgres -d lab"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 15s
+    cpus: 0.75
+    mem_limit: 384m
+    shm_size: 128m
+    pids_limit: 128
+    security_opt: [no-new-privileges:true]
+    logging:
+      driver: json-file
+      options:
+        max-size: 5m
+        max-file: "3"
+
+volumes:
+  pgdata:
+
+secrets:
+  db_admin_password:
+    file: "${LAB_DB_SECRET_DIR:?Local secret directory required}/admin-password"
+  db_public_password:
+    file: "${LAB_DB_SECRET_DIR:?Local secret directory required}/public-password"
+  db_editor_password:
+    file: "${LAB_DB_SECRET_DIR:?Local secret directory required}/editor-password"

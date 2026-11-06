@@ -1,0 +1,11 @@
+services:
+  web:
+    environment:
+      LAB_LOG_SNAPSHOT: /run/lab-logs/events.json
+    volumes:
+      - type: bind
+        source: "${LAB_EVENTS_DIR:?Set LAB_EVENTS_DIR to the dedicated Lab snapshot directory}"
+        target: /run/lab-logs
+        read_only: true
+        bind:
+          create_host_path: false

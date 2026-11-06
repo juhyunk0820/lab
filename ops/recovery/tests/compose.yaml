@@ -1,0 +1,31 @@
+# Only for Invoke-RecoverySmoke.ps1. Never point this at an existing project.
+services:
+  web:
+    image: node:24-alpine
+    pull_policy: never
+    command: ["node", "/probe.cjs"]
+    restart: unless-stopped
+    read_only: true
+    mem_limit: 256m
+    cpus: 0.25
+    pids_limit: 64
+    stop_grace_period: 1s
+    volumes:
+      - type: bind
+        source: ./probe.cjs
+        target: /probe.cjs
+        read_only: true
+    ports:
+      - "127.0.0.1:${LAB_RECOVERY_TEST_PORT:?test port required}:3000"
+    labels:
+      io.lab.recovery.enabled: "true"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/health/live',{signal:AbortSignal.timeout(500)}).then(async r=>{if(r.status!==200||await r.text()!=='lab-live-ok')process.exit(1)}).catch(()=>process.exit(1))"
+      interval: 1s
+      timeout: 2s
+      retries: 2
+      start_period: 1s

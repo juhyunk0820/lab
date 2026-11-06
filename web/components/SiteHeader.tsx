@@ -1,0 +1,24 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { ThemeToggle } from "@/components/ThemeToggle";
+
+export function SiteHeader() {
+  const pathname = usePathname();
+  const [showLogin, setShowLogin] = useState(false);
+  useEffect(() => {
+    const hostname = window.location.hostname.toLowerCase();
+    setShowLogin(hostname !== "trycloudflare.com" && !hostname.endsWith(".trycloudflare.com"));
+  }, []);
+  return <header className="site-header">
+    <Link className="brand" href="/" aria-label="Lab 홈">나의 Lab</Link>
+    <nav className="site-nav" aria-label="사이트 탐색">
+      <Link href="/projects" aria-current={pathname.startsWith("/projects") ? "page" : undefined}>프로젝트</Link>
+      <Link href="/blog" aria-current={pathname.startsWith("/blog") ? "page" : undefined}>작업 기록</Link>
+      {showLogin && <Link href="/login" aria-current={pathname === "/login" ? "page" : undefined}>로그인</Link>}
+      <ThemeToggle />
+    </nav>
+  </header>;
+}

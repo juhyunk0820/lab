@@ -1,0 +1,31 @@
+name: lab-prod
+
+services:
+  web:
+    image: "${LAB_IMAGE:-lab-web:local}"
+    restart: unless-stopped
+    init: true
+    labels:
+      io.lab.recovery.enabled: "true"
+    environment:
+      NODE_ENV: production
+      HOSTNAME: 0.0.0.0
+      PORT: "3000"
+    ports:
+      - "127.0.0.1:${LAB_PORT:-13180}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health/live',{signal:AbortSignal.timeout(2500)}).then(async r=>{const b=await r.json();process.exit(r.status===200&&b.service==='lab-web'&&b.status==='ok'?0:1)}).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 4s
+      retries: 3
+      start_period: 30s
+    cpus: 1.0
+    mem_limit: 512m
+    pids_limit: 160
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    logging:
+      driver: json-file
+      options:
+        max-size: 5m
+        max-file: "3"
