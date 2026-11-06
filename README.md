@@ -19,7 +19,7 @@ Windows PowerShell 7에서 아래 절차를 사용한다. DB 초기화 도구는
 - **맥북에서 웹과 개발 DB 같이 실행**. Docker Desktop을 시작하고 저장소 루트에서 최초 1회 `sh ops/db/lab-dev.sh init`을 실행한 뒤 `sh ops/db/lab-dev.sh up`으로 기동한다. `sh ops/db/lab-dev.sh check`로 웹과 DB를 점검하고, `sh ops/db/lab-dev.sh watch`로 소스 변경을 반영한다. 맥북의 개발 데이터는 그 기기의 전용 볼륨에 보관한다. [환경별 설치·검증](docs/database.md)
 - **운영**. 배포 이미지만 교체한다. DB 볼륨·계정은 개발 환경과 분리한다. 로그인·초안·운영 로그는 임시 외부 입구가 차단한다. 공개 주소는 터널 기동 로그의 `https://…trycloudflare.com`에서 확인하며 재시작 시 바뀔 수 있다.
 - **오너 등록**. 데스크탑에서 [등록 창](ops/owner/Register-Owner.cmd)을 실행해 아이디와 비밀번호(10~32자)를 입력한다. 초록색 저장 완료 안내 후 창을 닫는다. 자세한 오류 설명은 [오너 등록 안내](ops/owner/README.md)에 있다. 운영 앱에 자격 파일을 연결한 뒤 [오너 로그인](http://127.0.0.1:13180/login)에서 관리 → 서버 로그를 연다. 사설·고정 HTTPS로 바꿀 때는 `LAB_OWNER_ORIGIN`도 해당 출처로 설정한다.
-- **감시**. 검증한 배포 이미지를 기동한 뒤 `./ops/Enable-LabMonitor.ps1`로 현재 사용자의 감시 대상을 갱신한다. 새 이미지가 배포되면 다시 실행해 허용할 이미지 ID를 갱신한다. 등록된 웹의 생존 응답과 별개로 DB 준비 상태를 조회할 수 있다.
+- **감시**. 처음 설치할 때 `./ops/Enable-LabMonitor.ps1`로 감시 대상을 등록한다. CI/CD는 배포 시 새 웹 이미지 ID를 감시 대상에 자동 반영하고 롤백 시 이전 값을 복구한다. 등록된 웹의 생존 응답과 별개로 DB 준비 상태를 조회할 수 있다.
 - **공개 종료**. `docker compose -p lab-prod -f compose.yaml -f compose.preview.yaml stop preview-tunnel`로 외부 입구만 닫는다. 프로젝트·볼륨을 일괄 삭제하는 명령은 사용하지 않는다.
 
 운영 웹 버전을 되돌릴 때는 대상 이미지와 현재 DB 스키마의 호환성을 먼저 확인한다. PowerShell에서 `$env:LAB_IMAGE = '<보존해 둔 이미지 태그>'`로 지정하고 `./ops/Start-Lab.ps1 -Environment prod -PublicPreview`를 실행한다. 준비 응답을 확인한 뒤 `./ops/Enable-LabMonitor.ps1 -ExpectedImage $env:LAB_IMAGE`로 감시 대상을 맞춘다. 다음 빌드 전에는 `Remove-Item Env:LAB_IMAGE`로 현재 셸의 선택을 해제한다. 웹 이미지만 바꿀 때 운영 DB를 과거 덤프로 덮어쓰지 않는다.

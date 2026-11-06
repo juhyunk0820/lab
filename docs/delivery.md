@@ -17,6 +17,7 @@
 - `%USERPROFILE%/.lab-server/delivery/poll.json`은 마지막 확인 시각과 대기 이유, `release.json`은 대상 SHA·CI run·GitHub deployment·결과를 담는다. 로그인 자격·원본 서버 이벤트는 GitHub에 올리지 않는다.
 - 일반 배포는 현재 운영 웹의 환경·오너 파일·로그 마운트·공개 입구를 유지한다. 스키마·운영 Compose·게이트웨이 변경은 별도 호스트 작업으로 진행한다. 실패한 운영 전환은 보존한 이미지로 되돌리고 재시도 전에 실패 사유를 확인한다.
 - Windows 배포 에이전트와 런처 파일을 수정한 경우 소스를 검토하고 `./ops/release/Enable-LabDelivery.ps1`로 설치본을 갱신한다. 저장소는 Git Credential Manager로 인증한다. 데스크탑에 인바운드 배포 포트를 열 필요가 없다.
+- 설치 프로그램은 배포 잠금을 얻은 뒤 기존 작업과 그 작업이 띄웠던 동일 사용자의 배포 감시기만 종료한다. 작업 스케줄러에서 실행 중으로 보이더라도 이전 숨은 PowerShell 프로세스가 남을 수 있으므로, 문제를 진단할 때는 설치 경로의 `Invoke-LabDelivery.ps1 -Watch`가 한 개만 실행 중인지 확인한다.
 
 ## 문제를 확인할 때
 
