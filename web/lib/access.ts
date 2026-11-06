@@ -10,7 +10,7 @@ const ATTEMPT_WINDOW = 15 * 60 * 1000;
 const COOKIE = "lab_owner_session";
 const SCRYPT = { N: 131072, r: 8, p: 1, maxmem: 192 * 1024 * 1024 };
 
-type OwnerConfig = { username: string; salt: string; hash: string; origin: string; secure: boolean; fingerprint: string };
+type OwnerConfig = { username: string; salt: string; hash: string; origin: string; secure: boolean; fingerprint: string; passwordMaxCodePoints: number };
 type OwnerSession = { owner: string; fingerprint: string; expiresAt: number; idleUntil: number; csrf: string };
 type AuthStore = { sessions: Map<string, OwnerSession>; forms: Map<string, number>; attempts: number[]; hashing: boolean };
 const storeKey = Symbol.for("lab.owner.auth.v1");
@@ -48,16 +48,24 @@ async function loadConfig(): Promise<OwnerConfig | null> {
     const parsed = JSON.parse(raw);
     if (parsed.version !== 1 || typeof parsed.username !== "string" || !/^[A-Za-z0-9_.-]{3,64}$/.test(parsed.username)) return null;
     if (parsed.password?.algorithm !== "scrypt" || typeof parsed.password.salt !== "string" || typeof parsed.password.hash !== "string" || !/^[a-f0-9]{64}$/.test(parsed.password.salt) || !/^[a-f0-9]{128}$/.test(parsed.password.hash)) return null;
+    const policy = parsed.passwordPolicy;
+    if (policy !== undefined && (policy?.version !== 1 || policy?.minCodePoints !== 10 || policy?.maxCodePoints !== 32)) return null;
     return {
       username: parsed.username, salt: parsed.password.salt, hash: parsed.password.hash,
       origin: origin.origin, secure: origin.protocol === "https:",
       fingerprint: digest(`${raw}\n${origin.origin}`),
+      passwordMaxCodePoints: policy === undefined ? 128 : 32,
     };
   } catch { return null; }
 }
 
 export async function getOwnerAuthState(): Promise<"configured" | "not-configured"> {
   return await loadConfig() ? "configured" : "not-configured";
+}
+
+export async function getOwnerPasswordPolicy(): Promise<{ minCodePoints: number; maxCodePoints: number } | null> {
+  const config = await loadConfig();
+  return config ? { minCodePoints: 10, maxCodePoints: config.passwordMaxCodePoints } : null;
 }
 
 function cookieToken(cookieHeader: string | null): string | null {
@@ -68,10 +76,11 @@ function cookieToken(cookieHeader: string | null): string | null {
 }
 
 export async function getOwnerSession(cookieHeader: string | null): Promise<OwnerSession | null> {
-  const config = await loadConfig();
   const token = cookieToken(cookieHeader);
   prune();
-  if (!config || !token) return null;
+  if (!token) return null;
+  const config = await loadConfig();
+  if (!config) return null;
   const key = digest(token);
   const session = store.sessions.get(key);
   if (!session) return null;
@@ -161,7 +170,8 @@ export async function loginOwner(request: Request): Promise<Response> {
   }
   const username = form.get("username")!;
   const password = form.get("password")!;
-  if (username.length > 64 || password.length < 1 || password.length > 128 || Buffer.byteLength(password) > 512) return accessError(request, 400, "INVALID_FORM", "로그인 입력을 확인해 주세요.");
+  const passwordLength = [...password].length;
+  if (username.length > 64 || passwordLength < 10 || passwordLength > config.passwordMaxCodePoints || Buffer.byteLength(password) > 512) return accessError(request, 400, "INVALID_FORM", "비밀번호 길이와 로그인 입력을 확인해 주세요.");
   store.attempts.push(Date.now());
   store.hashing = true;
   try {
@@ -180,7 +190,7 @@ export async function loginOwner(request: Request): Promise<Response> {
     const now = Date.now();
     store.sessions.set(digest(token), { owner: config.username, fingerprint: config.fingerprint, expiresAt: now + ABSOLUTE_TTL, idleUntil: now + IDLE_TTL, csrf: randomBytes(32).toString("base64url") });
     store.attempts = [];
-    return redirectResponse("/admin", sessionCookie(token, config.secure));
+    return redirectResponse("/", sessionCookie(token, config.secure));
   } catch { return accessError(request, 503, "LOGIN_UNAVAILABLE", "로그인을 일시적으로 사용할 수 없습니다."); }
   finally { store.hashing = false; }
 }

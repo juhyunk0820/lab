@@ -11,6 +11,6 @@ do {
     } catch {
         Write-Warning 'Lab recovery cycle failed. Check the watchdog heartbeat and configuration.'
     }
-    & node (Join-Path $PSScriptRoot 'collect-events.mjs') $snapshotDirectory
+    & node (Join-Path $PSScriptRoot 'collect-events.mjs') $snapshotDirectory | Out-Null
     if (-not $Once) { Start-Sleep -Seconds 30 }
 } while (-not $Once)

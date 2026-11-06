@@ -8,10 +8,14 @@ $root = Join-Path $env:USERPROFILE '.lab-server\lab-prod'
 $runtime = Join-Path $root 'monitor'
 $runner = Join-Path $runtime 'Monitor-Lab.ps1'
 $name = 'LabServer-lab-prod-web-monitor'
-$actionArgs = '-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy RemoteSigned -File "' + $runner + '"'
+$legacyArgs = '-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy RemoteSigned -File "' + $runner + '"'
 $existing = Get-ScheduledTask -TaskName $name -TaskPath '\' -ErrorAction SilentlyContinue
 $powershellPath = (Get-Command powershell.exe -CommandType Application).Source
-if ($existing -and ($existing.Actions.Count -ne 1 -or $existing.Actions[0].Execute -ine $powershellPath -or $existing.Actions[0].Arguments -cne $actionArgs)) {
+$wscript = (Get-Command wscript.exe -CommandType Application).Source
+$actionArgs = '//B //Nologo "' + (Join-Path $runtime 'Start-LabTask.vbs') + '" "' + $powershellPath + '" Monitor-Lab.ps1'
+if ($existing -and ($existing.Actions.Count -ne 1 -or -not (
+    ($existing.Actions[0].Execute -ieq $powershellPath -and $existing.Actions[0].Arguments -ceq $legacyArgs) -or
+    ($existing.Actions[0].Execute -ieq $wscript -and $existing.Actions[0].Arguments -ceq $actionArgs)))) {
     throw 'A different scheduled task uses this name. Inspect it manually.'
 }
 $ids = @(docker --context desktop-linux ps -q --filter "label=com.docker.compose.project=$project" --filter 'label=com.docker.compose.service=web' --filter 'label=io.lab.recovery.enabled=true')
@@ -30,12 +34,12 @@ $config.targets = @([ordered]@{
 })
 [IO.Directory]::CreateDirectory($runtime) | Out-Null
 [IO.Directory]::CreateDirectory((Join-Path $root 'events')) | Out-Null
-foreach ($file in @('Monitor-Lab.ps1','collect-events.mjs','recovery\Watch-LabRecovery.ps1','recovery\LabRecovery.psm1')) {
+foreach ($file in @('Start-LabTask.vbs','Monitor-Lab.ps1','collect-events.mjs','recovery\Watch-LabRecovery.ps1','recovery\LabRecovery.psm1')) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $file) -Destination $runtime -Force
 }
 $config | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $runtime 'config.json') -Encoding UTF8
 $user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
-$action = New-ScheduledTaskAction -Execute $powershellPath -Argument $actionArgs -WorkingDirectory $runtime
+$action = New-ScheduledTaskAction -Execute $wscript -Argument $actionArgs -WorkingDirectory $runtime
 $trigger = New-ScheduledTaskTrigger -AtLogOn -User $user
 $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
 $settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1)

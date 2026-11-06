@@ -88,6 +88,7 @@ test("single-owner credentials, server sessions, request boundaries and log scop
       assert.equal((await withOneTimeToken()).status, 403);
       const response = await signIn();
       assert.equal(response.status, 303);
+      assert.equal(response.headers.get("Location"), "/");
       const rawCookie = response.headers.get("Set-Cookie");
       assert.ok(rawCookie?.includes("HttpOnly") && rawCookie.includes("SameSite=Strict") && !rawCookie.includes("Domain="));
       cookie = rawCookie.split(";")[0];
@@ -96,6 +97,9 @@ test("single-owner credentials, server sessions, request boundaries and log scop
       assert.ok(cookie !== earlierCookie);
       assert.equal((await root.GET(request("/admin", earlierCookie))).status, 401);
       assert.equal((await root.GET(request("/admin", cookie))).status, 200);
+      const loginAgain = await login.GET(request("/login", cookie));
+      assert.equal(loginAgain.status, 303);
+      assert.equal(loginAgain.headers.get("Location"), "/");
       assert.match(await (await nested.GET(request("/admin/logs", cookie))).text(), /로그 수집 미연결/);
       assert.equal((await root.POST(request("/admin", cookie, "POST"))).status, 403);
     });
@@ -118,6 +122,7 @@ test("single-owner credentials, server sessions, request boundaries and log scop
       assert.equal((await logout.POST(crossOriginLogout)).status, 403);
       const response = await logout.POST(makeLogout(session.csrf));
       assert.equal(response.status, 303);
+      assert.equal(response.headers.get("Location"), "/");
       assert.ok(response.headers.get("Set-Cookie")?.includes("Max-Age=0"));
       assert.equal((await root.GET(request("/admin", cookie))).status, 401);
     });
@@ -155,6 +160,18 @@ test("single-owner credentials, server sessions, request boundaries and log scop
       let snapshot = await readOwnerLogSnapshot(request("/admin/logs?path=other-file", cookie));
       assert.equal(snapshot.state, "fresh");
       assert.ok(!JSON.stringify(snapshot).includes("sample-must-be-dropped"));
+      const row = (at, event = "web.ready") => ({ at: "2020-01-01T" + at + "Z", level: event === "web.died" ? "WARN" : "INFO", event });
+      await writeFile(snapshotFile, JSON.stringify({ ...valid, events: [
+        row("09:00:00"), row("09:00:30"), row("09:01:00", "web.died"),
+        row("09:01:30"), row("09:02:00"), row("09:05:00"),
+      ] }));
+      const rendered = await (await nested.GET(request("/admin/logs", cookie))).text();
+      const entries = [...rendered.matchAll(/<li class="log-entry">([\s\S]*?)<\/details>/g)].map((match) => match[1]);
+      assert.equal(entries.length, 4);
+      assert.ok(entries[0].includes("18:05:00") && entries[0].includes("웹 응답 정상"));
+      assert.ok(entries[1].includes("2회") && entries[1].includes("18:01:30"));
+      assert.ok(entries[2].includes("주의") && entries[2].includes("웹 프로세스 종료") && entries[2].includes("web.died"));
+      assert.ok(entries[3].includes("2회") && rendered.includes("한국 시각 (KST)"));
       valid.events = Array.from({ length: 110 }, () => valid.events[0]);
       await writeFile(snapshotFile, JSON.stringify(valid));
       snapshot = await readOwnerLogSnapshot(request("/admin/logs", cookie));

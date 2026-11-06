@@ -20,6 +20,10 @@ for (const [path, status, expected] of cases) {
   assert(body.includes(expected), `${path}: expected public content missing`);
   assert(!body.includes("AI 펫닥터") && !body.includes("온디바이스 AI"), `${path}: mock project leaked`);
   assert(!body.includes("비공개 초안"), `${path}: draft leaked`);
+  if (path === "/") {
+    assert(!body.includes('data-owner-home="true"') && !body.includes('href="/admin"'), "anonymous home exposes no admin navigation");
+    assert.match(response.headers.get("cache-control"), /no-store/);
+  }
   console.log(`${status} ${path}`);
 }
 const response = await fetch(new URL("/health/live", base), { signal: AbortSignal.timeout(5_000) });

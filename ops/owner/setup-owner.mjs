@@ -1,64 +1,81 @@
-import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
-import { execFileSync } from "node:child_process";
-import { open, realpath, unlink } from "node:fs/promises";
-import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
 import { createInterface } from "node:readline/promises";
-import { Writable } from "node:stream";
+import { OwnerSetupError, prepareDestination, registerOwner, safeFailure } from "./owner-credentials.mjs";
 
-// Run manually in a private interactive terminal. No password or generated
-// value is accepted in argv/environment, echoed, or printed to tool output.
-const output = process.argv[2];
-const repo = fileURLToPath(new URL("../../", import.meta.url));
-const relativeTarget = output ? relative(repo, resolve(output)) : "";
-if (!output || !isAbsolute(output) || (!relativeTarget.startsWith(`..${sep}`) && !isAbsolute(relativeTarget)) || !process.stdin.isTTY || !process.stdout.isTTY) {
-  process.stderr.write("개인 대화형 터미널에서 실행하세요: node ops/owner/setup-owner.mjs <저장소 밖 절대 파일 경로>\n");
-  process.exit(1);
+function readPrivatePipe() {
+  return new Promise((accept, reject) => {
+    let data = "";
+    let bytes = 0;
+    const timer = setTimeout(() => finish(new OwnerSetupError("INPUT_TIMEOUT")), 10_000);
+    function finish(error) {
+      clearTimeout(timer);
+      process.stdin.off("data", onData); process.stdin.off("end", onEnd); process.stdin.off("error", onError);
+      process.stdin.pause();
+      if (error) reject(error);
+      else { try { accept(JSON.parse(data)); } catch { reject(new OwnerSetupError("INVALID_INPUT")); } }
+      data = "";
+    }
+    function onData(chunk) { bytes += Buffer.byteLength(chunk); if (bytes > 8192) finish(new OwnerSetupError("INPUT_TOO_LARGE")); else data += chunk; }
+    function onEnd() { finish(); }
+    function onError() { finish(new OwnerSetupError("INVALID_INPUT")); }
+    process.stdin.setEncoding("utf8");
+    process.stdin.on("data", onData); process.stdin.once("end", onEnd); process.stdin.once("error", onError);
+  });
 }
 
-let muted = false;
-const terminal = new Writable({ write(chunk, _encoding, done) { if (!muted) process.stdout.write(chunk); done(); } });
-const input = createInterface({ input: process.stdin, output: terminal, terminal: true });
-let created = false;
-try {
-  const actualTarget = join(await realpath(dirname(output)), basename(output));
-  const actualRelative = relative(await realpath(repo), actualTarget);
-  if (!actualRelative.startsWith(`..${sep}`) && !isAbsolute(actualRelative)) throw new Error("저장소 안에는 자격 파일을 만들 수 없습니다.");
-  const username = (await input.question("오너 아이디 (영문·숫자·_.-, 3~64자): ")).trim();
-  if (!/^[A-Za-z0-9_.-]{3,64}$/.test(username)) throw new Error("아이디 형식을 확인하세요.");
-  process.stdout.write("비밀번호 (15~128자, 입력 비표시): ");
-  muted = true;
-  const password = await input.question("");
-  muted = false;
-  process.stdout.write("\n비밀번호 다시 입력: ");
-  muted = true;
-  const repeat = await input.question("");
-  muted = false;
-  process.stdout.write("\n");
-  if ([...password].length < 15 || password.length > 128 || Buffer.byteLength(password) > 512) throw new Error("비밀번호 길이를 확인하세요.");
-  const first = Buffer.from(password);
-  const second = Buffer.from(repeat);
-  if (first.length !== second.length || !timingSafeEqual(first, second)) throw new Error("비밀번호가 일치하지 않습니다.");
-  first.fill(0); second.fill(0);
-  const salt = randomBytes(32);
-  const key = await new Promise((accept, reject) => scrypt(password, salt, 64, { N: 131072, r: 8, p: 1, maxmem: 192 * 1024 * 1024 }, (error, derived) => error ? reject(error) : accept(derived)));
-  const record = { version: 1, username, password: { algorithm: "scrypt", salt: salt.toString("hex"), hash: key.toString("hex") } };
-  const handle = await open(output, "wx", 0o600);
-  created = true;
-  try {
-    if (process.platform === "win32") {
-      // Restrict the empty file BEFORE writing credential material.
-      const identity = execFileSync("whoami.exe", ["/user", "/fo", "csv", "/nh"], { encoding: "utf8" });
-      const sid = identity.match(/S-1-[0-9-]+/i)?.[0];
-      if (!sid) throw new Error("파일 ACL을 설정하지 못했습니다.");
-      execFileSync("icacls.exe", [output, "/inheritance:r", "/grant:r", `*${sid}:(F)`], { stdio: "ignore" });
+function readMasked(prompt) {
+  return new Promise((accept, reject) => {
+    const characters = [];
+    const previousRaw = process.stdin.isRaw;
+    process.stdout.write(prompt);
+    process.stdin.setRawMode(true); process.stdin.setEncoding("utf8"); process.stdin.resume();
+    function finish(error) {
+      process.stdin.off("data", onData); process.stdin.off("end", onEnd);
+      process.stdin.setRawMode(Boolean(previousRaw)); process.stdin.pause();
+      process.stdout.write("\n");
+      if (error) reject(error); else accept(characters.join(""));
+      characters.fill("");
     }
-    await handle.writeFile(`${JSON.stringify(record)}\n`);
-  } finally { await handle.close(); key.fill(0); }
-  process.stdout.write("자격 파일을 저장했습니다. Compose secret으로 연결하고 실제 오너 로그인을 확인하세요.\n");
+    function onEnd() { finish(new OwnerSetupError("CANCELLED")); }
+    function onData(chunk) {
+      if (chunk.startsWith("\u001b")) return;
+      for (const character of chunk) {
+        if (character === "\r" || character === "\n") { finish(); return; }
+        if (character === "\u0003" || character === "\u0004") { finish(new OwnerSetupError("CANCELLED")); return; }
+        if (character === "\u007f" || character === "\b") { if (characters.length) { characters.pop(); process.stdout.write("\b \b"); } }
+        else if (character >= " " && characters.length < 4096) { characters.push(character); process.stdout.write("*"); }
+      }
+    }
+    process.stdin.on("data", onData); process.stdin.once("end", onEnd);
+  });
+}
+
+const pipeMode = process.argv[2] === "--stdin-json";
+const output = process.argv[pipeMode ? 3 : 2];
+try {
+  let input;
+  if (pipeMode) {
+    if (process.stdin.isTTY) throw new OwnerSetupError("NON_INTERACTIVE");
+    input = await readPrivatePipe();
+  } else {
+    if (!process.stdin.isTTY || !process.stdout.isTTY) throw new OwnerSetupError("NON_INTERACTIVE");
+    await prepareDestination(output);
+    const terminal = createInterface({ input: process.stdin, output: process.stdout });
+    let username;
+    try { username = (await terminal.question("오너 아이디 (영문·숫자·_.-, 3~64자): ")).trim(); }
+    finally { terminal.close(); }
+    if (!/^[A-Za-z0-9_.-]{3,64}$/.test(username)) throw new OwnerSetupError("INVALID_ID");
+    process.stdout.write("비밀번호는 별표(*)로만 표시합니다. 입력 후 Enter를 누르세요. Ctrl+C로 취소할 수 있습니다.\n");
+    const password = await readMasked("비밀번호 (유니코드 문자 기준 10~32자): ");
+    const confirmation = await readMasked("비밀번호 다시 입력: ");
+    input = { username, password, confirmation };
+    process.stdout.write("입력이 완료됐습니다. 보안 해시와 파일 권한을 준비하고 있습니다…\n");
+  }
+  const result = await registerOwner(output, input);
+  input = null;
+  process.stdout.write(pipeMode ? `${JSON.stringify(result)}\n` : `${result.message}\n저장 위치: ${result.path}\n`);
 } catch (error) {
-  muted = false;
-  if (created) await unlink(output).catch(() => {});
-  process.stderr.write(`${error.code === "EEXIST" ? "기존 파일을 덮어쓰지 않았습니다. 새 경로를 사용하세요." : "설치를 완료하지 못했습니다. 입력·경로·파일 권한을 확인하세요."}\n`);
+  const result = safeFailure(error);
+  if (pipeMode) process.stdout.write(`${JSON.stringify(result)}\n`);
+  else process.stderr.write(`${result.message} (${result.code})\n`);
   process.exitCode = 1;
-} finally { input.close(); }
+}

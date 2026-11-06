@@ -21,7 +21,8 @@ await new Promise((accept, reject) => { listener.once("error", reject); listener
 const port = listener.address().port;
 await new Promise((accept) => listener.close(accept));
 const origin = `http://127.0.0.1:${port}`;
-const password = randomBytes(24).toString("base64url");
+const minimumPolicy = process.argv.includes("--minimum-policy");
+const password = minimumPolicy ? randomBytes(8).toString("base64url").slice(0, 10) : randomBytes(24).toString("base64url");
 const username = "qa-owner";
 const salt = randomBytes(32);
 const hash = scryptSync(password, salt, 64, { N: 131072, r: 8, p: 1, maxmem: 192 * 1024 * 1024 });
@@ -31,6 +32,9 @@ for (const stream of [child.stdout, child.stderr]) stream.on("data", (data) => {
 let checks = 0;
 function check(condition, name) { assert.ok(condition, name); checks++; }
 function checkTheme(response, html) {
+  // Compatibility mode intentionally targets an older standalone build. It
+  // verifies authentication only; the default QA still requires all theme checks.
+  if (minimumPolicy) return;
   const scripts = [...html.matchAll(/<script nonce="([^"]+)">([\s\S]*?)<\/script>/g)];
   const csp = response.headers.get("Content-Security-Policy") ?? "";
   check(scripts.length === 2 && scripts.every((match) => csp.includes(`script-src 'nonce-${match[1]}'`)) && !csp.includes("unsafe-inline"), "theme scripts are nonce-restricted");
@@ -38,6 +42,11 @@ function checkTheme(response, html) {
   check(!scripts.some((match) => /cookie|csrf|password|session|fetch\(/i.test(match[2])), "theme code does not access private state");
 }
 const fetchLocal = (path, options = {}) => fetch(`${origin}${path}`, { redirect: "manual", signal: AbortSignal.timeout(10_000), ...options });
+function checkHome(response, html, owner) {
+  check(response.status === 200 && html.includes("최근 작업 기록"), "everyone reaches the same public home");
+  check(html.includes('data-owner-home="true"') === owner && html.includes('href="/admin"') === owner, owner ? "only verified owner sees admin navigation" : "anonymous or invalid session has no admin navigation");
+  check(response.headers.get("Cache-Control")?.includes("no-store") && !response.headers.get("Cache-Control")?.includes("s-maxage"), "home is never shared or prerender-cached");
+}
 async function csrf() {
   const page = await fetchLocal("/login");
   return (await page.text()).match(/name="csrf" value="([A-Za-z0-9_-]+)"/)?.[1];
@@ -60,7 +69,9 @@ try {
   const unconfiguredText = await unconfiguredLogin.text();
   check(unconfiguredText.includes("오너 로그인 미설정"), "unconfigured login notice");
   checkTheme(unconfiguredLogin, unconfiguredText);
-  await writeFile(file, JSON.stringify({ version: 1, username, password: { algorithm: "scrypt", salt: salt.toString("hex"), hash: hash.toString("hex") } }), { mode: 0o600 });
+  const unconfiguredHome = await fetchLocal("/");
+  checkHome(unconfiguredHome, await unconfiguredHome.text(), false);
+  await writeFile(file, JSON.stringify({ version: 1, username, passwordPolicy: { version: 1, minCodePoints: 10, maxCodePoints: 32 }, password: { algorithm: "scrypt", salt: salt.toString("hex"), hash: hash.toString("hex") } }), { mode: 0o600 });
   check((await fetchLocal("/admin")).status === 401, "configured anonymous denied");
   check((await fetchLocal("/admin/logs", { headers: { "X-Role": "owner", Cookie: "lab_owner_session=forged" } })).status === 401, "forged identity denied");
   check((await signIn(password, "https://other.example")).status === 403, "cross-origin login denied");
@@ -68,9 +79,24 @@ try {
   check(wrong.headers.get("Location") === "/login?error=invalid" && !wrong.headers.has("Set-Cookie"), "wrong password creates no session");
   const login = await signIn();
   const rawCookie = login.headers.get("Set-Cookie");
-  check(login.status === 303 && login.headers.get("Location") === "/admin", "valid login redirects to admin");
+  check(login.status === 303 && login.headers.get("Location") === "/", "valid login redirects to common home");
   check(Boolean(rawCookie?.includes("HttpOnly") && rawCookie.includes("SameSite=Strict") && !rawCookie.includes("Secure")), "loopback cookie attributes");
   const cookie = rawCookie.split(";")[0];
+  const home = await fetchLocal("/", { headers: { Cookie: cookie } });
+  const homeText = await home.text();
+  checkHome(home, homeText, true);
+  check(!homeText.includes(password) && !homeText.includes(username) && !homeText.includes(cookie.split("=")[1]), "home serializes no owner identity, password or token");
+  const [anonymousAgain, ownerAgain] = await Promise.all([fetchLocal("/"), fetchLocal("/", { headers: { Cookie: cookie } })]);
+  checkHome(anonymousAgain, await anonymousAgain.text(), false);
+  checkHome(ownerAgain, await ownerAgain.text(), true);
+  const forgedHome = await fetchLocal("/?role=owner", { headers: { Cookie: "lab_owner_session=forged", "X-Role": "owner", Authorization: "Bearer forged" } });
+  checkHome(forgedHome, await forgedHome.text(), false);
+  const alreadySignedIn = await fetchLocal("/login", { headers: { Cookie: cookie } });
+  check(alreadySignedIn.status === 303 && alreadySignedIn.headers.get("Location") === "/", "signed-in login URL also returns home");
+  const [anonymousFlight, ownerFlight] = await Promise.all([fetchLocal("/", { headers: { RSC: "1" }, redirect: "follow" }), fetchLocal("/", { headers: { RSC: "1", Cookie: cookie }, redirect: "follow" })]);
+  const publicFlightText = await anonymousFlight.text();
+  const ownerFlightText = await ownerFlight.text();
+  check(publicFlightText.includes('"isOwner":false') && ownerFlightText.includes('"isOwner":true'), `Flight rendering does not mix owner state across requests (${anonymousFlight.status}/${ownerFlight.status})`);
   const admin = await fetchLocal("/admin", { headers: { Cookie: cookie } });
   const adminText = await admin.text();
   check(admin.status === 200 && adminText.includes("오너 로그인됨"), "real session opens admin");
@@ -88,10 +114,13 @@ try {
   const logoutCsrf = adminText.match(/name="csrf" value="([A-Za-z0-9_-]+)"/)?.[1];
   const logout = await fetchLocal("/logout", { method: "POST", headers: { Origin: origin, Cookie: cookie, "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ csrf: logoutCsrf }) });
   check(logout.status === 303 && logout.headers.get("Set-Cookie")?.includes("Max-Age=0"), "logout clears cookie");
+  check(logout.headers.get("Location") === "/", "logout returns to common home");
   check((await fetchLocal("/admin", { headers: { Cookie: cookie } })).status === 401, "logout revokes old server session");
+  const loggedOutHome = await fetchLocal("/", { headers: { Cookie: cookie } });
+  checkHome(loggedOutHome, await loggedOutHome.text(), false);
   for (let i = 0; i < 5; i++) await signIn("wrong-password");
   check((await signIn()).status === 429, "login attempts bounded");
-  process.stdout.write(`실제 Next standalone HTTP 검사 ${checks}개 통과. 임시 자격·스냅샷·프로세스 정리.\n`);
+  process.stdout.write(`${minimumPolicy ? "기존 standalone 10자·v1 메타데이터 호환(테마 검사 제외)" : "실제 Next standalone"} HTTP 검사 ${checks}개 통과. 임시 자격·스냅샷·프로세스 정리.\n`);
 } finally {
   child.kill();
   if (child.exitCode === null) await Promise.race([new Promise((accept) => child.once("exit", accept)), delay(5000)]);
