@@ -1,6 +1,6 @@
 # juhkang.kr 등록 조사와 Lab 연결 순서
 
-조사일: **2026-11-06, Asia/Seoul(KST)**. 공식 WHOIS와 업체 가격표·공지, Cloudflare 문서를 확인했다. **구매 업체·등록 기간은 아직 사용자 결정 전이며, 구매·계정 생성·DNS 변경·운영 변경은 실행하지 않았다.** 현재 운영 근거는 [STATUS](STATUS.md), 공개 구성은 [Compose](../compose.preview.yaml)와 [게이트웨이 설정](../ops/public-preview.conf)이다.
+조사일: **2026-11-06, Asia/Seoul(KST)**. 도메인클럽 검색에서 `juhkang.kr` 1년 13,200원 표시를 확인했다. 고정 주소가 필요할 때의 후보이며 **지금은 결제나 DNS 변경 없이 기존 무료 HTTPS를 사용한다.** 이 주소는 터널 재생성 시 변경된다. [Cloudflare의 임시 주소 안내](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) · [현재 운영 상태](STATUS.md) · [공개 게이트웨이](../ops/public-preview.conf)
 
 ## 1. 지금 확인한 등록 상태
 

@@ -1,0 +1,28 @@
+.page { padding-bottom: 20px; }
+.intro { display: grid; gap: 12px; padding: 12px 0 26px; max-width: 76ch; }
+.intro p, .summary { color: var(--muted); line-height: 1.85; }
+.jumpLinks { display: flex; flex-wrap: wrap; gap: 10px 26px; padding: 16px 0; border-block: 1px solid var(--edge); font-size: 14px; }
+.jumpLinks a { display: inline-flex; align-items: center; gap: 12px; padding-block: 5px; }
+.jumpLinks span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.collection { margin-top: 36px; scroll-margin-top: 6rem; }
+.sectionHeading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 16px; }
+.empty { padding: 22px 0; border-top: 1px solid var(--edge); color: var(--muted); font-size: 14px; }
+.article { max-width: 800px; margin: 30px auto 20px; }
+.articleHeader { display: grid; gap: 14px; padding-bottom: 26px; border-bottom: 1px solid var(--edge); margin-bottom: 28px; }
+.articleHeader h1 { line-height: 1.3; }
+.body { max-width: none; }
+.body > section + section { margin-top: 28px; }
+.relatedProject, .relatedNotes { margin-top: 40px; }
+.relatedProject h2, .relatedNotes h2 { margin-bottom: 14px; }
+.relatedProject > a { display: grid; gap: 10px; padding: 20px; border: 1px solid var(--edge); border-radius: 4px; background: var(--paper); }
+.relatedProject > a:hover { text-decoration: none; }
+.relatedProject > a:hover strong, .relatedProject span { text-decoration: underline; text-underline-offset: 4px; }
+.relatedProject p { color: var(--muted); font-size: 14px; line-height: 1.8; }
+.relatedProject span { font-size: 13px; }
+.bottomNav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; padding-top: 22px; margin-top: 40px; border-top: 1px solid var(--edge); font-size: 14px; }
+@media (max-width: 650px) {
+  .article { margin-top: 22px; }
+  .intro { padding-bottom: 22px; }
+  .articleHeader { gap: 12px; padding-bottom: 22px; }
+  .relatedProject > a { padding: 16px; }
+}

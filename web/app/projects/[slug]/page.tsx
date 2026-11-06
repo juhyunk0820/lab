@@ -4,10 +4,12 @@ import { notFound } from "next/navigation";
 import { SilverArt } from "@/components/SilverArt";
 import { ContentSections } from "@/components/ContentSections";
 import { NoteList } from "@/components/NoteList";
-import { formatDate, getNotes, getProject, getProjects } from "@/lib/content";
+import { formatDate, getNotes, getProject, getProjects, getPortfolioSourceUrl, projectKindLabels } from "@/lib/content";
+import styles from "../projects.module.css";
 
 type Props = { params: Promise<{ slug: string }> };
-export const dynamicParams = false;
+// Resolve unknown slugs through the publication filter and the site's 404 UI.
+export const dynamicParams = true;
 export function generateStaticParams() { return getProjects().map(({ slug }) => ({ slug })); }
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const project = getProject((await params).slug);
@@ -18,11 +20,26 @@ export default async function ProjectPage({ params }: Props) {
   const project = getProject((await params).slug);
   if (!project) notFound();
   const notes = getNotes().filter((note) => note.projectId === project.id);
-  return <>
-    <div className="crumb"><Link href="/projects">프로젝트</Link> / {project.title}</div><h1>{project.title}</h1>
-    <div className="split">
-      <div><div className="bodycopy"><ContentSections sections={project.sections} /></div><div className="line"><h2>관련 작업 기록</h2><span className="meta">공개 기록</span></div><NoteList notes={notes} projects={getProjects()} /></div>
-      <aside className="box"><div className="cover"><SilverArt variant={project.art} /></div><h2>프로젝트 정보</h2><p>{project.summary}</p><div className="tags"><span className="tag">진행 중</span>{project.tags.map((tag) => <span className="tag" key={tag}>{tag}</span>)}</div><p className="meta">기록 기준 <time dateTime={project.updatedAt}>{formatDate(project.updatedAt)}</time></p></aside>
+  const sourceUrl = getPortfolioSourceUrl(project.sourceUrl);
+  return <article className={styles.page}>
+    <div className="crumb"><Link href="/projects">프로젝트</Link> / {project.title}</div>
+    <header className={styles.intro}><p className="meta">{projectKindLabels[project.kind ?? "personal"]}</p><h1>{project.title}</h1><p>{project.summary}</p></header>
+    <div className={styles.detailGrid}>
+      <div>
+        <div className={`bodycopy ${styles.content}`}>
+          {project.role && <section><h2>맡은 역할</h2><p>{project.role}</p></section>}
+          <ContentSections sections={project.sections} />
+        </div>
+        <section id="related-notes" className={styles.related} aria-labelledby="related-title"><div className={styles.sectionHeading}><h2 id="related-title">관련 작업 기록</h2><span className="meta">{notes.length}편</span></div>{notes.length ? <NoteList notes={notes} projects={getProjects()} /> : <p className={styles.empty}>아직 이 프로젝트에 연결된 공개 글이 없습니다.</p>}<Link className={styles.backLink} href="/blog#development">개발 기록 둘러보기</Link></section>
+      </div>
+      <aside className={styles.projectInfo} aria-label="프로젝트 정보">
+        <div className={styles.visual}><SilverArt variant={project.art} /></div>
+        <dl><div><dt>상태</dt><dd>{project.progress === "complete" ? "완료" : "진행 중"}</dd></div><div><dt>유형</dt><dd>{projectKindLabels[project.kind ?? "personal"]}</dd></div><div><dt>기록 기준</dt><dd><time dateTime={project.updatedAt}>{formatDate(project.updatedAt)}</time></dd></div></dl>
+        <h2>사용 기술</h2><div className="tags">{project.tags.map((tag) => <span className="tag" key={tag}>{tag}</span>)}</div>
+        <Link href="#related-notes">관련 글 {notes.length}편 보기</Link>
+        {sourceUrl && <a href={sourceUrl} target="_blank" rel="noopener noreferrer">포트폴리오 원문 보기</a>}
+      </aside>
     </div>
-  </>;
+    <nav className={styles.bottomNav} aria-label="프로젝트 탐색"><Link href="/projects">프로젝트 목록으로</Link><Link href="/blog#stories">다양한 이야기 읽기</Link></nav>
+  </article>;
 }

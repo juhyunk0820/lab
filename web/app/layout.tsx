@@ -6,8 +6,8 @@ import { getOwnerSession } from "@/lib/access";
 import "./silver.css";
 
 export const metadata: Metadata = {
-  title: { default: "나의 Lab", template: "%s · 나의 Lab" },
-  description: "개인 홈랩의 프로젝트와 직접 검증한 작업 기록을 소개합니다.",
+  title: { default: "강주현의 Lab", template: "%s · 강주현의 Lab" },
+  description: "강주현의 프로젝트와 만드는 과정의 기록. 앱에서 웹과 홈서버까지 이어가는 개인 작업실입니다.",
   icons: { icon: "/icon.svg" },
 };
 
@@ -26,7 +26,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       <div className="wrap">
         <SiteHeader isOwner={isOwner} />
         <main id="main">{children}</main>
-        <footer><span>Lab · 작은 실험과 검증의 기록</span><Link href="/blog">작업 기록</Link></footer>
+        <footer className="site-footer"><div><Link className="footer-name" href="/">강주현의 Lab</Link><p>프로젝트와 만드는 과정의 기록.</p></div><div className="footer-links"><a href="https://github.com/juhyunk0820" target="_blank" rel="noreferrer">GitHub<span className="sr-only"> (새 탭)</span></a><a href="https://juhyunkang-portfolio.notion.site/" target="_blank" rel="noreferrer">포트폴리오<span className="sr-only"> (새 탭)</span></a><Link href="/#about">소개</Link></div></footer>
       </div>
     </body>
   </html>;

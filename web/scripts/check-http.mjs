@@ -1,31 +1,35 @@
 import assert from "node:assert/strict";
 
 const base = process.argv[2] ?? "http://127.0.0.1:3000";
-const cases = [
-  ["/", 200, "최근 작업 기록"],
-  ["/projects", 200, "개인 홈랩"],
-  ["/projects/home-lab", 200, "지금까지 확인한 결과"],
-  ["/blog", 200, "Docker에서 HTTP 응답 확인"],
-  ["/blog/docker-http-check", 200, "검증 결과"],
-  ["/blog/two-computer-handoff", 200, "소스 공유와 서버 배포"],
-  ["/projects/not-published", 404, "페이지를 찾을 수 없습니다"],
-  ["/blog/not-published", 404, "페이지를 찾을 수 없습니다"],
-  ["/missing-page", 404, "페이지를 찾을 수 없습니다"],
-];
+// CI mounts this file alone; keep it independent of catalog/fixture file paths.
+const canaries = ["PRIVATE_PROJECT_CANARY_7E64", "PRIVATE_NOTE_CANARY_7E64", "PRIVATE_RELATION_CANARY_7E64"];
+const detailPaths = (html, collection) => [...new Set([...html.matchAll(new RegExp(`<a\\b[^>]*\\bhref="(/${collection}/[a-z0-9-]+)"`, "g"))].map((match) => match[1]))];
 
-for (const [path, status, expected] of cases) {
+async function publicPage(path, status = 200) {
   const response = await fetch(new URL(path, base), { signal: AbortSignal.timeout(15_000), redirect: "manual" });
   assert.equal(response.status, status, path);
   const body = await response.text();
-  assert(body.includes(expected), `${path}: expected public content missing`);
-  assert(!body.includes("AI 펫닥터") && !body.includes("온디바이스 AI"), `${path}: mock project leaked`);
-  assert(!body.includes("비공개 초안"), `${path}: draft leaked`);
+  assert.match(response.headers.get("content-type") ?? "", /text\/html/, path);
+  assert(/<h1\b/.test(body) && /<main\b/.test(body), `${path}: expected public page missing`);
+  for (const marker of canaries) assert(!body.includes(marker), `${path}: unpublished fixture leaked`);
   if (path === "/") {
     assert(!body.includes('data-owner-home="true"') && !body.includes('href="/admin"'), "anonymous home exposes no admin navigation");
     assert.match(response.headers.get("cache-control"), /no-store/);
+    assert(body.includes('href="/projects"') && body.includes('href="/blog"'), "home exposes public navigation");
   }
   console.log(`${status} ${path}`);
+  return body;
 }
+await publicPage("/");
+const projects = await publicPage("/projects");
+const blog = await publicPage("/blog");
+assert(blog.includes('id="development"') && blog.includes('id="stories"'), "story category anchors exist");
+const projectDetails = detailPaths(projects, "projects");
+const noteDetails = detailPaths(blog, "blog");
+assert(projectDetails.length > 0 && noteDetails.length > 0, "published project and story navigation must be present");
+for (const path of projectDetails.slice(0, 8)) await publicPage(path);
+for (const path of noteDetails.slice(0, 8)) await publicPage(path);
+for (const path of ["/projects/not-published", "/blog/not-published", "/projects/private-fixture-project", "/blog/private-fixture-note", "/blog/private-project-note", "/missing-page"]) await publicPage(path, 404);
 const response = await fetch(new URL("/health/live", base), { signal: AbortSignal.timeout(5_000) });
 assert.equal(response.status, 200);
 assert.match(response.headers.get("cache-control"), /no-store/);
