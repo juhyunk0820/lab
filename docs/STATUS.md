@@ -2,7 +2,19 @@
 
 기준일: 2026-11-06 (Asia/Seoul).
 
+## 실버 스튜디오 A 복원과 GitHub 연동 · 2026-11-06
+
+선택한 [원래 A 시안](design/silver-a/screens.png)과 [직전 운영 화면](design/silver-a/lab-live-home.jpg)을 대조했다. 지난 개편이 중성 실버 링·가로 프로필·얇은 카드 대신 컬러 작업대 그림과 커다란 인사말을 도입한 점을 바로잡는다. [원본 색상표](design/silver-a-handoff.md)를 디자인 기준으로 두고, 새 요청은 왼쪽 탐색과 실제 공개 GitHub 커밋 영역으로 추가한다.
+
+무료 고정 주소는 조사만 했다. 추천 예시는 `juhkang-lab.<할당된-tailnet>.ts.net`이며 대안은 사용 가능할 때의 `juhkang-lab.duckdns.org`다. [선택 조건과 재기동 방법](domain-registration.md#5-재부팅-뒤에도-같은-무료-주소를-쓰려면)에 기록했다. 두 이름을 발급받거나 터널·DNS·공유기를 변경하지 않았다.
+
+개발 Docker에서 원본 A의 흰색·중성 다크, 금속 링과 은색 프로젝트 표지를 확인했다. 사이드바에서 공개 커밋 5개로 이동한 뒤 스튜디오로 복귀하면 위치 표시도 바뀌었다. 표시된 최신 `c296d4e`는 실제 GitHub 무인증 응답과 일치했다. 공개 페이지 12개 200, 미공개·미등록 경로 6개 404, DB 준비 200, 위조 오너 접근 거절을 확인했다. 서버가 무인증 공개 API만 읽고 GitHub 장애를 개별 영역에서 처리한다. [조회 범위·갱신 방법](github-activity.md).
+
 ## 공개 포트폴리오와 Lab 이야기 · 2026-11-06
+
+**운영 반영 완료: 17:02 KST, `c0e7b7d`.** [개발 CI](https://github.com/juhyunk0820/lab/actions/runs/42183897172)와 [PR CI](https://github.com/juhyunk0820/lab/actions/runs/42183904942)의 Windows·Linux 검사 후 [PR #3](https://github.com/juhyunk0820/lab/pull/3)을 병합했다. [main CI](https://github.com/juhyunk0820/lab/actions/runs/42184343940) 통과 후 데스크탑 예약 작업이 웹만 자동으로 교체했고, [GitHub 배포](https://github.com/juhyunk0820/lab/deployments/lab-desktop) `7595323819`가 성공했다. 실행 중 이미지 revision이 main과 같고 건강 상태는 healthy였다.
+
+17:03 KST에 외부 무료 HTTPS의 홈·프로젝트·이야기와 상세에서 실제 새 본문 및 정적 자원 9개의 HTTP 200을 확인했다. 외부 로그인·관리 로그·DB 준비 경로는 404, 데스크탑의 익명 로그 요청은 401, 내부 DB 준비 응답은 200이었다. 운영 DB·게이트웨이·터널의 컨테이너 ID와 무료 호스트명이 교체 전후 동일했다. [실제 외부 화면](design/silver-a/lab-live-home.jpg) · [데스크탑·모바일 화면과 검증](design/implementation-ui.md).
 
 개인 홈랩과 포트폴리오 공개 작업 4개의 담당 역할·결과를 [원문과 대조](lab-content.md)했다. 프로젝트 상세와 독립적인 글을 함께 싣는 구조로 변경했고, 기존 프로젝트·글의 상세 주소는 유지한다. Lab에 새 글을 추가하는 방법, 공식 원문과 내부 문서의 구분은 [콘텐츠 인계](lab-content.md)에 적었다.
 
@@ -12,7 +24,7 @@
 
 ## 이전 배포: 오너 로그인과 개발·운영 분리 · 2026-11-06
 
-**최종 운영 버전은 `1f101b0`이다.** [PR #2](https://github.com/juhyunk0820/lab/pull/2)의 [develop 테스트](https://github.com/juhyunk0820/lab/actions/runs/42179288760)와 [PR 테스트](https://github.com/juhyunk0820/lab/actions/runs/42179316964) 후 머지했고, [main CI](https://github.com/juhyunk0820/lab/actions/runs/42179659470)가 통과하자 데스크탑 예약 작업이 수동 재시도 없이 운영을 교체했다. 16:20 KST에 GitHub 배포 7594695104의 성공과 실행 중인 이미지의 revision·healthy·감시 허용 ID를 대조했다. 운영·개발의 DB 준비 응답은 각각 200, 외부 HTTPS 홈은 200, 공개 입구의 로그인·로그는 404, 데스크탑 익명 관리 요청은 401이었다. DB·게이트웨이·터널 컨테이너의 ID와 시작 시각은 첫 전환 전과 같았다.
+**이 배포의 운영 버전은 `1f101b0`이다.** [PR #2](https://github.com/juhyunk0820/lab/pull/2)의 [develop 테스트](https://github.com/juhyunk0820/lab/actions/runs/42179288760)와 [PR 테스트](https://github.com/juhyunk0820/lab/actions/runs/42179316964) 후 머지했고, [main CI](https://github.com/juhyunk0820/lab/actions/runs/42179659470)가 통과하자 데스크탑 예약 작업이 수동 재시도 없이 운영을 교체했다. 16:20 KST에 GitHub 배포 7594695104의 성공과 실행 중인 이미지의 revision·healthy·감시 허용 ID를 대조했다. 운영·개발의 DB 준비 응답은 각각 200, 외부 HTTPS 홈은 200, 공개 입구의 로그인·로그는 404, 데스크탑 익명 관리 요청은 401이었다. DB·게이트웨이·터널 컨테이너의 ID와 시작 시각은 첫 전환 전과 같았다.
 
 고정 도메인은 구매 전이다. 희망 주소는 `lab.juhkang.kr`이며 16:15 KST에 공식 WHOIS에서 상위 이름이 미등록으로 조회됐다. [도메인 등록과 비용 비교](domain-registration.md)에서 실제 결제 전 확인할 가격·기간과 공개 게이트웨이 연결 절차를 이어간다.
 

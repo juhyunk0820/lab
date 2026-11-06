@@ -23,10 +23,12 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <head><script dangerouslySetInnerHTML={{ __html: themeInit }} /></head>
     <body>
       <a className="skip-link" href="#main">본문으로 건너뛰기</a>
-      <div className="wrap">
+      <div className="wrap app-shell">
         <SiteHeader isOwner={isOwner} />
-        <main id="main">{children}</main>
-        <footer className="site-footer"><div><Link className="footer-name" href="/">강주현의 Lab</Link><p>프로젝트와 만드는 과정의 기록.</p></div><div className="footer-links"><a href="https://github.com/juhyunk0820" target="_blank" rel="noreferrer">GitHub<span className="sr-only"> (새 탭)</span></a><a href="https://juhyunkang-portfolio.notion.site/" target="_blank" rel="noreferrer">포트폴리오<span className="sr-only"> (새 탭)</span></a><Link href="/#about">소개</Link></div></footer>
+        <div className="site-content">
+          <main id="main">{children}</main>
+          <footer className="site-footer"><div><Link className="footer-name" href="/">강주현의 Lab</Link><p>프로젝트와 만드는 과정의 기록.</p></div><div className="footer-links"><a href="https://github.com/juhyunk0820" target="_blank" rel="noreferrer">GitHub<span className="sr-only"> (새 탭)</span></a><a href="https://juhyunkang-portfolio.notion.site/" target="_blank" rel="noreferrer">포트폴리오<span className="sr-only"> (새 탭)</span></a><Link href="/#about">소개</Link></div></footer>
+        </div>
       </div>
     </body>
   </html>;

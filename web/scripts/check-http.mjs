@@ -17,6 +17,9 @@ async function publicPage(path, status = 200) {
     assert(!body.includes('data-owner-home="true"') && !body.includes('href="/admin"'), "anonymous home exposes no admin navigation");
     assert.match(response.headers.get("cache-control"), /no-store/);
     assert(body.includes('href="/projects"') && body.includes('href="/blog"'), "home exposes public navigation");
+    // Isolated CI deliberately has no GitHub connectivity: the destination
+    // must still be present, whether it contains commits or an offline notice.
+    assert(body.includes('id="github-activity"') && /href="(?:\/)?#github-activity"/.test(body), "studio navigation reaches the GitHub activity section");
   }
   console.log(`${status} ${path}`);
   return body;

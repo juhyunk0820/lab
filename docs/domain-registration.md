@@ -69,9 +69,32 @@
 
 무료이면서 터널을 다시 켜도 같은 주소가 꼭 필요해지면, ngrok의 계정당 자동 배정 개발 도메인도 비교할 수 있다. 이름을 직접 고를 수 없고 무료 HTML에는 방문 안내 화면이 붙는다. 현재 Lab에는 설치·연결하지 않았다. 기존 임시 링크로 충분하면 바꿀 필요가 없다. [ngrok 무료 플랜 제한](https://ngrok.com/docs/pricing-limits/free-plan-limits)
 
+Windows에서 마지막 재기동 **이후에 발급된** 무료 주소만 확인하려면 아래 PowerShell을 쓴다. 출력이 없으면 최신 주소가 아직 발급 또는 기록되지 않은 상태다. 지난 주소를 영구 링크로 저장하지 않는다.
+
+```powershell
+$tunnelName = 'lab-prod-preview-tunnel-1'
+$tunnelStart = docker --context desktop-linux inspect --format '{{.State.StartedAt}}' $tunnelName
+if ($LASTEXITCODE -eq 0) {
+    docker --context desktop-linux logs --since $tunnelStart $tunnelName 2>&1 |
+        Select-String -Pattern 'https://[a-z0-9-]+\.trycloudflare\.com\b' -AllMatches |
+        ForEach-Object { $_.Matches.Value } | Select-Object -Last 1
+}
+```
+
 **제안:** 이름을 계속 쓸 생각이 확실하다면 `juhkang.kr`만 1년 등록하고, 부담을 더 줄이고 싶다면 임시 주소로 검토를 이어간다. 1년 등록은 당장 낼 돈이 작지만 갱신 관리와 향후 가격 변동을 감수한다. 5년 선납은 관리 횟수를 줄이고 등록한 기간을 확보하지만 초기 지출이 크고 이름을 바꾸면 남은 기간이 아까울 수 있다. 보류 중에는 다른 사람이 먼저 등록할 가능성이 있다. 이는 선택지 설명이며 구매 결정은 아니다.
 
-## 5. 구매하기로 정했을 때의 순서
+## 5. 재부팅 뒤에도 같은 무료 주소를 쓰려면
+
+고정 주소는 아래의 무료 방법으로도 운영할 수 있다. **현재 결정(2026-11-06): 방법만 조사하고 전환은 보류.** 아래 이름은 발급받은 주소가 아니다. 현재 Quick Tunnel, 공유기, DNS, 로그인 정책은 변경하지 않았다.
+
+| 나중에 선택할 방법 | 주소 예시와 재부팅 조건 | 이 Lab에 필요한 작업 |
+|---|---|---|
+| **Tailscale Funnel** | `juhkang-lab.<할당된-tailnet>.ts.net`. 같은 기기 등록·이름과 tailnet을 유지하고 Funnel을 `--bg`로 설정하면 서비스가 재기동할 때 같은 주소로 재개된다. 방문자에게 Tailscale 계정은 필요 없다. | 개인 비상업용 무료 플랜에서 가능. 기기 이름을 정하고 MagicDNS·HTTPS와 Funnel 권한을 활성화한다. 공유기의 인바운드 포트 개방이 필요 없다. 공개 대상은 읽기 전용 Nginx이며, 사설 오너·DB에는 연결하지 않는다. Funnel은 현재 베타이며 대역폭 제한이 있다. [주소 예시](https://tailscale.com/docs/reference/examples/funnel) · [재부팅 동작](https://tailscale.com/docs/reference/tailscale-cli/funnel) · [요건](https://tailscale.com/docs/features/tailscale-funnel) · [무료 플랜](https://tailscale.com/pricing) |
+| **Duck DNS + 자체 HTTPS** | `juhkang-lab.duckdns.org`: 선택한 이름이 비어 있어야 한다. DNS는 재부팅과 무관하게 유지되지만 집 IP가 바뀌면 등록한 주소를 갱신해야 한다. | 공인 회선의 외부 도달 가능성을 먼저 검증한다. 일반적인 IPv4 직결 구성은 공유기 포트 전달, 자동 DDNS 갱신, HTTPS 인증서와 갱신, 공개 전용 입구가 필요하다. 통신사의 CGNAT 뒤에 있는 회선은 공유기 설정만으로 해결되지 않는다. [Duck DNS 설명](https://www.duckdns.org/why.jsp) · [갱신 API](https://www.duckdns.org/spec.jsp) |
+
+실제 적용할 때는 공개 게이트웨이에만 연결하는 로컬 전용 입구를 준비한다. 현재 `127.0.0.1:13180`은 사설 로그인·관리도 가능한 운영 웹이므로 Funnel이나 포트 전달의 대상으로 사용하지 않는다. 기존 공개 주소를 켜 둔 채 신규 주소의 공개 화면·정적 자원 200, 로그인·로그·DB 준비 경로 404를 검사한다. 이후 사용자와 재시작 시점을 정해 같은 URL로 복귀하는지 확인한다. 주소가 유지되는 것과 PC가 꺼져 있는 동안 사이트가 응답하는 것은 별개다.
+
+### .kr 유료 등록을 선택한 경우
 
 다음은 **사용자가 나중에 직접 진행할 절차**다. 이번 조사에서 계정·장바구니·결제는 만들지 않았다.
 
