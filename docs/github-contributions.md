@@ -25,6 +25,8 @@
 
 수집 소스가 바뀌면 검증한 버전에서 Enable 도구를 다시 실행한다. 다른 기기에 토큰·개인 예약 작업을 Git으로 옮기지 않는다. macOS/NAS에서는 같은 수집기를 해당 호스트의 제한된 secret 경로와 스케줄러로 실행해야 하며 Windows용 예약 작업이 그대로 이식되는 것은 아니다. 만료·폐기 시 새 전용 토큰으로 교체하는 운영 절차가 필요하고, 교체 중 기존 값을 문서·로그에 출력하지 않는다.
 
+상시 작업은 Codex 캐시의 셸을 사용하지 않는다. 기본은 시스템 `Program Files/nodejs/node.exe`의 Node.js 24와 Windows 기본 PowerShell이며, 다른 지속 설치 경로는 `-NodeExecutable`로 명시한다. 기본 PowerShell이 한글 사용자 경로를 읽도록 실행 파일은 UTF-8 BOM으로 저장한다. Codex 앱을 열어 둬야 수집되는 구조가 아니다.
+
 ## 검증과 실패
 
 - 요청은 `juhyunk0820`와 `https://api.github.com/graphql`로 고정한다. 자동 리다이렉트를 금지하고 8초·160KB로 응답을 제한한다. 1시간에 한 번 수집하므로 방문자마다 GitHub를 호출하지 않는다.
