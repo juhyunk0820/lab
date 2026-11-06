@@ -8,7 +8,13 @@
 
 AI 펫닥터는 확인된 Google Play·App Store 링크만 유지한다. Malsami는 실제 스토어 주소가 없고 프로젝트 GitHub 버튼도 생략한다. Artiv는 [Organization](https://github.com/Artiv-Juhkang) 한 개만 표시하고 FE/BE 개별 링크를 제거했다. Healing Sound의 코드·Malsami의 스토어 주소는 더 이상 입력 대기 사항이 아니다. [현재 게시 기준과 편집 방법](lab-content.md#프로젝트-외부-링크) · [자동 피드 제외](github-activity.md).
 
-개발 검증: 타입 검사, 콘텐츠·게시 정책 8개, GitHub 피드 9개 검사 통과. 개발 Docker의 공개 페이지 12개 200·미등록/비공개 6개 404·DB 준비 200. 실제 목록에서 Private 2개, AI 펫닥터의 스토어 2개, Artiv Organization 1개, Malsami 링크 없음과 상세의 소스 비공개 안내를 대조했다. 320px 목록 5개 카드가 276.7×276.7px로 넘침 없이 표시된다. CI·운영 적용 결과와 캡처는 검증 후 이어 기록한다.
+**운영 반영 완료: 20:19 KST, `992bdbe`.** [PR #11](https://github.com/juhyunk0820/lab/pull/11)의 [개발 CI](https://github.com/juhyunk0820/lab/actions/runs/42208395363)·[PR CI](https://github.com/juhyunk0820/lab/actions/runs/42208428634)와 [main CI](https://github.com/juhyunk0820/lab/actions/runs/42208845643)가 각각 6개 작업과 필수 gate까지 통과했다. 데스크탑 자동 배포 `7598816086` 성공과 실제 healthy·이미지 revision을 대조했다.
+
+개발 검증: 타입 검사, 콘텐츠·게시 정책 8개, GitHub 피드 9개 검사 통과. 개발 Docker의 공개 페이지 12개 200·미등록/비공개 6개 404·DB 준비 200. 실제 목록에서 Private 2개, AI 펫닥터의 스토어 2개, Artiv Organization 1개, Malsami 링크 없음과 상세의 소스 비공개 안내를 대조했다. 320px 목록 5개 카드가 276.7×276.7px로 넘침 없이 표시된다. Artiv 버튼이 실제 Organization 페이지로 새 탭에서 열리는 것도 확인했다.
+
+운영 HTTPS의 홈·목록·상세 6개가 200이며 프로젝트 링크 버튼은 순서대로 2/3/2/0/1/0개다. 외주 GitHub 개발 기록·Malsami 저장소·Artiv FE/BE 개별 주소는 이 페이지들의 HTML에도 남지 않는다. 두 외주 상세에는 소스 비공개 문장이 표시된다. 정적 자원 11개 200, 사설 경로 4개 404, 공개 커밋 5개를 확인했다. 실제 브라우저에서도 Private 2개와 전체 링크 구성을 대조하고 라이트·다크·320px의 정사각형·넘침 없음을 확인했다. 운영 웹은 `6243ca6ee654`, 이미지 `sha256:ae8cc1bc24e38607c1b4b66e4efcc259e1e44c13f37c509c003374408c2323b9`이며 DB·게이트웨이·터널의 ID와 시작 시각은 유지됐다.
+
+[현재 라이트 홈](design/client-code/live-home-light.jpg) · [현재 Artiv 다크 링크](design/client-code/live-artiv-dark.jpg) · [현재 모바일 다크](design/client-code/live-mobile-dark.jpg). 최종 실측·캡처만 기록하는 문서 PR의 CI와 재시작 생략 결과는 해당 PR의 최종 기록에 남긴다. 고정 주소 전환·외부 맥북 사설 관리 접속·별도 매체 백업은 기존 후속 과제이며 추가 코드 주소를 요청하지 않는다.
 
 ## 최근 활동 하위 메뉴와 정사각형 프로젝트 · 2026-11-06
 
