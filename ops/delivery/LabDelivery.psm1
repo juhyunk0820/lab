@@ -375,6 +375,23 @@ function Get-DeliveryPublicOwnerOrigin {
   return $primary
 }
 
+function Invoke-DeliveryGatewayProbe {
+  param([string]$WebId,[string]$GatewayName,[string]$Path,[string]$Authority,[string]$ForwardedAuthority = '')
+  # BusyBox wget suppresses Cache-Control on 401/404. Read real headers with
+  # Node's native HTTP client in the existing web, including raw encoded paths.
+  $script = @'
+const http=require('node:http');let received=false;
+const headers={Host:process.argv[3]||'127.0.0.1:8080'};
+if(process.argv[4])headers['X-Forwarded-Host']=process.argv[4];
+const req=http.request({hostname:process.argv[1],port:8080,path:process.argv[2],method:'GET',headers,timeout:5000,maxHeaderSize:8192},res=>{
+ received=true;process.stdout.write('HTTP/'+res.httpVersion+' '+res.statusCode+'\nCache-Control: '+(res.headers['cache-control']||'')+'\n');res.destroy();
+});
+req.on('timeout',()=>{if(!received)process.exitCode=2;req.destroy();});
+req.on('error',()=>{if(!received)process.exitCode=2;});req.end();
+'@
+  return Invoke-DeliveryDocker @('exec',$WebId,'node','-e',$script,$GatewayName,$Path,$Authority,$ForwardedAuthority) -AllowFailure
+}
+
 function Test-DeliveryProduction {
   param([hashtable]$Stack, [string]$ImageId)
   $web = Get-DeliveryContainer 'lab-prod' 'web'
@@ -385,7 +402,8 @@ function Test-DeliveryProduction {
     $publicOwner = Get-DeliveryPublicOwnerOrigin $setting
     # Only the configured exact public authority is sent. Never infer it from a
     # wildcard, source template, incoming Host, forwarded header or tunnel log.
-    $hostArguments = if ($publicOwner) { @('--header',('Host: ' + $publicOwner.Authority)) } else { @() }
+    $authority = if ($publicOwner) { $publicOwner.Authority } else { '127.0.0.1:8080' }
+    $gatewayName = $Stack.gateway.Name.TrimStart('/')
     $loginStatus = if ($publicOwner) { 200 } else { 404 }
     $adminStatus = if ($publicOwner) { 401 } else { 404 }
     $cases = @(@('/',200), @('/projects',200), @('/admin',$adminStatus), @('/admin/logs',$adminStatus), @('/login',$loginStatus), @('/health/live',404), @('/health/ready',404), @('/api',404), @('/api/auth',404), @('/admin/restart',404), @('/admin/logs/export',404), @('/%2e%2e/admin','(?:400|404)'))
@@ -395,17 +413,17 @@ function Test-DeliveryProduction {
       $attempts = 1
       if ($case[1] -eq 200) { $attempts = 10 } # Existing Nginx DNS cache can outlive the web replacement.
       for ($attempt = 0; $attempt -lt $attempts; $attempt++) {
-        $response = Invoke-DeliveryDocker (@('exec',$Stack.gateway.Id,'wget','-T','5','-S','-O','/dev/null') + $hostArguments + @('http://127.0.0.1:8080' + $case[0])) -AllowFailure
+        $response = Invoke-DeliveryGatewayProbe $web.Id $gatewayName $case[0] $authority
         $reply = $response.output + "`n" + $response.error
-        if ($reply -match ('HTTP/1\.[01] ' + $case[1] + '(?: |\r|\n)') -and (-not $publicOwner -or $reply -match '(?i)Cache-Control:\s*[^\r\n]*no-store')) { $matched = $true; break }
+        if ($response.code -eq 0 -and $reply -match ('HTTP/1\.[01] ' + $case[1] + '(?: |\r|\n)') -and (-not $publicOwner -or $reply -match '(?i)Cache-Control:\s*[^\r\n]*no-store')) { $matched = $true; break }
         if ($attempt + 1 -lt $attempts) { Start-Sleep -Seconds 2 }
       }
       if (-not $matched) { throw "Public gateway permission boundary verification failed for $($case[0])." }
     }
     if ($publicOwner) {
       foreach ($path in @('/login','/admin','/admin/logs')) {
-        $response = Invoke-DeliveryDocker @('exec',$Stack.gateway.Id,'wget','-T','5','-S','-O','/dev/null','--header','Host: untrusted.example.invalid','--header',('X-Forwarded-Host: ' + $publicOwner.Authority),('http://127.0.0.1:8080' + $path)) -AllowFailure
-        if (($response.output + "`n" + $response.error) -notmatch 'HTTP/1\.[01] 404(?: |\r|\n)') { throw 'Public gateway accepted an unconfigured Host or forwarded authority.' }
+        $response = Invoke-DeliveryGatewayProbe $web.Id $gatewayName $path 'untrusted.example.invalid' $publicOwner.Authority
+        if ($response.code -ne 0 -or ($response.output + "`n" + $response.error) -notmatch 'HTTP/1\.[01] 404(?: |\r|\n)') { throw 'Public gateway accepted an unconfigured Host or forwarded authority.' }
       }
     }
   }

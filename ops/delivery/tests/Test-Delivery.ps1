@@ -168,28 +168,28 @@ try {
   & $module {
     param($state)
     $script:PublicOwnerProbeTest = $state
-    function script:Get-DeliveryContainer { param($Project,$Service) return @{ Image = $script:PublicOwnerProbeTest.image } }
+    function script:Get-DeliveryContainer { param($Project,$Service) return @{ Id = 'synthetic-web'; Image = $script:PublicOwnerProbeTest.image } }
     function script:Invoke-LabHttpValidation { param($Port,$Mode) }
     function script:Assert-DeliveryPreserved { param($Stack) }
     function script:Invoke-DeliveryDocker {
       param([string[]]$Arguments,[hashtable]$Environment=@{},[int]$Timeout=30,[switch]$AllowFailure)
-      if ($Arguments[0] -cne 'exec' -or $Arguments[1] -cne 'synthetic-gateway') { throw 'Unexpected production test command.' }
-      $path = $Arguments[-1].Substring('http://127.0.0.1:8080'.Length)
-      $trusted = 'Host: owner.qa.test' -cin $Arguments
-      $untrusted = 'Host: untrusted.example.invalid' -cin $Arguments
+      if ($Arguments[0] -cne 'exec' -or $Arguments[1] -cne 'synthetic-web' -or $Arguments[2] -cne 'node' -or $Arguments[5] -cne 'synthetic-gateway') { throw 'Unexpected production test command.' }
+      $path = $Arguments[6]
+      $trusted = $Arguments[7] -ceq 'owner.qa.test'
+      $untrusted = $Arguments[7] -ceq 'untrusted.example.invalid'
       $script:PublicOwnerProbeTest.requests.Add(@{ path = $path; trusted = $trusted; untrusted = $untrusted; arguments = $Arguments })
       $status = 404
       if ($path -in @('/','/projects')) { $status = 200 }
       elseif ($path -in @('/login','/admin','/admin/logs') -and (($trusted -and $script:PublicOwnerProbeTest.public) -or ($untrusted -and $script:PublicOwnerProbeTest.acceptUntrusted))) { $status = if ($path -eq '/login') { 200 } else { 401 } }
       elseif ($path -in @('/login/submit','/logout') -and $trusted -and $script:PublicOwnerProbeTest.public) { $status = 405 }
       $cache = if ($path -ceq $script:PublicOwnerProbeTest.dropNoStorePath) { '' } else { "Cache-Control: private, no-store`n" }
-      return @{ output = ''; error = "HTTP/1.1 $status Test`n$cache"; code = if ($status -ge 400) { 1 } else { 0 } }
+      return @{ output = "HTTP/1.1 $status Test`n$cache"; error = ''; code = 0 }
     }
   } $probeState
-  $fakeStack = @{ gateway = @{ Id = 'synthetic-gateway' }; environment = @{ LAB_OWNER_ORIGIN = 'https://owner.qa.test,http://127.0.0.1:13180' } }
+  $fakeStack = @{ gateway = @{ Id = 'synthetic-gateway'; Name = '/synthetic-gateway' }; environment = @{ LAB_OWNER_ORIGIN = 'https://owner.qa.test,http://127.0.0.1:13180' } }
   & $module { param($stack,$image) Test-DeliveryProduction $stack $image } $fakeStack $new
   Assert-DeliveryTest (@($probeState.requests | Where-Object { $_.path -in @('/login','/admin','/admin/logs') -and $_.trusted }).Count -eq 3) 'new public boundary probes login 200 and anonymous admin 401 with only the exact public Host'
-  Assert-DeliveryTest (@($probeState.requests | Where-Object { $_.untrusted -and $_.arguments -ccontains 'X-Forwarded-Host: owner.qa.test' }).Count -eq 3) 'forwarded Host spoofing is independently required to remain closed'
+  Assert-DeliveryTest (@($probeState.requests | Where-Object { $_.untrusted -and $_.arguments[8] -ceq 'owner.qa.test' }).Count -eq 3) 'forwarded Host spoofing is independently required to remain closed'
   $probeState.dropNoStorePath = '/admin'
   $failed = $false
   try { & $module { param($stack,$image) Test-DeliveryProduction $stack $image } $fakeStack $new } catch { $failed = $true }

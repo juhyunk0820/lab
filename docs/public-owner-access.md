@@ -67,6 +67,8 @@ pwsh -NoProfile -File ops/delivery/tests/Test-Delivery.ps1
 
 ## 총괄의 수동 인프라 릴리스
 
+총괄의 실제 전환 점검에서 긴 Quick Tunnel authority에 필요한 `map_hash_bucket_size 128`과 BusyBox wget의 401 헤더 생략 문제를 확인했다. 격리 QA는 긴 호스트를 사용하며, 배포 검증은 등록된 웹 컨테이너의 Node native HTTP로 **등록된 게이트웨이**에 요청해 상태·Cache-Control만 읽는다. 정확한 Host와 원시 인코딩 경로를 보존하며 Cookie·본문·권한 헤더를 보내지 않는다. 실패 후 이전 웹·프록시·Origin·감시 설정 복원도 실제 실행됐다. 세부 시각과 최종 릴리스는 [STATUS](STATUS.md)를 따른다.
+
 다음은 운영 담당이 검토해 실행할 절차이며 이 세션에서 실행하지 않았다. `ops/public-preview.conf`는 보호된 호스트 변경이다. 일반 자동 승격은 계속 거절한다. 보호 가드를 제거하거나 마지막 성공 SHA를 편집해 우회하지 않는다.
 
 1. develop 검증과 정확한 main CI 아티팩트·40자 커밋을 확보한다. 배포 예약 작업과 이미 떠 있는 worker를 총괄의 기존 절차로 정지/배제하고, 배포 poll/승격 잠금과 복구 maintenance를 조정한다. 실행 중 승격이나 pending journal이 있으면 먼저 복구한다. 기록할 것은 변경 전 웹 이미지 ID·Origin 문자열·읽기 전용 게이트웨이 bind 경로·감시 allowlist·DB/터널 ID와 시작 시각이다. 실제 owner 파일·토큰·`.env`·원시 로그는 출력하지 않는다.
