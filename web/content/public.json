@@ -80,7 +80,7 @@
         "Owner-confirmed career classification and freelance contract context, 2026-11-06.",
         "https://play.google.com/store/apps/details?id=com.anlicy.petdoctor",
         "https://apps.apple.com/kr/app/id6484592134",
-        "https://github.com/juhyunk0820/AI_PetDoctor"
+        "2026-11-06 사용자 확인: 대모산개발단 외주·클라이언트 소유 소스 비공개, GitHub 링크 게시 금지"
       ],
       "organization": "대모산개발단",
       "engagement": "프리랜서 계약",
@@ -92,13 +92,9 @@
         {
           "kind": "appStore",
           "url": "https://apps.apple.com/kr/app/id6484592134"
-        },
-        {
-          "kind": "github",
-          "url": "https://github.com/juhyunk0820/AI_PetDoctor",
-          "label": "GitHub · 개발 기록"
         }
-      ]
+      ],
+      "clientOwnedCode": true
     },
     {
       "id": "healing-sound",
@@ -134,10 +130,12 @@
       ],
       "evidence": [
         "docs/lab-content.md",
-        "Owner-confirmed career classification and freelance contract context, 2026-11-06."
+        "Owner-confirmed career classification and freelance contract context, 2026-11-06.",
+        "2026-11-06 사용자 확인: 대모산개발단 외주·클라이언트 소유 소스 비공개, GitHub 링크 게시 금지"
       ],
       "organization": "대모산개발단",
-      "engagement": "프리랜서 계약"
+      "engagement": "프리랜서 계약",
+      "clientOwnedCode": true
     },
     {
       "id": "artiv",
@@ -173,19 +171,13 @@
       ],
       "evidence": [
         "docs/lab-content.md",
-        "https://github.com/Artiv-Juhkang/Artiv-FE",
-        "https://github.com/Artiv-Juhkang/Artiv-BE"
+        "2026-11-06 사용자 지정: Artiv는 Organization 주소만 표시",
+        "https://github.com/Artiv-Juhkang"
       ],
       "links": [
         {
-          "kind": "github",
-          "url": "https://github.com/Artiv-Juhkang/Artiv-FE",
-          "label": "GitHub · FE"
-        },
-        {
-          "kind": "github",
-          "url": "https://github.com/Artiv-Juhkang/Artiv-BE",
-          "label": "GitHub · BE"
+          "kind": "githubOrganization",
+          "url": "https://github.com/Artiv-Juhkang"
         }
       ]
     },
@@ -223,13 +215,7 @@
       ],
       "evidence": [
         "docs/lab-content.md",
-        "https://github.com/Sejong-Balsamic/Malsami-FE-Expo"
-      ],
-      "links": [
-        {
-          "kind": "github",
-          "url": "https://github.com/Sejong-Balsamic/Malsami-FE-Expo"
-        }
+        "2026-11-06 사용자 확인: 실제 스토어 주소 없음, 프로젝트 GitHub 링크는 Artiv만 표시"
       ]
     }
   ],

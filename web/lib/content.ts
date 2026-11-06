@@ -26,6 +26,7 @@ export type PublicProject = {
   kind?: ProjectKind;
   sourceUrl?: string;
   links?: ProjectLink[];
+  clientOwnedCode?: boolean;
 };
 export type PublicNote = {
   id: string;
@@ -48,7 +49,7 @@ export type ContentCatalog = {
 export function getProjects(source: ContentCatalog = catalog): PublicProject[] {
   return source.projects
     .filter((project) => project.publication === "published")
-    .map((project) => ({ ...project, links: project.links as ProjectLink[] | undefined, art: project.art as PublicProject["art"], kind: project.kind === "career" ? "career" : project.kind === "team" || project.kind === "collaboration" ? "team" : "personal" }));
+    .map((project) => ({ ...project, links: (project.clientOwnedCode ? project.links?.filter(link => !link.kind.startsWith("github")) : project.links) as ProjectLink[] | undefined, art: project.art as PublicProject["art"], kind: project.kind === "career" ? "career" : project.kind === "team" || project.kind === "collaboration" ? "team" : "personal" }));
 }
 
 export function getProject(slug: string, source: ContentCatalog = catalog) {

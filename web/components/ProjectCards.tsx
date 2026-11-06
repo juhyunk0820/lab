@@ -1,6 +1,7 @@
 import { PendingLink as Link } from "@/components/PendingLink";
 import { SilverArt } from "@/components/SilverArt";
 import { ProjectLinks } from "@/components/ProjectLinks";
+import { PrivateCodeBadge } from "@/components/PrivateCodeBadge";
 import type { PublicProject } from "@/lib/content";
 
 export function ProjectCards({ projects }: { projects: PublicProject[] }) {
@@ -9,7 +10,7 @@ export function ProjectCards({ projects }: { projects: PublicProject[] }) {
       <Link className="card" href={`/projects/${project.slug}`}>
         <div className="cover project-cover" data-project={project.slug}><SilverArt variant={project.art} /></div>
         <div className="project-card-copy">
-          <h3>{project.title}</h3>
+          <div className="project-card-heading"><h3>{project.title}</h3>{project.clientOwnedCode && <PrivateCodeBadge />}</div>
           <p>{project.cardSummary ?? project.summary}</p>
         </div>
       </Link>

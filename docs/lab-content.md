@@ -26,27 +26,27 @@
 
 ## 프로젝트 외부 링크
 
-2026-11-06 확인. 카드와 상세의 아이콘 버튼은 같은 `links` 배열에서 읽는다. 비공개 코드나 미출시 앱의 주소를 추정하지 않으며, 주소가 없는 항목은 버튼 자체를 생략한다.
+2026-11-06 사용자 정정 적용. **공개 저장소를 발견했다는 사실과 Lab에 게시할 허가는 별개다.** 아래 사용자 지정 범위를 따른다. 카드와 상세의 버튼은 같은 `links` 배열에서 읽고, 주소가 없는 항목은 버튼 자체를 생략한다.
 
 | 프로젝트 | 연결한 주소와 확인 근거 |
 |---|---|
-| AI 펫닥터 | [Google Play](https://play.google.com/store/apps/details?id=com.anlicy.petdoctor), [App Store](https://apps.apple.com/kr/app/id6484592134). 공개 Notion 원문과 스토어의 실제 앱 이름을 대조했다. [GitHub 개발 기록](https://github.com/juhyunk0820/AI_PetDoctor)은 README에서 개발 기록용 공개 저장소임을 확인해 **GitHub · 개발 기록**으로 표시한다. 고객사 소스 코드 링크가 아니다. |
-| Artiv | 공개 Notion 원문과 GitHub public 조회로 [FE](https://github.com/Artiv-Juhkang/Artiv-FE)·[BE](https://github.com/Artiv-Juhkang/Artiv-BE)를 대조했다. 로컬 개발 단계이므로 스토어 버튼은 없다. |
-| Malsami | [앱 저장소](https://github.com/Sejong-Balsamic/Malsami-FE-Expo)의 공개 여부와 README의 프로젝트·본인 역할을 확인했다. README의 스토어 일반 표기만으로 실제 출시 URL을 추정하지 않았다. |
-| Healing Sound | 공개 포트폴리오는 Android PoC 납품으로 설명한다. 공개 코드·스토어의 확정 주소가 없어 생략하고 사용자에게 문의했다. |
+| AI 펫닥터 | 대모산개발단에서 수행한 외주이며 소스는 클라이언트 소유다. 카드·상세에 **Private**와 소유 안내를 표시하고, 코드·개발 기록 모두 GitHub 버튼은 표시하지 않는다. 확인된 [Google Play](https://play.google.com/store/apps/details?id=com.anlicy.petdoctor)·[App Store](https://apps.apple.com/kr/app/id6484592134)만 유지한다. |
+| Artiv | 사용자 지정 [Organization](https://github.com/Artiv-Juhkang) 한 개만 표시한다. 개별 FE/BE 저장소 버튼은 제거했다. 로컬 개발 단계로 스토어 버튼은 없다. |
+| Malsami | 사용자가 실제 스토어 주소가 없음을 확인했다. 스토어·GitHub 버튼 모두 표시하지 않는다. |
+| Healing Sound | 대모산개발단에서 수행한 클라이언트 소유 외주다. 카드·상세에 **Private**와 소유 안내를 표시하며 GitHub 링크를 게시하지 않는다. 스토어 주소도 없다. |
 | 개인 홈랩 | Lab 저장소는 비공개 상태다. 공개 여부를 변경하거나 방문자용 GitHub 링크를 넣지 않았다. |
 
-새 링크는 다음 형태로 `web/content/public.json`의 프로젝트에 추가한다. `label`은 FE/BE나 개발 기록처럼 구분할 필요가 있을 때만 쓴다.
+새 링크는 소유자가 게시를 허용한 범위에서만 `web/content/public.json`에 추가한다. `clientOwnedCode: true`는 페이지 공개 여부와 별개로 **클라이언트 소유 비공개 코드**를 뜻한다. 이 값이 참이면 GitHub 종류의 링크를 빌드 전 거절하고, 공개 조회 함수에서도 제거한다. 따라서 사용자 지정을 바꾸지 않고 외주 저장소 링크를 다시 넣지 않는다. 일반 형식 예시는 다음과 같다.
 
 ```json
 "links": [
-  { "kind": "github", "url": "https://github.com/owner/repository" },
+  { "kind": "githubOrganization", "url": "https://github.com/organization-name" },
   { "kind": "googlePlay", "url": "https://play.google.com/store/apps/details?id=com.example.app" },
   { "kind": "appStore", "url": "https://apps.apple.com/kr/app/id123456789" }
 ]
 ```
 
-예시 주소는 형식 설명이며 실제 카탈로그에 넣지 않는다. 공개 대상과 프로젝트 일치 여부를 확인하고 `evidence`에 출처를 기록한다. HTTPS의 정확한 GitHub/Google Play/App Store 호스트·경로를 검사하고 계정 정보·다른 포트·실행 URL·중복 주소는 빌드 전 거절한다. 새 탭임을 접근성 이름으로 안내하며 `noopener noreferrer`를 적용한다. URL 검사만으로 저장소 공개 여부나 앱 출시를 보장하지 않으므로 실제 원문 확인은 편집자의 책임이다.
+예시 주소는 형식 설명이며 실제 카탈로그에 넣지 않는다. 게시 허가·공개 대상·프로젝트 일치 여부를 확인하고 `evidence`에 출처를 기록한다. HTTPS의 정확한 GitHub/Google Play/App Store 호스트·경로를 검사하고 계정 정보·다른 포트·실행 URL·중복 주소는 빌드 전 거절한다. 새 탭임을 접근성 이름으로 안내하며 `noopener noreferrer`를 적용한다. URL 검사만으로 저장소 공개 여부나 게시 허가를 보장하지 않으므로 실제 소유자 확인은 편집자의 책임이다.
 
 ## 다음 글을 올릴 때
 

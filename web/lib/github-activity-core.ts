@@ -8,6 +8,8 @@ export const GITHUB_REQUEST_TIMEOUT_MS = 1400;
 const WINDOW_MS = 365 * 24 * 60 * 60_000;
 const MAX_ITEMS = 5;
 const MAX_BODY_BYTES = 768_000;
+// Public availability does not grant permission to feature client-related repositories.
+const EXCLUDED_REPOSITORIES = new Set([`${GITHUB_ACCOUNT}/lab`, `${GITHUB_ACCOUNT}/ai_petdoctor`]);
 
 export type GitHubCommitSummary = Readonly<{
   repository: string;
@@ -30,7 +32,7 @@ function record(value: unknown): Record<string, unknown> | null {
 function repositoryName(value: unknown): string | null {
   if (typeof value !== "string" || !/^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9_.-]{1,100}$/.test(value)) return null;
   const [owner, name] = value.split("/");
-  if (name === "." || name === ".." || (owner.toLowerCase() === GITHUB_ACCOUNT && name.toLowerCase() === "lab")) return null;
+  if (name === "." || name === ".." || EXCLUDED_REPOSITORIES.has(`${owner}/${name}`.toLowerCase())) return null;
   if (sensitiveText(value)) return null;
   return value;
 }
@@ -39,7 +41,7 @@ function sensitiveText(value: string) {
   return /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.test(value)
     || /(?:github_pat_|gh[pousr]_)[A-Za-z0-9_]+/i.test(value)
     || /\b(?:bearer\s+\S+|(?:token|password|secret|api[_-]?key)\s*[:=]\s*\S+)/i.test(value)
-    || /\bjuhyunk0820\/lab(?![A-Za-z0-9_.-])/i.test(value);
+    || /\bjuhyunk0820\/(?:lab|ai_petdoctor)(?![A-Za-z0-9_.-])/i.test(value);
 }
 
 function candidate(value: unknown, now: number): Candidate | null {

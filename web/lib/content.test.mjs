@@ -89,6 +89,7 @@ test("owner-confirmed career, personal and team projects retain the freelance co
 test("project destinations reject executable URLs, lookalike hosts and mismatched store entries", () => {
   const valid = [
     { kind: "github", url: "https://github.com/Artiv-Juhkang/Artiv-FE" },
+    { kind: "githubOrganization", url: "https://github.com/Artiv-Juhkang" },
     { kind: "googlePlay", url: "https://play.google.com/store/apps/details?id=com.anlicy.petdoctor" },
     { kind: "appStore", url: "https://apps.apple.com/kr/app/id6484592134" },
   ];
@@ -102,7 +103,8 @@ test("project destinations reject executable URLs, lookalike hosts and mismatche
     { kind: "github", url: "https://github.com/login" },
     { kind: "googlePlay", url: "https://play.google.com/store/apps/details" },
     { kind: "appStore", url: "https://apps.apple.com/kr/app/unknown" },
-    { kind: "github", url: valid[1].url },
+    { kind: "github", url: valid[2].url },
+    { kind: "githubOrganization", url: "https://github.com/Artiv-Juhkang/Artiv-FE" },
     { kind: "unknown", url: valid[0].url },
   ];
   for (const link of rejected) {
@@ -110,4 +112,18 @@ test("project destinations reject executable URLs, lookalike hosts and mismatche
     assert.throws(() => validateCatalog({ projects: [{ ...fixture.projects[0], links: [link] }], notes: [] }), /Untrusted project link/);
   }
   assert.throws(() => validateCatalog({ projects: [{ ...fixture.projects[0], links: [valid[0], valid[0]] }], notes: [] }), /Duplicate project link/);
+});
+
+test("client-owned source stays private and project links follow the owner's publication decision", () => {
+  for (const slug of ["ai-petdoctor", "healing-sound"]) {
+    const project = content.getProject(slug);
+    assert.equal(project.clientOwnedCode, true);
+    assert(!project.links?.some(link => link.kind.startsWith("github")));
+  }
+  assert.deepEqual(content.getProject("ai-petdoctor").links.map(link => link.kind), ["googlePlay", "appStore"]);
+  assert.deepEqual(content.getProject("artiv").links, [{ kind: "githubOrganization", url: "https://github.com/Artiv-Juhkang" }]);
+  assert.equal(content.getProject("malsami").links, undefined);
+  const stale = { projects: [{ ...fixture.projects[0], clientOwnedCode: true, links: [{ kind: "github", url: "https://github.com/example/client-app" }] }], notes: [] };
+  assert.throws(() => validateCatalog(stale), /Client-owned source links/);
+  assert.deepEqual(content.getProjects(stale)[0].links, []);
 });
