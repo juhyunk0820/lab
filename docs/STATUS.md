@@ -51,13 +51,13 @@
 
 ## Windows에서 다음에 할 일
 
-1. Ubuntu에서 개발할 경우 Desktop → Settings → Resources → WSL Integration에서 Ubuntu를 활성화하고 Ubuntu의 docker version에 Server가 표시되는지 확인한다. 설정 적용 전 실행 중인 컨테이너에 미칠 영향을 확인한다.
+1. 두 기기에서 개발하고 장애에 대응하는 것을 우선한다. 데스크탑은 기존 PowerShell 환경으로 진행하고, 맥북에서는 같은 Git 커밋을 받아 작업한다. [두 기기 인수 시험](04-two-computers.md) 순서로 데스크탑 로컬 콘솔과 집 밖 맥북의 사설 관리 접속을 검증한다. Ubuntu Docker 통합은 Ubuntu 셸이 필요할 때 설정한다.
 2. 기존 컨테이너를 중단할 수 있는 시간에 Desktop 정상 종료·재시작과 HTTP 시험을 반복한다. 동일 오류 재발 시 로그 시각·실패 소켓을 기록하고, 버전 업데이트 및 공식 진단을 검토한다. 가상 디스크나 자격 정보 디렉터리를 일괄 삭제하지 않는다.
 3. [총괄 로드맵](00-lab-roadmap.md)의 Docker 개발·배포 계획에 따라 첫 앱을 두 기기에서 실행하고, 배포 이미지의 내부 시험과 이전 버전 복귀를 검증한다. 무로그인 재부팅 복구 시험은 공개 전에 진행한다.
 
 ## 다른 컴퓨터의 Codex에서 이어갈 때 사용할 요청
 
-> 이 저장소의 README.md, AGENTS.md, docs/STATUS.md와 docs/04-two-computers.md를 읽고 홈랩 작업을 이어가 줘. 현재 컴퓨터가 맥북인지 Windows 데스크탑인지 먼저 확인하고, 사용자의 Windows PC를 실제로 점검한 결과와 문서에 있는 예시를 구분해 줘. 설계 초안은 Next.js 모듈형 단일 앱, 필요할 때 PostgreSQL 추가, 실측한 Windows 11 Pro의 WSL2 Ubuntu와 Docker Compose를 검토하는 단계야. Windows 기본 점검 결과를 읽고 Ubuntu의 Docker 통합 및 Desktop 재시작 검증부터 이어가 줘. 기존 변경을 보존하고, 실제 완료한 일과 다음 단계를 이 문서에 남겨 줘.
+> 이 저장소의 README.md, AGENTS.md, docs/STATUS.md와 docs/04-two-computers.md를 읽고 홈랩 작업을 이어가 줘. 현재 컴퓨터가 맥북인지 Windows 데스크탑인지 먼저 확인하고, 사용자의 Windows PC를 실제로 점검한 결과와 문서에 있는 예시를 구분해 줘. 설계 초안은 Next.js 모듈형 단일 앱, 필요할 때 PostgreSQL 추가, 실측한 Windows 11 Pro의 WSL2 Ubuntu와 Docker Compose를 검토하는 단계야. Windows 기본 점검 결과를 읽고 두 기기에서 운영 상태를 확인할 관리 경로와 Desktop 재시작 검증부터 이어가 줘. 기존 변경을 보존하고, 실제 완료한 일과 다음 단계를 이 문서에 남겨 줘.
 
 이 요청과 문서만으로 핵심 맥락을 이어받을 수 있게 유지한다. 특정 Codex 채팅이 다른 컴퓨터에서 보이는지를 전제로 삼지 않는다.
 
