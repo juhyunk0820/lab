@@ -4,7 +4,7 @@
 
 ## 오너 콘솔·프로젝트 10개·홈 기여표 구현 · 2026-11-06
 
-사용자가 설계 구현과 확인된 프로젝트 게시를 승인했고, **develop 검증 후 main 병합·자동 운영 배포까지 요청했다.** 앞선 develop-only 보류보다 이 새 지시를 우선한다. 아래는 로컬 구현·검증 기록이며 원격 CI와 운영 배포 결과는 후속 확인으로 덧붙인다.
+사용자가 설계 구현과 확인된 프로젝트 게시를 승인했고, **develop 검증 후 main 병합·자동 운영 배포까지 요청했다.** 앞선 develop-only 보류보다 이 새 지시를 우선한다. **1차 운영 반영은 21:39 KST, `8baa52a`에서 성공했다.** 아래는 구현·검증·1차 배포 기록이다. 수집 예약 작업의 영구 실행 경로 보완은 후속 PR에서 같은 필수 CI·자동 배포로 검증한다.
 
 - **오너 UI:** 실버 A의 로그인·관리 개요·서버 로그, 오너에게만 헤더의 관리 바로가기, 로그인 후 홈 복귀, 로그아웃과 재로그인 안내를 적용했다. 페이지·조회마다 기존 서버 세션 검사를 유지한다. 일반 회원가입·운영 제어·공개 게이트웨이 로그인 개방은 추가하지 않았다. [UI 계약](owner-console-ui.md).
 - **관측 데이터:** 연결된 `lab-prod/web`의 허용된 Docker 상태 이벤트만 조회한다. 수준·이벤트·한국어 설명 검색·15분/1시간·20건 페이지와 스냅샷 변경 감지를 제공한다. 수집 신선도와 최근 웹 근거를 구분하고 DB 준비·앱 구조화 로그·자원 지표는 미연결로 표시한다. 원시 로그·임의 경로·Docker socket은 웹에 전달하지 않는다. [DTO·검증](owner-console-data.md).
@@ -18,6 +18,12 @@
 브라우저 QA: 합성 오너 로그인→홈→관리, 서버 재시작 후 기존 세션의 재로그인 안내, ERROR 조회 1건, 상세 대화상자·Esc 초점 복귀, 로그아웃 후 관리 링크 0개를 확인했다. 홈 기여표는 최근 활동의 바로 다음 섹션이며 실제 집계 365개·Tab 진입점 1개·방향키 1주 이동을 확인했다. 320px 로그에서 body 폭 305px·본문 약 276.7px로 페이지 넘침이 없었다. 라이트/다크와 프로젝트 3/2/5 분류·항공 앱 기간/역할/Org 링크도 확인했다.
 
 [로그인](design/owner-console/live/login-light.png) · [관리 개요](design/owner-console/live/dashboard-light.png) · [다크 로그](design/owner-console/live/logs-dark.png) · [상세](design/owner-console/live/logs-dark-detail.png) · [320px 로그](design/owner-console/live/mobile-logs-dark.png) · [홈 기여표](design/owner-console/live/home-contributions-light.png) · [프로젝트 목록](design/owner-console/live/projects-light.png). 관리 캡처의 이벤트는 합성 자료다. 기여 캡처만 사용자가 공개 허용한 실제 집계를 복사해 사용했다. [수동 격리 QA 도구](../ops/owner/preview-console.mjs)는 localhost 전용 합성 계정이며 운영에서 실행하지 않는다.
+
+[PR #13](https://github.com/juhyunk0820/lab/pull/13)의 [develop CI](https://github.com/juhyunk0820/lab/actions/runs/42218143064)·[PR CI](https://github.com/juhyunk0820/lab/actions/runs/42218259916)·[main CI](https://github.com/juhyunk0820/lab/actions/runs/42218734400)가 6개 작업과 필수 gate까지 성공했다. 데스크탑 자동 배포 `7600288375`가 성공했고 실제 웹의 이미지 revision이 `8baa52ae6ba2c76331d96df7c2daf124255a58d3`, 상태 healthy인 것을 대조했다. 웹만 교체됐으며 DB·공개 게이트웨이·터널의 ID와 시작 시각은 배포 전과 동일했다.
+
+실제 외부 HTTPS·로컬 HTTP **21개 경로 검사**에서 홈·프로젝트 목록·상세 10개가 공개되고 기여표 실제 365일이 출력됨을 확인했다. 항공 앱 기간·Org 링크·Private 없음, 기존 클라이언트 앱 Private도 확인했다. 공개 로그인·관리·준비 경로는 404, 로컬 준비·생존·로그인은 200, 로컬 익명 관리·로그는 401/private/no-store였다. 공개 HTML에는 관리 링크와 토큰 패턴이 없었다. [외부 운영 홈](design/owner-console/live/home-live.png)은 실제 집계 2,214건·21:41 확인 시각을 표시했다. 수치는 수집 시각에 따라 바뀐다.
+
+추가 상시 운용 점검에서 예약 작업의 셸이 Codex 캐시를 참조함을 발견해, 시스템 Node.js 24와 Windows 기본 PowerShell의 절대 경로로 고쳤다. 한글 경로를 위한 UTF-8 BOM, 프로세스에 한정된 실행 정책, 숨김 실행·시간 제한·재시도를 함께 유지한다. 이 보완은 토큰·Compose·DB·공개 입구를 바꾸지 않으며, 최종 후속 PR의 검사·배포 기록을 함께 확인한다. 기존 오너 자격은 유지되지만 웹 교체 때 메모리 세션은 종료돼 재로그인이 필요하다. 외부 맥북의 사설 HTTPS 관리 접속·고정 주소·앱 구조화 로그/DB 지표 연결은 별도 다음 작업이다.
 
 ## 오너 콘솔·프로젝트 확장·홈 기여표 설계 검토 · 2026-11-06
 
