@@ -1,6 +1,6 @@
 # PostgreSQL 개발·운영 DB
 
-DB 담당 범위는 [DB Compose 레이어](../compose.db.yaml)와 [도구·SQL](../ops/db/)다. 웹용 Compose는 총괄이 관리한다. **개발·운영 웹의 `/health/ready`는 실제로 lab_public 계정으로 각 DB의 `published.projects`를 조회하며 HTTP 200을 검증했다.** 웹에는 [DB 연결 레이어](../compose.db-web.yaml)로 공개 조회용 비밀만 주입한다. 공개 페이지의 콘텐츠 원본은 계속 명시적으로 발행한 JSON이다. **DB 기반 CMS·초안 쓰기·오너 세션과 DB 편집 권한 연동은 미구현**이며 웹 인증 상태는 [현재 상태](STATUS.md)를 따른다. DB 준비 검사와 콘텐츠 저장 기능의 완성은 구분한다.
+운영 웹은 PostgreSQL의 공개 카탈로그 뷰에서 발행된 프로젝트와 글을 읽고, `/health/ready`는 `lab_public`으로 카탈로그 준비를 확인한다. [운영 편집](project-catalog-media.md)은 별도의 DB 편집 역할과 사진 볼륨을 사용한다. DB·사진을 같은 복구 세트로 백업하고 별도 DB에서 복원했다. `001`만 쓰는 일반 개발 환경은 기존 공개 뷰의 DB 연결을 점검하고 화면은 Git JSON을 사용한다. [실제 운영 인수](STATUS.md#프로젝트-카탈로그-운영-전환--2026-11-11)
 
 ## 합치는 명령과 로컬 파일 계약
 
@@ -195,7 +195,7 @@ foreach ($project in @('lab-db-rehearsal-source', 'lab-db-rehearsal-restore')) {
 
 ### 다음 인계
 
-- 웹의 제한된 연결 풀과 lab_public 기반 `/health/ready`는 개발·운영 모두 연결·검증됐다. 다음은 JSON 공개 원본을 유지하거나 DB 콘텐츠 어댑터로 전환할 기준을 정하고, 오너 세션을 lab_editor 쓰기에 연결하는 CMS를 구현하는 일이다. 초안 저장 시 revision/updated_at 갱신과 동시 편집 규칙을 정의한다.
+- 운영 카탈로그의 프로젝트 편집·발행은 적용됐다. 새 글 편집·발행과 독립 백업 매체에서의 복원 시험은 후속이다. 카탈로그 이관 이후 복원에는 추가 역할과 사진 백업도 필요하다. 위 `-VerifyRestore` 결과는 초기 DB 구조의 검증이며, v0.3.0의 카탈로그·사진 복원 결과는 [운영 전환 절차](project-catalog-media.md#운영-전환-절차)를 따른다.
 - 맥북에서는 위 `lab-dev.sh` 절차의 실제 Docker 빌드·파일 권한·브라우저·Watch를 확인한다. Synology 운영용 초기화 도구와 NAS 실측은 미구현이다. SQL에는 외부 확장이 없지만 이번 실제 엔진 시험은 Windows의 Linux amd64였다. 새 호스트의 지원 이미지/아키텍처와 Compose 경로를 확인한 후 같은 SQL과 별도 dump/restore로 이전한다.
 - 합성 DB와 실제 운영 DB의 같은 PC 복원 시험을 통과했다. 외부 장치·암호화·보존 정책·예약 백업·복원 알림·운영 DB RPO/RTO는 아직 구현하거나 합의하지 않았다. NAS 또는 별도 매체가 생기면 독립 복원을 추가한다.
 - 실제 사용자 DB 기록을 시작하기 전 관리자 비밀 별도 복구 보관과 첫 수동 덤프 이후의 독립 운영 백업을 준비한다. DB/Windows 재부팅·정전·게임 동시 사용 성능은 후속 검증이다.

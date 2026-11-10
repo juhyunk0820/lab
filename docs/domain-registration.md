@@ -65,6 +65,8 @@
 
 **화면을 검토하거나 잠깐 공유하는 단계라면 지금은 구매를 보류해도 된다.** 현재의 Quick Tunnel은 계정·개인 도메인 없이 임시 `https://…trycloudflare.com` 주소를 만든다. 단, 테스트·개발용이며 프로세스를 멈추면 주소가 동작하지 않고, 다음 기동 때 같은 주소를 보장하지 않는다. 장기간 링크·검색 노출·포트폴리오 주소를 고정할 때 전환한다. [Cloudflare Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
 
+바탕화면 **Lab 서버 관리**로 운영 웹만 껐다 켜고 터널이 계속 실행 중이면 같은 주소로 다시 접속한다. PC·Docker 중단으로 터널이 종료됐다면 새 터널이 발급한 주소를 공유한다. 외부 오너 로그인도 제공할 때는 새 주소의 정확한 Host와 Origin을 함께 설정한다. [바탕화면 제어](server-control.md) · [오너 접근](public-owner-access.md)
+
 자기 기기에서만 보는 목적이면 기존 로컬 주소나 사설 관리 경로로 충분하다. 이미 제어 가능한 다른 도메인이 있다면 그 아래 하위 이름을 사용해 신규 구매를 생략할 수도 있다. 제공업체의 무료 하위 주소는 그 업체 도메인을 빌리는 것이므로 `juhkang.kr`을 확보하는 것과 다르다.
 
 무료이면서 터널을 다시 켜도 같은 주소가 꼭 필요해지면, ngrok의 계정당 자동 배정 개발 도메인도 비교할 수 있다. 이름을 직접 고를 수 없고 무료 HTML에는 방문 안내 화면이 붙는다. 현재 Lab에는 설치·연결하지 않았다. 기존 임시 링크로 충분하면 바꿀 필요가 없다. [ngrok 무료 플랜 제한](https://ngrok.com/docs/pricing-limits/free-plan-limits)

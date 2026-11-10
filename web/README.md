@@ -1,6 +1,6 @@
 # Lab 공개 웹앱
 
-실버 스튜디오 A를 구현한 Next.js App Router·TypeScript 앱이다. 스튜디오·프로젝트·최근 작업 기록·GitHub 커밋을 탐색하고 라이트·다크 테마를 전환할 수 있다. 홈의 커밋 목록은 계정의 공개 활동만 사용한다. [연동과 실패 시 동작](../docs/github-activity.md) · [콘텐츠 발행](../docs/lab-content.md). 공개용 URL에서는 로그인 링크를 표시하지 않고 데스크탑 루프백에서만 표시한다. 검증된 오너 세션의 관리 링크와 서버·Nginx의 접근 검사는 별도다.
+실버 스튜디오 A를 구현한 Next.js·TypeScript 앱이다. 스튜디오·프로젝트·작업 기록·GitHub 커밋과 라이트·다크 테마를 제공한다. 공개 출처의 로그인 표시는 등록한 Host·Origin과 프록시 정책에 따르며, 데스크탑에서는 운영 관리와 프로젝트 편집에 별도 루프백 포트를 쓴다. [접속 주소](../README.md#데스크탑에서-열기) · [오너 접근](../docs/public-owner-access.md) · [GitHub 커밋](../docs/github-activity.md)
 
 ## 개발
 
@@ -51,14 +51,12 @@ healthcheck만으로 자동 재시작을 보장하지 않는다. 응답 정지 �
 
 ## 비공개 DB 준비 검사
 
-`GET /health/ready`는 `LAB_DB_HOST`와 `LAB_DB_PUBLIC_PASSWORD_FILE`을 읽고 DB `lab`, 계정 `lab_public`으로 `SELECT 1 FROM published.projects LIMIT 1`을 실행한다. 비밀 파일은 운영 시 `/run/secrets/db_public_password` 같은 경로에 읽기 전용으로 마운트한다. 실제 비밀값은 Git·이미지·로그에 넣지 않는다. 공개 홈은 이 DB 대신 발행 JSON을 계속 사용한다.
+`GET /health/ready`는 DB `lab`에 `lab_public`으로 접속한다. 카탈로그를 사용하는 운영·격리 검토 환경은 이관 완료 상태와 공개 프로젝트·글 뷰의 조회를 확인한다. 일반 개발 환경의 DB 검사는 `published.projects`를 읽는다. DB 비밀 파일은 읽기 전용으로 마운트하고 실제 비밀값은 Git·이미지·로그에 넣지 않는다.
 
-연결 풀은 프로세스당 최대 2개, 연결·클라이언트 쿼리는 1.5초, 서버 쿼리는 1.2초, 잠금 대기는 0.5초로 제한한다. 비밀 파일이나 설정이 없거나 DB 연결·조회가 실패하면 503과 `{"status":"not-ready","service":"lab-web"}`, 정상 쿼리면 200과 `{"status":"ready","service":"lab-web"}`를 반환한다. 모두 `Cache-Control: private, no-store`이며 오류 내용·조회 행·비밀값을 응답하거나 로그에 출력하지 않는다. 공개 테이블이 비어 있어도 조회 권한과 연결이 정상이면 200이다.
+연결 풀은 프로세스당 최대 2개, 연결·클라이언트 쿼리는 1.5초, 서버 쿼리는 1.2초, 잠금 대기는 0.5초로 제한한다. DB 설정·연결·조회 또는 필요한 초기 이관이 실패하면 503과 `{"status":"not-ready","service":"lab-web"}`, 준비됐으면 200과 `{"status":"ready","service":"lab-web"}`를 반환한다. 모두 `Cache-Control: private, no-store`이며 오류 내용·조회 행·비밀값을 응답하거나 로그에 출력하지 않는다.
 
 이 경로는 내부 관측용이다. Nginx가 임시 공개 HTTPS의 `/health` 경로를 차단해야 한다. 앱의 loopback/사설 배치와 공개 프록시 정책을 함께 검증하며, 이 경로에 앱 로그인 세션을 요구하지는 않는다. DB 비밀값을 바꿀 때는 앱도 재시작해 연결 풀을 다시 만든다. 세부 시간 제한과 풀 동작은 [node-postgres Pool](https://node-postgres.com/apis/pool), [Client](https://node-postgres.com/apis/client)를 참고했다.
 
 ## 공개 콘텐츠
 
-원본은 [public.json](content/public.json)의 검토된 공개 스냅샷이다. 저장소의 다른 프로젝트나 운영 문서를 자동 탐색해 공개하지 않는다. Lab 프로젝트는 진행 중인 공개 소개이며, 검증한 사실과 다음 작업을 분리한다. 비공개 저장소 링크·로컬 경로·접속 정보·가상 운영 통계·시안의 다른 앱 이력은 제외했다.
-
-포트폴리오의 공개 프로젝트는 맡은 역할과 결과를 짧게 소개하고 원문으로 연결한다. Lab의 새 글은 개발 기록과 다양한 이야기로 구분한다. 프로젝트 없이도 발행할 수 있다. [프로젝트·글 추가 방법과 원문 목록](../docs/lab-content.md)을 따른다. 초안은 이 파일이나 `public/`에 넣지 않는다. 웹 편집·발행 기능은 아직 제공하지 않는다. 실제 운영 DB·오너 로그인·로그 수집·외부 HTTPS는 [운영 이력](../docs/STATUS.md)에 기록한다.
+운영 웹은 DB의 프로젝트·글 발행본을 읽는다. [public.json](content/public.json)은 초기 이관과 일반 개발에서 사용한다. 운영 프로젝트 소개와 사진은 오너 카탈로그에서 편집·발행한다. 운영 글은 기존 4편을 이관했으며 새 글 편집 경로는 후속이다. [프로젝트 발행과 공개 범위](../docs/lab-content.md) · [운영 이력](../docs/STATUS.md)
