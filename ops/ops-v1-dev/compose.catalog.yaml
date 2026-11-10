@@ -1,0 +1,68 @@
+# Explicit development overlay. The editor has a separate cookie and DB login.
+services:
+  db:
+    networks: [default, catalog-private]
+  web:
+    build:
+      target: "${LAB_CATALOG_WEB_TARGET:-dev}"
+    environment:
+      LAB_CATALOG_READ: "${LAB_CATALOG_TEST_READ:-0}"
+      LAB_CATALOG_REQUIRED: "${LAB_CATALOG_TEST_REQUIRED:-${LAB_CATALOG_TEST_READ:-0}}"
+      LAB_CATALOG_MEDIA_DIR: /var/lib/lab-catalog-media
+    volumes:
+      - catalog_media:/var/lib/lab-catalog-media:ro
+  ops-receiver:
+    environment:
+      LAB_OPS_RECEIVER_CATALOG_RUNTIME: "1"
+  catalog-editor:
+    image: "${LAB_OPS_TEST_IMAGE:?Use the isolated development runner}"
+    pull_policy: never
+    environment:
+      HOSTNAME: 0.0.0.0
+      NEXT_TELEMETRY_DISABLED: "1"
+      LAB_CATALOG_READ: "1"
+      LAB_CATALOG_EDITOR: "1"
+      LAB_CATALOG_EDITOR_ORIGIN: "${LAB_CATALOG_TEST_ORIGIN:?Set the isolated editor origin}"
+      LAB_CATALOG_PUBLIC_ORIGIN: "${LAB_OWNER_ORIGIN:?Set the isolated public origin}"
+      LAB_CATALOG_ACTOR_ID: "${LAB_CATALOG_TEST_ACTOR:?Set the isolated actor ID}"
+      LAB_CATALOG_EDITOR_DB_URL_FILE: /run/secrets/catalog_editor_url
+      LAB_CATALOG_MEDIA_DIR: /var/lib/lab-catalog-media
+      LAB_OWNER_ORIGIN: "${LAB_CATALOG_TEST_ORIGIN:?Set the isolated editor origin}"
+      LAB_OWNER_CREDENTIALS_FILE: /run/secrets/lab_owner_credentials
+      LAB_DB_HOST: db
+      LAB_DB_PUBLIC_PASSWORD_FILE: /run/secrets/db_public_password
+    ports:
+      - "127.0.0.1:${LAB_CATALOG_TEST_PORT:?Set the isolated editor port}:3000"
+    networks: [catalog-private]
+    secrets: [catalog_editor_url, lab_owner_credentials, db_public_password]
+    volumes:
+      - catalog_media:/var/lib/lab-catalog-media
+  catalog-media-init:
+    image: "${LAB_OPS_TEST_IMAGE:?Use the isolated development runner}"
+    pull_policy: never
+    user: "0:0"
+    network_mode: none
+    entrypoint: ["sh", "-ec"]
+    command: ["chown 1001:1001 /var/lib/lab-catalog-media && chmod 0755 /var/lib/lab-catalog-media"]
+    volumes:
+      - catalog_media:/var/lib/lab-catalog-media
+  catalog-gateway:
+    image: nginx:stable-alpine
+    pull_policy: never
+    ports:
+      - "127.0.0.1:${LAB_CATALOG_GATEWAY_PORT:?Set the isolated gateway port}:8080"
+    volumes:
+      - type: bind
+        source: ./ops/public-preview.conf
+        target: /etc/nginx/nginx.conf
+        read_only: true
+        bind:
+          create_host_path: false
+    networks: [default]
+networks:
+  catalog-private: {}
+volumes:
+  catalog_media: {}
+secrets:
+  catalog_editor_url:
+    file: "${LAB_DB_SECRET_DIR:?Local secret directory required}/catalog-url"

@@ -1,0 +1,71 @@
+# Overlay for the isolated ops v1 development acceptance stack.
+services:
+  db:
+    restart: "no"
+  web:
+    image: "${LAB_OPS_TEST_IMAGE:?Use the isolated development runner}"
+    labels:
+      org.opencontainers.image.revision: "${LAB_OPS_FIXTURE_REVISION:?Use the isolated development runner}"
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/health/live',{signal:AbortSignal.timeout(2500)}).then(r=>process.exit(r.status===200?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    environment:
+      LAB_OPS_ENABLED: "${LAB_OPS_TEST_ENABLED:-1}"
+      LAB_OPS_ORIGIN: "${LAB_OWNER_ORIGIN:?Set the isolated loopback origin}"
+      LAB_OPS_READER_DB_URL_FILE: /run/secrets/ops_reader_url
+      LAB_OPS_REGISTRAR_DB_URL_FILE: /run/secrets/ops_registrar_url
+      LAB_OPS_CURSOR_KEY_FILE: /run/secrets/ops_cursor_key
+    secrets:
+      - ops_reader_url
+      - ops_registrar_url
+      - ops_cursor_key
+  ops-receiver:
+    image: "${LAB_OPS_TEST_IMAGE:?Use the isolated development runner}"
+    pull_policy: never
+    init: true
+    read_only: true
+    user: "1000:1000"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    command: [node, /app/operations/receiver.mjs]
+    environment:
+      LAB_OPS_RECEIVER_CONFIG_FILE: /run/ops-source-secrets/receiver-config.json
+      LAB_OPS_RECEIVER_DB_URL_FILE: /run/secrets/ops_receiver_url
+      LAB_OPS_RECEIVER_BIND: 0.0.0.0
+      LAB_OPS_RECEIVER_PORT: "3010"
+    ports:
+      - "127.0.0.1:${LAB_OPS_RECEIVER_TEST_PORT:?Set the isolated receiver port}:3010"
+    volumes:
+      - type: bind
+        source: ./ops/operations
+        target: /app/operations
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${LAB_OPS_RECEIVER_SECRET_DIR:?Set the isolated receiver secret directory}"
+        target: /run/ops-source-secrets
+        read_only: true
+        bind:
+          create_host_path: false
+    secrets:
+      - ops_receiver_url
+    cpus: 0.5
+    mem_limit: 192m
+    pids_limit: 64
+    logging:
+      driver: json-file
+      options:
+        max-size: 2m
+        max-file: "2"
+secrets:
+  ops_reader_url:
+    file: "${LAB_OPS_TEST_SECRET_DIR:?Set the isolated secret directory}/reader-url"
+  ops_registrar_url:
+    file: "${LAB_OPS_TEST_SECRET_DIR:?Set the isolated secret directory}/registrar-url"
+  ops_cursor_key:
+    file: "${LAB_OPS_TEST_SECRET_DIR:?Set the isolated secret directory}/cursor-key"
+  ops_receiver_url:
+    file: "${LAB_OPS_TEST_SECRET_DIR:?Set the isolated secret directory}/receiver-url"

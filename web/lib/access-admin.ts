@@ -1,9 +1,12 @@
 import "server-only";
-import { accessError, requireOwner, ownerMenuView } from "./access";
+import { accessError, denyUnconfiguredAdminRequest, requireOwner, ownerMenuView } from "./access";
 import { ownerHtml } from "./access-html";
+import { opsProjectKey, opsProjectsPost, opsProjectsRead, showOpsMenu } from "./access-projects";
 import { readOwnerConsoleData } from "./owner-console-data";
 import { renderOwnerConsole } from "./owner-console-view";
 import type { StudioOwnerView } from "./studio-shell";
+
+const catalogPath = /^\/admin\/catalog(?:\/|$)/;
 
 function browserError(request: Request, response: Response, owner: StudioOwnerView | null = null): Response {
   if (!request.headers.get("accept")?.includes("text/html")) return response;
@@ -15,11 +18,23 @@ function browserError(request: Request, response: Response, owner: StudioOwnerVi
 }
 
 export async function adminRead(request: Request): Promise<Response> {
+  const path = new URL(request.url).pathname.replace(/\/$/, "");
+  if (catalogPath.test(path)) return (await import("./access-catalog")).catalogRequest(request, path);
+  const project = opsProjectKey(path);
+  if (project !== undefined) return opsProjectsRead(request, project);
   const session = await requireOwner(request);
   if (session instanceof Response) return browserError(request, session);
-  const path = new URL(request.url).pathname.replace(/\/$/, "");
   if (path !== "/admin" && path !== "/admin/logs") return accessError(request, 404, "ADMIN_PAGE_NOT_AVAILABLE", "사용할 수 없는 관리 페이지입니다.");
+  const showProjects = await showOpsMenu(request);
   const data = await readOwnerConsoleData(request);
   if (data instanceof Response) return browserError(request, data, ownerMenuView(session));
-  return ownerHtml(path === "/admin" ? "관리 개요" : "서버 로그", renderOwnerConsole(data, path), request.method, path, 200, ownerMenuView(session));
+  return ownerHtml(path === "/admin" ? "관리 개요" : "서버 로그", renderOwnerConsole(data, path), request.method, path, 200,
+    ownerMenuView(session), showProjects);
+}
+
+export async function adminPost(request: Request): Promise<Response> {
+  const path = new URL(request.url).pathname;
+  if (catalogPath.test(path)) return (await import("./access-catalog")).catalogRequest(request, path);
+  const project = opsProjectKey(path);
+  return project === undefined ? denyUnconfiguredAdminRequest(request) : opsProjectsPost(request, project);
 }

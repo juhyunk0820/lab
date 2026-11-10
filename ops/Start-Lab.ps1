@@ -58,6 +58,16 @@ if ($Environment -eq 'prod') {
         if ($proxyFile.PSIsContainer -or ($proxyFile.Attributes -band [IO.FileAttributes]::ReparsePoint) -or -not $proxyFile.FullName.StartsWith($runtimePrefix,[StringComparison]::OrdinalIgnoreCase)) { throw 'Public proxy must be a regular file in the registered production runtime.' }
         $stack += @('-f','compose.preview.yaml')
     }
+    $catalogActivated = Test-Path -LiteralPath (Join-Path $runtime 'catalog-required')
+    if ($existingIds.Count -eq 1 -and $existingWeb[0].Config.Env -contains 'LAB_CATALOG_REQUIRED=1') {
+        $catalogActivated = $true
+    }
+    if ($catalogActivated) {
+        if ($Build -or -not $env:LAB_IMAGE) { throw 'The production catalog requires a verified compatible image.' }
+        $contract = Invoke-CheckedDocker --context desktop-linux image inspect --format '{{index .Config.Labels "io.lab.catalog.contract"}}' $env:LAB_IMAGE
+        if ($contract -cne '1') { throw 'The selected image does not support the active production catalog.' }
+        $stack += @('-f','compose.catalog-prod.yaml')
+    }
 } elseif ($PublicPreview) { throw 'Only the production image may be previewed externally.' }
 
 if ($Build) {

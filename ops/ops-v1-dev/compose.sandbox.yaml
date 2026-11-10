@@ -1,0 +1,26 @@
+services:
+  web:
+    image: node:24-alpine
+    pull_policy: never
+    init: true
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    command: [node, /sandbox/web.mjs]
+    ports:
+      - "127.0.0.1:${LAB_OPS_SANDBOX_PORT:?Use the isolated development runner}:3000"
+    volumes:
+      - type: bind
+        source: ./sandbox.mjs
+        target: /sandbox/web.mjs
+        read_only: true
+        bind:
+          create_host_path: false
+    mem_limit: 96m
+    pids_limit: 40
+    logging:
+      driver: json-file
+      options:
+        max-size: 1m
+        max-file: "2"

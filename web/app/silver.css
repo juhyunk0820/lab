@@ -237,3 +237,11 @@ dialog::backdrop { background: #15151c88; }
 .note-row { transition: background-color 160ms ease, box-shadow 160ms ease; }
 .note-row:is(:hover,:focus-visible) { background: var(--interactive-surface); box-shadow: inset 2px 0 var(--interactive-edge); }
 @media (prefers-reduced-motion: reduce) { .project-card,.note-row,.project-link { transition: none; } .project-link:active { transform: none; } }
+.project-hosting { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-block: .65rem; font-size: .8rem; }
+.project-hosting span { display: inline-block; padding: .15rem .45rem; border: 1px solid currentColor; border-radius: .35rem; }
+.project-photo { display: block; width: 100%; height: auto; border-radius: .35rem; }
+.project-cover:has(> .project-photo) { padding: 0; }
+.project-cover > .project-photo { height: 100%; object-fit: cover; }
+.project-photo-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: 14px; list-style: none; padding: 0; margin-block: 16px; }
+.project-photo-gallery a { display: block; padding: 6px; border: 1px solid var(--edge); background: var(--paper); border-radius: .5rem; }
+.project-photo-gallery img { aspect-ratio: 4/3; object-fit: contain; }

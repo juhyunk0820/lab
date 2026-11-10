@@ -1,0 +1,37 @@
+# Owner editing is a separate loopback service. Never attach it to the public proxy.
+services:
+  catalog-editor:
+    image: "${LAB_IMAGE:?Set the verified catalog image ID}"
+    restart: unless-stopped
+    init: true
+    environment:
+      NODE_ENV: production
+      HOSTNAME: 0.0.0.0
+      LAB_CATALOG_REQUIRED: "1"
+      LAB_CATALOG_EDITOR: "1"
+      LAB_CATALOG_EDITOR_ORIGIN: http://127.0.0.1:13181
+      LAB_CATALOG_PUBLIC_ORIGIN: http://127.0.0.1:13180
+      LAB_CATALOG_ACTOR_ID: "${LAB_CATALOG_ACTOR_ID:?Set the registered owner actor ID}"
+      LAB_CATALOG_EDITOR_DB_URL_FILE: /run/secrets/catalog_editor_url
+      LAB_CATALOG_MEDIA_DIR: /var/lib/lab-catalog-media
+      LAB_OWNER_ORIGIN: http://127.0.0.1:13181
+      LAB_OWNER_CREDENTIALS_FILE: /run/secrets/lab_owner_credentials
+      LAB_DB_HOST: db
+      LAB_DB_PUBLIC_PASSWORD_FILE: /run/secrets/db_public_password
+    ports:
+      - "127.0.0.1:13181:3000"
+    secrets: [catalog_editor_url, lab_owner_credentials, db_public_password]
+    volumes:
+      - catalog_media:/var/lib/lab-catalog-media
+    cpus: 1
+    mem_limit: 512m
+    pids_limit: 160
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    logging:
+      driver: json-file
+      options: {max-size: "5m", max-file: "3"}
+
+secrets:
+  catalog_editor_url:
+    file: "${LAB_CATALOG_EDITOR_DSN_FILE:?Set the private catalog editor credential file}"

@@ -1,0 +1,61 @@
+{
+  "receiverUrl": "http://127.0.0.1:13089",
+  "queueDir": "queue-dev",
+  "sources": [
+    {
+      "projectKey": "lab",
+      "environmentKey": "dev",
+      "serviceKey": "web",
+      "sourceKey": "docker",
+      "sourceKind": "docker",
+      "hostKey": "development-host",
+      "selectorRef": "lab-dev-web-docker",
+      "selector": {"context": "desktop-linux", "project": "lab-dev", "service": "web", "instance": 1},
+      "attestTokenFile": "secrets/lab-dev-web-docker.attest"
+    },
+    {
+      "projectKey": "lab",
+      "environmentKey": "dev",
+      "serviceKey": "web",
+      "sourceKey": "probe",
+      "sourceKind": "probe",
+      "hostKey": "development-host",
+      "selectorRef": "lab-dev-web-probe",
+      "selector": {"url": "http://127.0.0.1:13181/health/ready", "checkKey": "web-ready", "code": "http.ready", "expectedStatus": 200, "timeoutMs": 2500},
+      "attestTokenFile": "secrets/lab-dev-web-probe.attest"
+    },
+    {
+      "projectKey": "sandbox",
+      "environmentKey": "dev",
+      "serviceKey": "web",
+      "sourceKey": "docker",
+      "sourceKind": "docker",
+      "hostKey": "development-host",
+      "selectorRef": "sandbox-dev-web-docker",
+      "selector": {"context": "desktop-linux", "project": "sandbox-dev", "service": "web", "instance": 1},
+      "attestTokenFile": "secrets/sandbox-dev-web-docker.attest"
+    },
+    {
+      "projectKey": "sandbox",
+      "environmentKey": "dev",
+      "serviceKey": "web",
+      "sourceKey": "probe",
+      "sourceKind": "probe",
+      "hostKey": "development-host",
+      "selectorRef": "sandbox-dev-web-probe",
+      "selector": {"url": "http://127.0.0.1:13281/health/ready", "checkKey": "web-ready", "code": "http.ready", "expectedStatus": 200, "timeoutMs": 2500},
+      "attestTokenFile": "secrets/sandbox-dev-web-probe.attest"
+    },
+    {
+      "projectKey": "sandbox",
+      "environmentKey": "dev",
+      "serviceKey": "web",
+      "sourceKey": "app",
+      "sourceKind": "app",
+      "hostKey": "development-host",
+      "selectorRef": "sandbox-dev-web-app",
+      "selector": {"file": "fixtures/app-signals.json", "componentKey": "fixture-db"},
+      "attestTokenFile": "secrets/sandbox-dev-web-app.attest"
+    }
+  ]
+}

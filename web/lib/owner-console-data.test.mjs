@@ -25,7 +25,7 @@ dbFixture.readFile = async () => { dbFixture.fileReads++; return "synthetic-db-p
 const hook = registerHooks({
   resolve(specifier, context, next) {
     if (specifier === "server-only") return { url: "data:text/javascript,export {};", shortCircuit: true };
-    if (context.parentURL?.endsWith("/public-db.ts")) {
+    if (context.parentURL?.endsWith("/public-db-node.ts")) {
       const key = 'Symbol.for("lab.test.owner-console-db")';
       if (specifier === "pg") return { url: `data:text/javascript,export const Pool=globalThis[${key}].Pool;`, shortCircuit: true };
       if (specifier === "node:fs/promises") return { url: `data:text/javascript,export const stat=globalThis[${key}].stat;export const readFile=globalThis[${key}].readFile;`, shortCircuit: true };

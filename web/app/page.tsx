@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { CatalogLink as Link } from "@/components/CatalogLink";
 import { SilverArt } from "@/components/SilverArt";
 import { GitHubActivity } from "@/components/GitHubActivity";
 import { GitHubContributions } from "@/components/GitHubContributions";
@@ -8,11 +8,10 @@ import { Profile } from "@/components/home/Profile";
 import { LatestRelease } from "@/components/home/LatestRelease";
 import { Section } from "@/components/home/Section";
 import styles from "@/components/home/Home.module.css";
-import { getNotes, getProjects } from "@/lib/content";
+import { getPublicCatalog } from "@/lib/public-catalog";
 
-export default function HomePage() {
-  const projects = getProjects();
-  const notes = getNotes();
+export default async function HomePage() {
+  const { projects, notes, available } = await getPublicCatalog();
   const publishedTechnologies = new Set(projects.flatMap(project => project.tags));
   const profileTechnologies = ["React Native", "TypeScript", "Next.js", "Spring Boot", "PostgreSQL", "Docker"].filter(technology => publishedTechnologies.has(technology));
   return <div className={styles.home}>
@@ -26,14 +25,14 @@ export default function HomePage() {
       visual={<SilverArt variant="profile" />}
     />
 
-    <Section id="projects" title="프로젝트" description="직접 운영하는 Lab과 함께 만든 서비스." action={<Link href="/projects">전체 {projects.length}개 <span aria-hidden="true">↗</span></Link>}>
-      <div className={styles.projectCollection}><ProjectCards projects={projects.slice(0, 3)} /></div>
+    <Section id="projects" title="프로젝트" description="직접 운영하는 Lab과 함께 만든 서비스." action={available ? <Link href="/projects">전체 {projects.length}개 <span aria-hidden="true">↗</span></Link> : undefined}>
+      <div className={styles.projectCollection}>{available ? <ProjectCards projects={projects.slice(0, 3)} /> : <p>프로젝트를 잠시 볼 수 없습니다.</p>}</div>
     </Section>
 
     <Section id="recent-activity" title="최근 활동">
       <div className={styles.activityGrid}>
-        <Section id="recent-notes" title="최근 작업 기록" variant="part" description="만들고 운영하며 남긴 기록." action={<Link href="/blog">전체 {notes.length}편 <span aria-hidden="true">↗</span></Link>}>
-          <div className={styles.noteCollection}><NoteList notes={notes.slice(0, 3)} projects={projects} /></div>
+        <Section id="recent-notes" title="최근 작업 기록" variant="part" description="만들고 운영하며 남긴 기록." action={available ? <Link href="/blog">전체 {notes.length}편 <span aria-hidden="true">↗</span></Link> : undefined}>
+          <div className={styles.noteCollection}>{available ? <NoteList notes={notes.slice(0, 3)} projects={projects} /> : <p>작업 기록을 잠시 볼 수 없습니다.</p>}</div>
         </Section>
         <GitHubActivity variant="part" />
       </div>

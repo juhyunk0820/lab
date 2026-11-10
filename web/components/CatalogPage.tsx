@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { CatalogLink as Link } from "./CatalogLink";
 import type { ReactNode } from "react";
 import styles from "./CatalogPage.module.css";
 
