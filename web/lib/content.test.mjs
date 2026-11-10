@@ -10,6 +10,7 @@ const catalog = await readFile(new URL("../content/public.json", import.meta.url
 const hook = registerHooks({
   resolve(specifier, context, next) {
     if (specifier === "server-only") return { url: "data:text/javascript,export {};", shortCircuit: true };
+    if (["./content-node", "./content-display"].includes(specifier)) return next(specifier + ".ts", context);
     if (specifier === "@/content/public.json") return { url: `data:text/javascript,${encodeURIComponent(`export default ${catalog}`)}`, shortCircuit: true };
     return next(specifier, context);
   },

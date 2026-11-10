@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { headers } from "next/headers";
-import { SiteHeader } from "@/components/SiteHeader";
+import { StudioLayout } from "@/components/StudioLayout";
 import { getOwnerSession, ownerMenuView } from "@/lib/access";
 import { STUDIO_THEME_INIT, STUDIO_SHELL_CSS } from "@/lib/studio-shell";
+import { catalogReadEnabled } from "@/lib/catalog-mode";
 import "./silver.css";
 
 export const metadata: Metadata = {
@@ -23,14 +23,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return <html lang="ko" data-theme="light" suppressHydrationWarning>
     <head><script dangerouslySetInnerHTML={{ __html: themeInit }} /><style data-studio-shell dangerouslySetInnerHTML={{ __html: STUDIO_SHELL_CSS }} /></head>
     <body>
-      <a className="skip-link" href="#main">본문으로 건너뛰기</a>
-      <div className="app-shell">
-        <SiteHeader isOwner={Boolean(owner)} owner={owner} />
-        <div className="site-content">
-          <main id="main">{children}</main>
-          <footer className="site-footer"><div><Link className="footer-name" href="/">강주현의 Lab</Link><p>프로젝트와 만드는 과정의 기록.</p></div><div className="footer-links"><a href="https://github.com/juhyunk0820" target="_blank" rel="noreferrer">GitHub<span className="sr-only"> (새 탭)</span></a><a href="https://juhyunkang-portfolio.notion.site/" target="_blank" rel="noreferrer">포트폴리오<span className="sr-only"> (새 탭)</span></a><Link href="/#about">소개</Link><Link href="/blog/lab-updates">변경 기록</Link></div></footer>
-        </div>
-      </div>
+      <StudioLayout owner={owner} catalogEditor={process.env.LAB_CATALOG_EDITOR === "1"}
+        catalogRead={catalogReadEnabled()}>{children}</StudioLayout>
     </body>
   </html>;
 }

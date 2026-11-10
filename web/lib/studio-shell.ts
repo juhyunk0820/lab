@@ -30,6 +30,7 @@ export function activeStudioItem(path: string, hash = "") {
   if (path === "/blog" || path.startsWith("/blog/")) return "blog";
   if (path === "/admin") return "admin";
   if (path === "/admin/logs") return "logs";
+  if (path === "/admin/projects" || path.startsWith("/admin/projects/")) return "operations";
   return null;
 }
 
@@ -214,12 +215,12 @@ function escapeStudioText(value: string): string {
 }
 
 /** The caller supplies only the verified owner display projection, never the session. */
-export function studioHeaderHtml(page: string, isOwner: boolean, owner: StudioOwnerView | null = null): string {
+export function studioHeaderHtml(page: string, isOwner: boolean, owner: StudioOwnerView | null = null, showOps = false, showCatalog = false): string {
   const accountOwner = isOwner ? owner : null;
   const active = activeStudioItem(page);
-  const renderLink = (item: (typeof STUDIO_NAV)[number] | (typeof STUDIO_MANAGEMENT_NAV)[number]) => `<a href="${item.href}"${item.key === active ? ' aria-current="page"' : ""}>${item.label}</a>`;
+  const renderLink = (item: { href: string; key: string; label: string }) => `<a href="${item.href}"${item.key === active ? ' aria-current="page"' : ""}>${item.label}</a>`;
   const links = STUDIO_PRIMARY_NAV.map(renderLink).join("") + `<details id="studio-activity" class="studio-activity-group" aria-labelledby="studio-activity-title"><summary id="studio-activity-title" class="studio-activity-label">${STUDIO_ACTIVITY_LABEL}<span class="studio-activity-chevron">${STUDIO_ACTIVITY_ICON}</span></summary><div class="studio-activity-children">${STUDIO_ACTIVITY_NAV.map(renderLink).join("")}</div></details>`;
-  const management = accountOwner ? `<details id="studio-management" class="studio-activity-group" aria-labelledby="studio-management-title"><summary id="studio-management-title" class="studio-activity-label">${STUDIO_MANAGEMENT_LABEL}<span class="studio-activity-chevron">${STUDIO_ACTIVITY_ICON}</span></summary><div class="studio-activity-children">${STUDIO_MANAGEMENT_NAV.map(renderLink).join("")}</div></details>` : "";
+  const management = accountOwner ? `<details id="studio-management" class="studio-activity-group" aria-labelledby="studio-management-title"><summary id="studio-management-title" class="studio-activity-label">${STUDIO_MANAGEMENT_LABEL}<span class="studio-activity-chevron">${STUDIO_ACTIVITY_ICON}</span></summary><div class="studio-activity-children">${STUDIO_MANAGEMENT_NAV.map(renderLink).join("")}${showOps ? renderLink({ key: "operations", href: "/admin/projects", label: "프로젝트 운영" }) : ""}${showCatalog ? `<a href="/admin/catalog"${page.startsWith("/admin/catalog") ? ' aria-current="page"' : ""}>프로젝트 카탈로그</a>` : ""}</div></details>` : "";
   const accountIcon = `<span>${STUDIO_ACCOUNT_ICON}</span>`;
   const account = accountOwner ? `<div class="studio-account-identity">${accountIcon}<div><span class="studio-account-id">${escapeStudioText(accountOwner.id)}</span><span class="studio-account-role">오너</span></div></div><form method="post" action="/logout"><input type="hidden" name="csrf" value="${escapeStudioText(accountOwner.csrf)}"><button class="studio-account-logout" type="submit">로그아웃</button></form>` : `<a id="studio-login" class="studio-account-link" href="/login"${page === "/login" ? ' aria-current="page"' : ""}>${accountIcon}로그인하기</a>`;
   return `<header class="site-header"><div id="studio-header-inner" class="studio-header-inner"><a id="studio-brand" class="studio-brand" href="/" aria-label="Juhkang Lab 홈">${STUDIO_MARK}<span>${STUDIO_NAME}</span></a><div class="studio-actions"><button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false" aria-label="다크 테마" title="다크로 보기" hidden>${STUDIO_THEME_ICON}<span id="theme-label" class="studio-control-label">다크로 보기</span></button><button id="studio-menu-toggle" class="studio-menu-toggle" type="button" aria-label="탐색 메뉴" aria-expanded="false" aria-controls="studio-navigation" title="메뉴 열기" hidden>${STUDIO_MENU_ICON}</button></div><div id="studio-navigation" class="studio-menu" hidden><nav class="site-nav" aria-label="사이트 탐색">${links}${management}</nav><div class="studio-menu-account">${account}</div></div></div></header>`;

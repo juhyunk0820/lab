@@ -17,6 +17,7 @@ COPY . .
 RUN npm run build
 
 FROM base AS runner
+LABEL io.lab.catalog.contract="1"
 ENV NODE_ENV=production \
     PORT=3000 \
     HOSTNAME=0.0.0.0

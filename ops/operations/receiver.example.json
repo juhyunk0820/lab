@@ -1,0 +1,33 @@
+{
+  "sources": [
+    {
+      "projectKey": "lab",
+      "environmentKey": "dev",
+      "serviceKey": "web",
+      "sourceKey": "docker",
+      "sourceKind": "docker",
+      "hostKey": "development-host",
+      "selectorRef": "lab-dev-web-docker",
+      "targetKey": "docker:desktop-linux:lab-dev:web:1",
+      "configDigest": "<configDigest from collect.mjs describe lab-dev-web-docker>",
+      "attestTokenFile": "secrets/lab-dev-web-docker.attest"
+    },
+    {
+      "projectKey": "sandbox",
+      "environmentKey": "dev",
+      "serviceKey": "web",
+      "sourceKey": "probe",
+      "sourceKind": "probe",
+      "hostKey": "development-host",
+      "selectorRef": "sandbox-dev-web-probe",
+      "targetKey": "<targetKey from collect.mjs describe sandbox-dev-web-probe>",
+      "configDigest": "<configDigest from collect.mjs describe sandbox-dev-web-probe>",
+      "checkKey": "web-ready",
+      "probeCode": "http.ready",
+      "attestTokenFile": "secrets/sandbox-dev-web-probe.attest",
+      "ingestTokenFile": "secrets/sandbox-dev-web-probe.ingest",
+      "bindingId": "<bindingId from POST /v1/attest>",
+      "bindingGeneration": 1
+    }
+  ]
+}

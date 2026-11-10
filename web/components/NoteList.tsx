@@ -1,5 +1,6 @@
-import Link from "next/link";
-import { formatDate, type PublicNote, type PublicProject } from "@/lib/content";
+import { CatalogLink as Link } from "@/components/CatalogLink";
+import { formatDate } from "@/lib/content-display";
+import type { PublicNote, PublicProject } from "@/lib/content";
 
 export function NoteList({ notes, projects, variant = "default" }: { notes: PublicNote[]; projects: PublicProject[]; variant?: "default" | "home" }) {
   if (!notes.length) return <p className="box">아직 공개한 작업 기록이 없습니다.</p>;

@@ -23,8 +23,9 @@ fixture.readFile = async () => { fixture.fileReads++; return "synthetic-only-db-
 const key = 'Symbol.for("lab.test.public-db")';
 const hook = registerHooks({
   resolve(specifier, context, next) {
+    if (["./public-db-node", "./catalog-mode"].includes(specifier)) return next(specifier + ".ts", context);
     if (specifier === "server-only") return { url: "data:text/javascript,export {};", shortCircuit: true };
-    if (context.parentURL?.endsWith("/public-db.ts")) {
+    if (context.parentURL?.endsWith("/public-db-node.ts")) {
       if (specifier === "pg") return { url: `data:text/javascript,export const Pool=globalThis[${key}].Pool;`, shortCircuit: true };
       if (specifier === "node:fs/promises") return { url: `data:text/javascript,export const stat=globalThis[${key}].stat;export const readFile=globalThis[${key}].readFile;`, shortCircuit: true };
     }

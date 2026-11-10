@@ -1,0 +1,11 @@
+# Apply after the production DB and owner overlays, once the catalog is seeded.
+services:
+  web:
+    environment:
+      LAB_CATALOG_REQUIRED: "1"
+      LAB_CATALOG_MEDIA_DIR: /var/lib/lab-catalog-media
+    volumes:
+      - catalog_media:/var/lib/lab-catalog-media:ro
+
+volumes:
+  catalog_media: {}

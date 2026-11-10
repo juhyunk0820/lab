@@ -69,8 +69,8 @@ function Get-LabReleaseChanges {
 function Get-LabReleaseChangeKinds {
   param([string[]]$Paths)
   $paths = @($Paths)
-  $schema = @($paths | Where-Object { $_ -match '^ops/db/(migrations/|roles\.sql$|metadata\.sql$|migration-(start|end)\.sql$|apply\.sh$)' })
-  $hostFiles = @($paths | Where-Object { $_ -match '^compose(?:\.db|\.db-web|\.logs|\.owner|\.preview)?\.yaml$|^ops/public-preview\.conf$' })
+  $schema = @($paths | Where-Object { $_ -match '^ops/db/((?:migrations|catalog|operations)/|roles\.sql$|metadata\.sql$|migration-(start|end)\.sql$|apply\.sh$)' })
+  $hostFiles = @($paths | Where-Object { $_ -match '^compose(?:\.db|\.db-web|\.logs|\.owner|\.preview|\.catalog-prod|\.catalog-editor)?\.yaml$|^ops/public-preview\.conf$' })
   # Delivery/monitor/backup tooling updates are reported, not mislabelled as SQL migrations.
   $tools = @($paths | Where-Object { $_ -like 'ops/*' -and $_ -notin $schema -and $_ -notin $hostFiles })
   return @{ paths = $paths; schema = $schema; host = $hostFiles; tools = $tools }
@@ -296,7 +296,7 @@ function Get-DeliveryStack {
   if ($binding.Count -ne 1 -or $binding[0].HostIp -cne '127.0.0.1' -or $binding[0].HostPort -cne '13180') { throw 'Unexpected production HTTP binding; manual host change required.' }
   $names = @($web.Config.Labels['com.docker.compose.project.config_files'] -split ',' | ForEach-Object { [IO.Path]::GetFileName($_) })
   $required = @('compose.yaml','compose.db.yaml','compose.db-web.yaml','compose.logs.yaml')
-  $allowed = $required + @('compose.owner.yaml','compose.preview.yaml')
+  $allowed = $required + @('compose.owner.yaml','compose.preview.yaml','compose.catalog-prod.yaml')
   if (@($names | Where-Object { $_ -notin $allowed }).Count -or @($required | Where-Object { $_ -notin $names }).Count -or $names.Count -ne @($names | Select-Object -Unique).Count) { throw 'Unrecognized production Compose stack.' }
   $null = Invoke-DeliveryGit $Repository (@('ls-files','--error-unmatch','--') + $names)
   $standardRoot = [IO.Path]::GetFullPath((Join-Path $env:USERPROFILE '.lab-server/lab-prod'))
@@ -531,6 +531,12 @@ function Invoke-LabPromotion {
     $artifact = Copy-LabDeliveryArtifact $ArtifactDirectory $stage $Commit $Repository
     $identity = Import-LabDeliveryImage $artifact
     $imageId = $identity.localImageId
+    if ($stack.arguments -like '*compose.catalog-prod.yaml') {
+      foreach ($compatible in @($stack.web.Image,$imageId) | Select-Object -Unique) {
+        $contract = Invoke-DeliveryDocker @('image','inspect','--format','{{index .Config.Labels "io.lab.catalog.contract"}}',$compatible)
+        if ($contract.output -cne '1') { throw 'The active catalog requires a compatible candidate and rollback image.' }
+      }
+    }
     if ((Get-DeliveryDecision $last $artifact.manifest $identity) -ceq 'already-active') {
       Test-DeliveryProduction $stack $last.imageId
       return @{ outcome = 'already-active'; commit = $Commit; imageId = $last.imageId; artifactImageId = $identity.artifactImageId; configId = $identity.configId }

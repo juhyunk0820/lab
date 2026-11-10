@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>Silver Studio A · 아이콘 디자인 검토</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #fff;
+      --paper: #f9f9f8;
+      --ink: #262729;
+      --muted: #565961;
+      --accent: #434650;
+      --edge: #b8bbbf;
+      --panel: #f3f4f5;
+      --hover: #edf1f5;
+      --cover: #d4d7db;
+      --art-face: #f5f6f7;
+      --art-edge: #9298a0;
+      --warn: #785018;
+      --error: #9b3940;
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #191b1d;
+      --paper: #27292d;
+      --ink: #eff0ef;
+      --muted: #bdc1c6;
+      --accent: #d1d3dc;
+      --edge: #505359;
+      --panel: #232529;
+      --hover: #303740;
+      --cover: #484c52;
+      --art-face: #34383e;
+      --art-edge: #717983;
+      --warn: #ecc380;
+      --error: #ffafb3;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0; background: var(--panel); color: var(--ink);
+      font: 15px/1.55 "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+      word-break: keep-all; overflow-wrap: anywhere;
+    }
+    :where(h1,h2,h3,h4,p,dl,dd,ul) { margin: 0; }
+    :where(h1,h2,h3,h4) { line-height: 1.25; letter-spacing: -.035em; }
+    button, select, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { color: inherit; text-underline-offset: 3px; }
+    :where(button,a,select,input,summary,[tabindex]):focus-visible {
+      outline: 2px solid var(--accent); outline-offset: 3px;
+    }
+    .svg-library { position: absolute; width: 0; height: 0; overflow: hidden; }
+    .icon { display: inline-block; width: 16px; height: 16px; flex: none; vertical-align: middle; }
+    .line-icon { fill: none; stroke: currentColor; stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round; }
+    .solid-icon { fill: currentColor; }
+    .review { width: min(1440px, 100% - 48px); margin: 0 auto; padding: 30px 0 24px; }
+    .review-title { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px 24px; }
+    .review-title p { color: var(--muted); font-size: 13px; }
+    .review h1 { font-size: clamp(25px, 4vw, 38px); font-weight: 620; }
+    .review-intro { margin-top: 7px; color: var(--muted); font-size: 14px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 9px 16px; margin-top: 18px; padding-bottom: 16px; border-bottom: 1px solid var(--edge); }
+    fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+    .controls legend { padding: 0; margin: 0 0 5px; color: var(--muted); font-size: 11px; font-weight: 650; }
+    .segments { display: inline-flex; border: 1px solid var(--edge); border-radius: 6px; background: var(--bg); }
+    .segments button {
+      min-height: 36px; border: 0; border-radius: 0; padding: 4px 11px;
+      background: transparent; font-size: 12px; white-space: nowrap;
+    }
+    .segments button + button { border-inline-start: 1px solid var(--edge); }
+    .segments button:first-child { border-radius: 5px 0 0 5px; }
+    .segments button:last-child { border-radius: 0 5px 5px 0; }
+    .segments button[aria-pressed="true"] { background: var(--accent); color: var(--bg); font-weight: 650; }
+    .segments button[aria-pressed="false"]:hover { background: var(--hover); }
+    .review-note { color: var(--muted); font-size: 12px; margin: 10px 0 16px; }
+    .preview-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; align-items: start; }
+    .preview-grid[data-compare="false"] { grid-template-columns: minmax(0,1fr); }
+    .proposal { min-width: 0; }
+    .proposal-heading { padding: 0 0 10px; }
+    .proposal-heading h2 { display: flex; align-items: center; gap: 8px; font-size: 17px; }
+    .proposal-heading p { color: var(--muted); font-size: 12px; margin-top: 5px; }
+    .sample-letter { display: inline-grid; width: 26px; height: 25px; place-items: center; border: 1px solid var(--edge); border-radius: 4px; font-size: 12px; }
+    .proposal[data-variant="b"] .sample-letter { color: var(--bg); background: var(--accent); border-color: var(--accent); }
+    .preview-frame { container-type: inline-size; min-width: 0; border: 1px solid var(--edge); border-radius: 8px; background: var(--bg); }
+    .preview-grid[data-width="mobile"] .proposal { width: min(390px,100%); margin-inline: auto; }
+    .preview-grid[data-width="mobile"][data-compare="true"] { grid-template-columns: repeat(2,minmax(0,390px)); justify-content: center; }
+    .product-header {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 7px 14px;
+      padding: 10px 16px; min-height: 53px; border-bottom: 1px solid var(--edge);
+    }
+    .brand { display: inline-flex; align-items: center; gap: 7px; font-weight: 650; font-size: 14px; white-space: nowrap; }
+    .brand .icon { width: 25px; height: 25px; }
+    .route { color: var(--muted); font-size: 11px; }
+    .product-body { max-width: 1080px; margin-inline: auto; padding: 18px 16px 24px; }
+    .view-heading { font-size: clamp(23px,5cqi,34px); }
+    .lead { color: var(--muted); font-size: 13px; margin-top: 6px; }
+    .product-body h4 { font-size: 16px; }
+    .cards { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 9px; margin-top: 15px; }
+    .project-card { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--edge); border-radius: 8px; }
+    .project-main { display: flex; flex-direction: column; flex: 1; min-width: 0; border-radius: 7px; text-decoration: none; }
+    .project-main:hover .project-name { text-decoration: underline; }
+    .art {
+      display: grid; place-items: center; min-height: 105px; aspect-ratio: 1.63;
+      border-radius: 7px 7px 0 0; overflow: hidden;
+      background: linear-gradient(143deg,var(--paper),var(--cover) 57%,var(--paper));
+    }
+    .project-card:nth-child(2) .art { background: var(--panel); }
+    .project-card:nth-child(3) .art { background: color-mix(in srgb,var(--paper),var(--cover) 56%); }
+    .art > svg { display: block; width: min(76%,186px); height: auto; }
+    .art.alt > svg { width: min(74%,151px); }
+    .card-copy { padding: 10px; }
+    .card-copy p { color: var(--muted); font-size: 12px; margin-top: 4px; }
+    .card-title { display: flex; align-items: center; justify-content: space-between; gap: 5px; min-height: 24px; }
+    .card-title .direction { color: var(--muted); }
+    .privacy {
+      display: inline-flex; align-items: center; gap: 4px; width: fit-content;
+      padding: 2px 6px; border: 1px solid var(--edge); border-radius: 999px;
+      background: var(--panel); color: var(--muted); font-size: 10px; line-height: 1.5;
+    }
+    .card-copy .privacy { margin-top: 7px; }
+    .privacy .icon { width: 12px; height: 12px; }
+    .destinations { display: flex; flex-wrap: wrap; gap: 5px; }
+    .project-card > .destinations { margin-top: auto; padding: 0 9px 9px; }
+    .link-pill, .plain-button, .primary {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 36px; padding: 5px 9px; border: 1px solid var(--edge); border-radius: 5px;
+      background: var(--paper); font-size: 12px; line-height: 1.35;
+    }
+    .link-pill { border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--panel); }
+    .link-pill .icon { width: 13px; height: 13px; }
+    .primary { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 650; }
+    :where(.link-pill,.plain-button):hover { background: var(--hover); border-color: var(--muted); }
+    .primary:hover { background: var(--ink); }
+    [data-variant="b"] .link-pill { border-color: var(--muted); background: var(--bg); }
+    [data-variant="b"] .link-pill:hover { background: var(--hover); }
+    .icon-pad {
+      display: inline-grid; flex: none; width: 24px; height: 24px; place-items: center;
+      border-radius: 4px; background: var(--accent); color: var(--bg);
+    }
+    .icon-pad .icon { width: 14px; height: 14px; }
+    .link-pill .departure { margin-left: 1px; width: 11px; height: 11px; }
+    .crumb { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); margin-bottom: 11px; font-size: 12px; }
+    .detail-grid { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,1fr); gap: 18px; margin-top: 16px; }
+    .detail-story p { font-size: 13px; margin-top: 6px; }
+    .project-info { min-width: 0; border: 1px solid var(--edge); border-radius: 7px; background: var(--paper); }
+    .project-info .art { min-height: 96px; aspect-ratio: 2; }
+    .info-body { display: grid; gap: 10px; padding: 12px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 4px; }
+    .tags span, .source-label { padding: 2px 5px; border: 1px solid var(--edge); border-radius: 3px; font-size: 10px; color: var(--muted); }
+    .small { color: var(--muted); font-size: 12px; }
+    .demo { display: inline-block; padding: 2px 6px; border: 1px dashed var(--muted); border-radius: 4px; color: var(--muted); font-size: 10px; font-weight: 700; white-space: nowrap; }
+    .scope, .log-panel { margin-top: 14px; padding: 13px; border: 1px solid var(--edge); border-radius: 7px; }
+    .scope { background: var(--paper); }
+    .scope-title, .result-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 9px; }
+    .scope-title h4 { display: flex; align-items: center; gap: 7px; }
+    .scope-select { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
+    .scope-button { flex: 1 1 118px; justify-content: flex-start; text-align: start; }
+    .scope-button[aria-pressed="true"] { border-color: var(--muted); background: var(--hover); box-shadow: inset 0 0 0 1px var(--muted); font-weight: 700; }
+    [data-variant="b"] .scope-button[aria-pressed="true"] { color: var(--bg); background: var(--accent); border-color: var(--accent); box-shadow: none; }
+    .scope p { margin-top: 9px; }
+    .log-form { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); align-items: end; gap: 8px; margin-top: 10px; }
+    .log-form label { display: grid; min-width: 0; gap: 4px; color: var(--muted); font-size: 11px; }
+    .log-form select, .log-form input {
+      width: 100%; min-width: 0; min-height: 36px; padding: 4px 6px;
+      border: 1px solid var(--edge); border-radius: 4px; background: var(--paper); color: var(--ink); font-size: 12px;
+    }
+    .log-form .search { grid-column: 1 / -2; }
+    .log-form input::placeholder { color: var(--muted); opacity: 1; }
+    .freshness { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; margin-top: 9px; min-height: 24px; }
+    .freshness strong { color: var(--ink); }
+    .freshness .icon { width: 14px; height: 14px; }
+    .result-count { margin-top: 6px; }
+    .events { list-style: none; padding: 0; margin-top: 9px; }
+    .event {
+      display: grid; grid-template-columns: 94px minmax(0,1fr) auto; align-items: start; gap: 9px;
+      padding: 10px 0; border-top: 1px solid var(--edge);
+    }
+    .event-time { display: block; margin: 4px 0 0; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+    .event-body strong { display: block; font-size: 13px; }
+    .event-body p { margin-top: 2px; }
+    .severity { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 650; }
+    .severity .icon { width: 14px; height: 14px; }
+    .severity[data-level="WARN"] { color: var(--warn); }
+    .severity[data-level="ERROR"] { color: var(--error); }
+    [data-variant="b"] .severity .icon-pad { width: 20px; height: 20px; color: inherit; background: currentColor; }
+    [data-variant="b"] .severity .icon-pad .icon { color: var(--bg); }
+    .event .plain-button { font-size: 11px; }
+    .empty { margin-top: 10px; padding: 13px; border: 1px dashed var(--edge); border-radius: 5px; background: var(--paper); }
+    .empty strong { font-size: 13px; }
+    .key { margin-top: 20px; border-block: 1px solid var(--edge); padding: 4px 0; }
+    .key summary { width: fit-content; padding: 7px 0; cursor: pointer; font-size: 13px; font-weight: 650; }
+    .key dl { display: grid; grid-template-columns: max-content minmax(0,1fr); gap: 7px 14px; padding: 3px 0 11px; font-size: 13px; }
+    .key dt { font-weight: 650; }
+    .key dd { color: var(--muted); }
+    dialog { width: min(440px,calc(100% - 30px)); padding: 18px; border: 1px solid var(--edge); border-radius: 8px; background: var(--bg); color: var(--ink); }
+    dialog::backdrop { background: #11151b80; }
+    dialog header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    dialog h2 { font-size: 20px; }
+    dialog dl { display: grid; grid-template-columns: max-content minmax(0,1fr); gap: 7px 14px; margin-top: 12px; font-size: 13px; }
+    dialog dt { color: var(--muted); }
+    dialog p { margin-top: 10px; }
+    @container (max-width: 560px) {
+      .log-form { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .log-form :is(.search,.primary) { grid-column: 1 / -1; }
+    }
+    @container (max-width: 460px) {
+      .product-header { padding-inline: 12px; }
+      .product-body { padding: 15px 12px 20px; }
+      .cards, .detail-grid { grid-template-columns: minmax(0,1fr); gap: 11px; }
+      .art { min-height: 98px; aspect-ratio: 2.05; }
+      .link-pill, .plain-button, .primary, .log-form input, .log-form select { min-height: 44px; }
+      .crumb { min-height: 44px; margin-block: -8px 2px; }
+      .event { grid-template-columns: minmax(0,1fr) auto; }
+      .event-meta { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 9px; }
+      .event-time { margin: 0; }
+    }
+    @media (max-width: 850px) {
+      .preview-grid:not([data-width="mobile"]) { grid-template-columns: minmax(0,1fr); }
+    }
+    @media (max-width: 690px) {
+      .review { width: calc(100% - 24px); padding-top: 18px; }
+      .preview-grid[data-width="mobile"][data-compare="true"] { grid-template-columns: minmax(0,390px); }
+      .segments button { min-height: 44px; }
+      .key dl { grid-template-columns: minmax(0,1fr); gap: 4px; }
+      .key dd + dt { margin-top: 5px; }
+    }
+  </style>
+</head>
+<body>
+  <svg class="svg-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="silver-metal" x2="1" y2="1">
+        <stop stop-color="#f5f6f7"/><stop offset=".42" stop-color="#b8bdc4"/><stop offset=".66" stop-color="#e5e7ea"/><stop offset="1" stop-color="#8b929c"/>
+      </linearGradient>
+    </defs>
+    <symbol id="brand" viewBox="0 0 36 36">
+      <g stroke="#31343b" stroke-linejoin="round">
+        <path d="M7 9 24 4l6 5v19l-17 5-6-5Z" fill="url(#silver-metal)"/>
+        <path d="m7 9 6 5 17-5M13 14v19" fill="none" stroke-width=".8" opacity=".6"/>
+        <path d="M21 13v8c0 4-2 6-5 5m8-12v10l3-1" fill="none" stroke-width="1.7" stroke-linecap="round"/>
+      </g>
+    </symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="m14 5-7 7 7 7m-7-7h13"/></symbol>
+    <symbol id="open" viewBox="0 0 24 24"><path d="M13 4h7v7m0-7-9 9m-1-8H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-5"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol>
+    <symbol id="private-file" viewBox="0 0 24 24"><path d="M10 20H5V3h9l4 4v3M14 3v5h4"/><rect x="11" y="15" width="10" height="6" rx="1"/><path d="M13 15v-1a3 3 0 0 1 6 0v1"/></symbol>
+    <symbol id="server" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="1"/><rect x="3" y="13" width="18" height="7" rx="1"/><path d="M7 7.5h.1m-.1 9h.1m4-9h6m-6 9h6"/></symbol>
+    <symbol id="box" viewBox="0 0 24 24"><path d="m3 8 9-5 9 5v8l-9 5-9-5Zm0 0 9 5 9-5m-9 5v8"/></symbol>
+    <symbol id="logs" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6m-6 4h6m-6 4h4"/></symbol>
+    <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5m0-8h.01"/></symbol>
+    <symbol id="warn" viewBox="0 0 24 24"><path d="m12 3 9 17H3Zm0 6v4m0 3h.01"/></symbol>
+    <symbol id="error" viewBox="0 0 24 24"><path d="m8 3-5 5v8l5 5h8l5-5V8l-5-5Zm1 6 6 6m0-6-6 6"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol>
+    <symbol id="github" viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.86c-2.78.6-3.37-1.18-3.37-1.18-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1.07.08 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.64-1.34-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03A9.6 9.6 0 0 1 12 6.84c.85 0 1.71.12 2.51.34 1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="m4 3 10 9L4 21Zm1.7-.5 10 8.3 3-2.7Zm0 19 13-5.6-3-2.7ZM17 12l3.4-2.9c2.1 1.2 2.1 4.6 0 5.8Z"/></symbol>
+    <symbol id="apple" viewBox="0 0 24 24"><path d="M16.8 1.5c.2 1.8-.5 3.5-1.5 4.5-1 1-2.3 1.6-3.7 1.5-.2-1.7.6-3.3 1.5-4.3 1-1 2.4-1.6 3.7-1.7ZM20.4 17.2c-.5 1.3-.8 1.9-1.5 3.1-.9 1.5-2.1 3.2-3.6 3.2-1.3 0-1.7-.8-3.5-.8s-2.3.8-3.5.8c-1.4.1-2.5-1.5-3.5-3.1C2 15.9 1.5 11.1 3.2 8.5c1.2-1.8 3-2.8 4.8-2.8 1.5 0 2.5.8 3.8.8 1.2 0 2.5-.8 3.8-.8 1.5 0 3.8.8 4.2 2.1-3.6 2-3 7.1.6 9.4Z"/></symbol>
+    <g id="paw-shape" fill="currentColor">
+      <path d="M-17 12c0-7 11-17 17-17s17 10 17 17c0 8-11 7-17 5s-17 3-17-5Z"/>
+      <ellipse cx="-16" cy="-7" rx="4.7" ry="6.8" transform="rotate(-21 -16 -7)"/><ellipse cx="-6" cy="-15" rx="4.7" ry="7" transform="rotate(-8 -6 -15)"/>
+      <ellipse cx="6" cy="-15" rx="4.7" ry="7" transform="rotate(8 6 -15)"/><ellipse cx="16" cy="-7" rx="4.7" ry="6.8" transform="rotate(21 16 -7)"/>
+    </g>
+    <g id="metal-tray" stroke="var(--accent)" stroke-width="1.3" stroke-linejoin="round">
+      <path d="m17 46 57-19 42 13-57 19Z" fill="var(--art-face)"/>
+      <path d="m17 46 42 13v7L17 53Z" fill="var(--paper)"/>
+      <path d="m59 59 57-19v7L59 66Z" fill="var(--accent)"/>
+      <circle cx="26" cy="51" r="1" fill="var(--accent)"/>
+    </g>
+    <symbol id="art-a-home-lab" viewBox="0 0 134 100">
+      <use href="#metal-tray" y="-13"/><use href="#metal-tray"/><use href="#metal-tray" y="13"/>
+    </symbol>
+    <symbol id="art-a-ai-petdoctor" viewBox="0 0 134 100">
+      <g transform="rotate(-8 67 50)" color="var(--accent)">
+        <rect x="35" y="25" width="67" height="57" rx="6" fill="var(--accent)"/>
+        <rect x="32" y="21" width="67" height="57" rx="6" fill="var(--art-face)" stroke="currentColor" stroke-width="1.5"/>
+        <use href="#paw-shape" transform="translate(65 50) scale(.83)"/>
+      </g>
+    </symbol>
+    <symbol id="art-a-artiv" viewBox="0 0 134 100">
+      <g stroke="var(--accent)" stroke-width="1.2" stroke-linejoin="round">
+        <path d="m23 58 55-24 32 13v11L57 80 23 68Z" fill="var(--art-edge)"/>
+        <path d="m23 48 55-24 32 13v11L57 70 23 58Z" fill="var(--cover)"/>
+        <path d="m23 48 55-24 32 13-53 23Z" fill="var(--art-face)"/>
+        <path d="M57 60v10m0 0v10" fill="none"/>
+      </g>
+    </symbol>
+    <g id="stamp">
+      <circle cx="67" cy="50" r="41" fill="var(--art-face)" stroke="var(--art-edge)" stroke-width="1"/>
+      <circle cx="67" cy="50" r="35" fill="var(--accent)"/>
+      <path d="M20 50h6m82 0h6M67 3v6m0 82v6" fill="none" stroke="var(--accent)" stroke-width="1.2"/>
+    </g>
+    <symbol id="art-b-home-lab" viewBox="0 0 134 100">
+      <use href="#stamp"/>
+      <g fill="none" stroke="var(--bg)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m48 45 19-15 19 15M52 42v25h30V42"/>
+        <path d="M59 49h16v6H59Zm0 11h16m-12-8h.1"/>
+      </g>
+    </symbol>
+    <symbol id="art-b-ai-petdoctor" viewBox="0 0 134 100">
+      <use href="#stamp"/>
+      <g color="var(--bg)">
+        <use href="#paw-shape" transform="translate(63 52) scale(.84)"/>
+        <path d="M84 36h10m-5-5v10" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>
+      </g>
+    </symbol>
+    <symbol id="art-b-artiv" viewBox="0 0 134 100">
+      <use href="#stamp"/>
+      <g fill="none" stroke="var(--bg)" stroke-width="2.3" stroke-linejoin="round">
+        <rect x="47" y="34" width="33" height="27" rx="2"/>
+        <path d="M80 42h7v27H55v-8m-8-7 9-8 7 6 6-4 11 9"/>
+        <circle cx="71" cy="42" r="2" fill="var(--bg)"/>
+      </g>
+    </symbol>
+  </svg>
+
+  <main class="review">
+    <header class="review-title"><h1>Silver Studio A 아이콘 검토</h1><p>디자인 승인용 · 오프라인 시안</p></header>
+    <p class="review-intro">같은 프로젝트와 이벤트를 두 안에서 비교합니다. 한쪽에서 상세를 열거나 로그를 조회하면 양쪽에 같은 화면을 표시합니다.</p>
+    <div class="controls" aria-label="시안 설정">
+      <fieldset><legend>화면</legend><div class="segments">
+        <button type="button" data-setting="area" data-value="public" aria-pressed="true">공개 프로젝트</button>
+        <button type="button" data-setting="area" data-value="owner" aria-pressed="false">오너 서버 로그</button>
+      </div></fieldset>
+      <fieldset><legend>비교</legend><div class="segments">
+        <button type="button" data-setting="compare" data-value="both" aria-pressed="true">A + B</button>
+        <button type="button" data-setting="compare" data-value="a" aria-pressed="false">A만</button>
+        <button type="button" data-setting="compare" data-value="b" aria-pressed="false">B만</button>
+      </div></fieldset>
+      <fieldset><legend>너비</legend><div class="segments">
+        <button type="button" data-setting="width" data-value="desktop" aria-pressed="true">데스크톱</button>
+        <button type="button" data-setting="width" data-value="mobile" aria-pressed="false">모바일 390</button>
+      </div></fieldset>
+      <fieldset><legend>테마</legend><div class="segments">
+        <button type="button" data-setting="theme" data-value="light" aria-pressed="true">라이트</button>
+        <button type="button" data-setting="theme" data-value="dark" aria-pressed="false">다크</button>
+      </div></fieldset>
+    </div>
+    <p class="review-note">좁은 창에서는 시안이 세로로 놓입니다. 외부 링크는 목적지 안내만 열며, 오너 데이터는 모두 데모입니다.</p>
+    <noscript><p>화면 전환과 로그 필터를 사용하려면 브라우저에서 JavaScript를 켜 주세요.</p></noscript>
+
+    <div class="preview-grid" id="previews" data-compare="true" data-width="desktop">
+      <section class="proposal" data-variant="a" aria-labelledby="a-title">
+        <header class="proposal-heading">
+          <h2 id="a-title"><span class="sample-letter">A</span> 얇은 선</h2>
+          <p>기존 금속 표지 위계를 살리고, 동작과 로그 등급을 작은 윤곽선으로 구분합니다.</p>
+        </header>
+        <div class="preview-frame" id="preview-a"></div>
+      </section>
+      <section class="proposal" data-variant="b" aria-labelledby="b-title">
+        <header class="proposal-heading">
+          <h2 id="b-title"><span class="sample-letter">B</span> 각인 표식</h2>
+          <p>표지에는 프로젝트의 역할을 새기고, 선택 대상과 로그 등급에는 채운 표식을 씁니다.</p>
+        </header>
+        <div class="preview-frame" id="preview-b"></div>
+      </section>
+    </div>
+
+    <details class="key">
+      <summary>선택 기준과 데모 범위</summary>
+      <dl>
+        <dt>A안</dt><dd>금속 표지와 텍스트의 비중을 유지하기 쉽습니다. 로그가 길어지면 작은 선 아이콘의 등급 차이가 덜 두드러집니다.</dd>
+        <dt>B안</dt><dd>홈서버·반려동물 건강·창작물 공유를 표지에서 구별하고 경고·오류를 빠르게 찾기 쉽습니다. 표식이 늘수록 글보다 먼저 눈에 들어오며 프로젝트별 도안을 관리해야 합니다.</dd>
+        <dt>비교 순서</dt><dd>카드에서 상세와 스토어 버튼이 구별되는지 봅니다. 오너 로그의 다크·모바일 화면에서는 선택 프로젝트, 마지막 수집 시각, 오류 행을 차례로 찾아 봅니다.</dd>
+        <dt>데모 데이터</dt><dd>Lab 운영 웹과 가상의 샌드박스 웹을 예시로 사용합니다. 공개 포트폴리오의 앱은 오너 조회 대상 목록과 별개입니다. 모든 수집·이벤트·시각은 예시입니다.</dd>
+      </dl>
+    </details>
+  </main>
+
+  <dialog id="preview-dialog" aria-labelledby="dialog-title">
+    <header>
+      <h2 id="dialog-title"></h2>
+      <button class="plain-button" type="button" id="close-dialog" autofocus>닫기</button>
+    </header>
+    <div id="dialog-body"></div>
+  </dialog>
+
+  <script>
+    const projects = {
+      "home-lab": {
+        title: "개인 홈랩", kind: "개인 프로젝트", card: "집에서 운영하는 개발 작업실.",
+        summary: "맥북에서 쓴 코드가 집의 Windows 서버에 배포되는 곳. 지금 보고 있는 사이트이기도 합니다.",
+        role: "사이트 설계·개발과 데스크탑 서버 운영", tags: ["Next.js", "Docker", "PostgreSQL"], links: []
+      },
+      "ai-petdoctor": {
+        title: "AI 펫닥터", kind: "경력 프로젝트", card: "반려동물 건강관리 앱.",
+        summary: "반려동물 건강관리 앱을 다시 만들고 iOS와 Android에 출시했습니다.",
+        role: "8인 팀의 앱 프론트엔드 전담", tags: ["React Native", "Expo", "TypeScript"], private: true,
+        links: [
+          { icon: "play", label: "Google Play", destination: "play.google.com · AI 펫닥터 스토어" },
+          { icon: "apple", label: "App Store", destination: "apps.apple.com · AI 펫닥터 스토어" }
+        ]
+      },
+      artiv: {
+        title: "Artiv", kind: "개인 프로젝트", card: "창작물을 나누는 커뮤니티.",
+        summary: "창작물을 올리고 읽는 커뮤니티를 만들며 API와 데이터 접근 권한을 직접 설계하고 있습니다.",
+        role: "웹·앱 프론트엔드와 서버 개발", tags: ["Spring Boot", "PostgreSQL", "React Native"],
+        links: [{ icon: "github", label: "GitHub · Organization", destination: "github.com/Artiv-Juhkang · 조직 페이지" }]
+      }
+    };
+    const targets = {
+      lab: { name: "Lab 운영 웹", env: "운영", service: "Lab 웹", collected: "14:32:08", icon: "server" },
+      sandbox: { name: "샌드박스 웹", env: "개발", service: "샌드박스 웹", collected: null, icon: "box", fictional: true }
+    };
+    const levels = {
+      INFO: { label: "정보", icon: "info" },
+      WARN: { label: "주의", icon: "warn" },
+      ERROR: { label: "오류", icon: "error" }
+    };
+    // Fixed sample clock: 2026-11-09 14:32:20 KST. All rows are synthetic.
+    const events = [
+      { at: "14:30:42", minutesAgo: 2, level: "INFO", code: "web.healthy", title: "웹 상태 검사 통과", text: "Docker가 웹을 정상으로 판정했습니다." },
+      { at: "14:27:18", minutesAgo: 6, level: "ERROR", code: "web.unhealthy", title: "웹 상태 검사 실패", text: "Docker가 웹을 비정상으로 판정했습니다." },
+      { at: "14:21:06", minutesAgo: 12, level: "WARN", code: "web.restarted", title: "웹 컨테이너 재시작", text: "Docker가 웹 컨테이너를 다시 시작했습니다." },
+      { at: "13:55:10", minutesAgo: 38, level: "INFO", code: "web.started", title: "웹 컨테이너 시작", text: "Docker가 웹 컨테이너를 시작했습니다." }
+    ];
+    const defaults = { level: "all", range: "15", query: "" };
+    const state = { area: "public", compare: "both", width: "desktop", theme: "light", project: "", target: "lab", filters: { ...defaults } };
+    const projectFromHash = () => {
+      const id = location.hash.startsWith("#project-") ? location.hash.slice(9) : "";
+      return Object.hasOwn(projects, id) ? id : "";
+    };
+    state.project = projectFromHash();
+    const previews = document.querySelector("#previews");
+    const dialog = document.querySelector("#preview-dialog");
+    const dialogBody = document.querySelector("#dialog-body");
+    const icon = (id, style = "line") => `<svg class="icon ${style}-icon" aria-hidden="true" focusable="false"><use href="#${id}"/></svg>`;
+    const emphasis = (id, variant) => variant === "b" ? `<span class="icon-pad">${icon(id)}</span>` : icon(id);
+    const art = (id, variant) => `<div class="art${variant === "b" ? " alt" : ""}"><svg viewBox="0 0 134 100" aria-hidden="true" focusable="false"><use href="#art-${variant}-${id}"/></svg></div>`;
+    const demo = '<span class="demo">데모</span>';
+    const privacy = variant => `<span class="privacy">${icon(variant === "b" ? "private-file" : "lock")}소스 비공개</span>`;
+
+    function destinationLinks(id, variant) {
+      const project = projects[id];
+      if (!project.links.length) return "";
+      return `<div class="destinations" role="group" aria-label="${project.title} 외부 링크 시안">
+        ${project.links.map(({ icon: brand, label }, index) => `<button type="button" class="link-pill" data-link="${id}" data-index="${index}" aria-haspopup="dialog" aria-label="${project.title} ${label} 목적지 안내">
+          ${icon(brand, "solid")}${label}${variant === "b" ? '<svg class="icon line-icon departure" aria-hidden="true" focusable="false"><use href="#open"/></svg>' : ""}
+        </button>`).join("")}
+      </div>`;
+    }
+
+    function projectList(variant) {
+      return `<h3 class="view-heading" data-view-heading tabindex="-1">프로젝트</h3>
+        <p class="lead">직접 운영하는 Lab과 함께 만든 서비스.</p>
+        <div class="cards">${Object.entries(projects).map(([id, project]) => `
+          <article class="project-card">
+            <a class="project-main" href="#project-${id}" data-project="${id}" aria-label="${project.title} 프로젝트 상세">
+              ${art(id, variant)}
+              <div class="card-copy">
+                <div class="card-title"><h4 class="project-name">${project.title}</h4><span class="direction">${emphasis("chevron", variant)}</span></div>
+                <p>${project.card}</p>
+                ${project.private ? privacy(variant) : ""}
+              </div>
+            </a>
+            ${destinationLinks(id, variant)}
+          </article>`).join("")}</div>`;
+    }
+
+    function projectDetail(id, variant) {
+      const project = projects[id];
+      return `<a class="crumb" href="#projects" data-project="">${icon("back")} 프로젝트 목록</a>
+        <p class="small">${project.kind} ${project.private ? privacy(variant) : ""}</p>
+        <h3 class="view-heading" data-view-heading tabindex="-1">${project.title}</h3>
+        <p class="lead">${project.summary}</p>
+        <div class="detail-grid">
+          <section class="detail-story"><h4>맡은 역할</h4><p>${project.role}</p></section>
+          <aside class="project-info" aria-label="프로젝트 정보">
+            ${art(id, variant)}
+            <div class="info-body">
+              <h4>사용 기술</h4>
+              <div class="tags">${project.tags.map(tag => `<span>${tag}</span>`).join("")}</div>
+              ${project.private ? '<p class="small">클라이언트 소유 프로젝트로 소스 코드는 공개하지 않습니다.</p>' : ""}
+              ${destinationLinks(id, variant)}
+            </div>
+          </aside>
+        </div>`;
+    }
+
+    function logFilters(variant, target) {
+      const { level, range } = state.filters;
+      return `<section class="log-panel">
+        <h4>조회 조건</h4>
+        <form class="log-form" aria-label="로그 조회 조건">
+          <label>환경<select name="environment"><option>${target.env}</option></select></label>
+          <label>서비스<select name="service"><option>${target.service}</option></select></label>
+          <label>수준<select name="level">
+            <option value="all">전체 수준</option>
+            ${Object.entries(levels).map(([id, item]) => `<option value="${id}" ${id === level ? "selected" : ""}>${item.label} · ${id}</option>`).join("")}
+          </select></label>
+          <label>기간<select name="range">
+            <option value="15" ${range === "15" ? "selected" : ""}>최근 15분</option>
+            <option value="60" ${range === "60" ? "selected" : ""}>최근 1시간</option>
+          </select></label>
+          <label class="search">설명·코드 검색<input name="query" type="search" maxlength="80" placeholder="예: 상태 검사 또는 web.unhealthy"></label>
+          <button class="primary" type="submit">${variant === "b" ? icon("logs") : ""}조회</button>
+        </form>
+      </section>`;
+    }
+
+    function results(variant, target) {
+      const { level, range, query } = state.filters;
+      const matches = target.collected ? events.filter(event =>
+        event.minutesAgo <= Number(range) &&
+        (level === "all" || event.level === level) &&
+        `${event.title} ${event.text} ${event.code}`.toLowerCase().includes(query.toLowerCase())
+      ) : [];
+      return `<section class="log-panel">
+        <div class="result-heading">
+          <h4 data-results tabindex="-1">상태 이벤트</h4>
+          <button class="plain-button" type="button" data-reset>조건 초기화</button>
+        </div>
+        <p class="freshness small">${emphasis("clock", variant)}${demo}
+          ${target.collected ? `<strong>최근 수집 완료</strong><span>마지막 수집 2026.11.09 ${target.collected} KST</span>` : "<strong>수집 미연결</strong><span>마지막 수집 시각 없음</span>"}
+        </p>
+        ${target.collected ? `<p class="result-count small">조건에 맞는 데모 이벤트 ${matches.length}개</p>` : ""}
+        ${matches.length ? `<ul class="events">${matches.map(event => {
+          const severity = levels[event.level];
+          return `<li class="event">
+            <div class="event-meta">
+              <span class="severity" data-level="${event.level}">${emphasis(severity.icon, variant)}${severity.label} · ${event.level}</span>
+              <time class="event-time" datetime="2026-11-09T${event.at}+09:00">${event.at} KST</time>
+            </div>
+            <div class="event-body"><strong>${event.title}</strong><p class="small">${event.text}</p></div>
+            <button type="button" class="plain-button" data-event="${event.code}" aria-haspopup="dialog" aria-label="${event.title} 상세 보기">상세 보기</button>
+          </li>`;
+        }).join("")}</ul>` : `<div class="empty">
+          <strong>${target.collected ? "조건에 맞는 이벤트가 없습니다." : "이 프로젝트의 로그 수집을 연결하지 않은 예시입니다."}</strong>
+          <p class="small">${target.collected ? "기간을 넓히거나 수준·검색 조건을 초기화해 보세요." : "수집된 이벤트 예시는 Lab 운영 웹에서 볼 수 있습니다."}</p>
+        </div>`}
+      </section>`;
+    }
+
+    function ownerView(variant) {
+      const target = targets[state.target];
+      return `<h3 class="view-heading" data-view-heading tabindex="-1">서버 로그</h3>
+        <p class="lead">프로젝트별 Docker 상태 이벤트를 조회합니다. ${demo}</p>
+        <section class="scope">
+          <div class="scope-title"><h4>조회 프로젝트</h4><span class="source-label">조회 전용</span></div>
+          <div class="scope-select" role="group" aria-label="조회 프로젝트">
+            ${Object.entries(targets).map(([id, item]) => `<button class="plain-button scope-button" type="button" data-target="${id}" aria-pressed="${id === state.target}">${icon(item.icon)}<span>${item.name}${item.fictional ? " (가상)" : ""}</span>${id === state.target && variant === "b" ? icon("check") : ""}</button>`).join("")}
+          </div>
+          <p class="small">선택 범위 · ${target.name} / ${target.env} / web</p>
+        </section>
+        ${logFilters(variant, target)}
+        ${results(variant, target)}`;
+    }
+
+    function renderSettings() {
+      document.documentElement.dataset.theme = state.theme;
+      previews.dataset.width = state.width;
+      previews.dataset.compare = String(state.compare === "both");
+      previews.querySelectorAll(".proposal").forEach(proposal => {
+        proposal.hidden = state.compare !== "both" && state.compare !== proposal.dataset.variant;
+      });
+      document.querySelectorAll("[data-setting]").forEach(button => {
+        button.setAttribute("aria-pressed", String(state[button.dataset.setting] === button.dataset.value));
+      });
+    }
+
+    function render() {
+      const isOwner = state.area === "owner";
+      for (const variant of ["a", "b"]) {
+        const frame = document.querySelector(`#preview-${variant}`);
+        const route = isOwner ? "/admin/logs" : state.project ? `/projects/${state.project}` : "/projects";
+        const body = isOwner ? ownerView(variant) : state.project ? projectDetail(state.project, variant) : projectList(variant);
+        frame.innerHTML = `<div class="product-header"><span class="brand">${icon("brand", "brand")}Juhkang Lab</span><span class="route">${route}${isOwner ? " · 오너 화면" : ""}</span></div>
+          <div class="product-body">${body}</div>`;
+        if (isOwner) frame.querySelector('input[name="query"]').value = state.filters.query;
+      }
+    }
+
+    function openDialog(title, body, trigger) {
+      document.querySelector("#dialog-title").textContent = title;
+      dialogBody.innerHTML = body;
+      dialog.showModal();
+      dialog.addEventListener("close", () => {
+        dialogBody.replaceChildren();
+        trigger.focus();
+      }, { once: true });
+    }
+
+    document.querySelector("#close-dialog").addEventListener("click", () => dialog.close());
+    window.addEventListener("hashchange", () => {
+      state.project = projectFromHash();
+      state.area = "public";
+      renderSettings();
+      render();
+    });
+    document.querySelector(".controls").addEventListener("click", event => {
+      const button = event.target.closest("[data-setting]");
+      if (!button) return;
+      state[button.dataset.setting] = button.dataset.value;
+      renderSettings();
+      if (button.dataset.setting === "area") render();
+    });
+
+    previews.addEventListener("click", event => {
+      const control = event.target.closest("button, a");
+      if (!control) return;
+      const frame = control.closest(".preview-frame");
+      if ("project" in control.dataset) {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        const previous = state.project;
+        state.project = control.dataset.project;
+        history.pushState(null, "", control.hash);
+        render();
+        const nextFocus = state.project ? frame.querySelector("[data-view-heading]") : frame.querySelector(`[data-project="${previous}"]`);
+        nextFocus?.focus();
+      } else if ("target" in control.dataset) {
+        if (state.target === control.dataset.target) return;
+        state.target = control.dataset.target;
+        state.filters = { ...defaults };
+        render();
+        frame.querySelector(`[data-target="${state.target}"]`).focus();
+      } else if ("reset" in control.dataset) {
+        state.filters = { ...defaults };
+        render();
+        frame.querySelector("[data-reset]").focus();
+      } else if ("link" in control.dataset) {
+        const link = projects[control.dataset.link].links[Number(control.dataset.index)];
+        openDialog(link.label, `<p>${link.destination}</p><p class="small">시안에서 링크 목적지를 보여 줍니다. 실제 화면에서는 새 탭에서 열립니다.</p>`, control);
+      } else if ("event" in control.dataset) {
+        const item = events.find(entry => entry.code === control.dataset.event);
+        const target = targets[state.target];
+        openDialog(item.title, `<p>${demo} ${item.text}</p>
+          <dl><dt>수준</dt><dd>${levels[item.level].label} · ${item.level}</dd>
+          <dt>대상</dt><dd>${target.name} / ${target.env} / web</dd>
+          <dt>출처</dt><dd>Docker 상태 이벤트 예시</dd>
+          <dt>이벤트 코드</dt><dd><code>${item.code}</code></dd>
+          <dt>발생 시각</dt><dd>2026.11.09 ${item.at} KST</dd></dl>`, control);
+      }
+    });
+
+    previews.addEventListener("submit", event => {
+      event.preventDefault();
+      const frame = event.target.closest(".preview-frame");
+      const fields = new FormData(event.target);
+      state.filters = { level: fields.get("level"), range: fields.get("range"), query: fields.get("query").trim() };
+      render();
+      frame.querySelector("[data-results]").focus();
+    });
+
+    renderSettings();
+    render();
+  </script>
+</body>
+</html>
