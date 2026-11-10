@@ -1,5 +1,24 @@
 # Lab 세션 아카이브와 문서 인계 점검
 
+## 2026-11-11 아카이브와 운영 인계
+
+각 채팅의 마지막 턴이 완료됐고 최종 응답이 있는지 확인한 뒤 아래 10개를 아카이브했다. 앱 보관 목록에서 새로 보관한 10개와 앞서 보관한 11개를 확인했다. 진행 중인 총괄 채팅은 후속 작업 창구로 둔다.
+
+| 완료 채팅 | ID | 인계 |
+|---|---|---|
+| Lab · 운영 규약 v1 DB 구현 | `01a1c46a-3fd8-72a2-b87c-71fb08d20e75` | [마이그레이션](../ops/db/operations/002_operations.sql) · [규약](operations-contract-v1.md) |
+| Lab · 운영 규약 v1 수집과 수신 구현 | `01a1c46a-53bb-78f1-8534-202f4897f050` | [수집·수신 경계](../ops/operations/README.md) |
+| Lab · 운영 규약 v1 오너 관리 구현 | `01a1c46a-6bde-74b3-9b30-2e583d182b34` | [개발 통합 인수](operations-v1-dev-acceptance.md) |
+| Lab · 수집기 강제 종료 복구 | `01a1c47f-e1b5-7a71-b6c7-9ef5b612ae67` | [복구 절차·검증](operations-v1-collector-recovery.md) |
+| Lab · 운영 규약 v1 보존과 복원 검증 | `01a1c47f-f658-7473-a24c-153dc7732` | [보존·복원 검증](operations-v1-retention-restore.md) |
+| Lab · 배포 실패와 롤백 로그 검증 | `01a1c480-090f-74b0-b629-8138ef81e8f5` | [배포 이벤트 개발 검증](operations-v1-deploy-events.md) |
+| Lab · 공개 프로젝트와 운영 연결 설계 | `01a1c480-1bf9-7971-a1f4-b193744e6e9f` | [설계](project-catalog-operations-design.md) · [실제 운영 전환](STATUS.md#프로젝트-카탈로그-운영-전환--2026-11-11) |
+| Lab · 서버 안정화와 도메인 검토 | `01a1bd18-516a-7e51-b470-8b55dfb55500` | [서버·도메인 검토](next-phase-review.md) · [현재 주소 사용법](domain-registration.md) |
+| Lab · 프로젝트 운영과 포트폴리오 검토 | `01a1bd18-631b-7c50-b628-daea5fd506a0` | [프로젝트별 운영](platform.md) · [공개 범위](lab-content.md) |
+| Lab · 실버 A 아이콘 디자인 시안 | `01a1bd18-73da-7523-820d-94d4a49dd5fa` | [시안](design/next-review/index.html) · [비교와 검증](next-phase-review.md) |
+
+후속 작업은 [README](../README.md)에서 접속 주소를 확인하고, [STATUS](STATUS.md)와 [로드맵](00-lab-roadmap.md)을 기준으로 이어간다. 설계와 개발 검증 기록은 각 담당의 범위를 보존하며 운영 기능은 실측 결과로 확인한다.
+
 ## 2026-11-09 검토 인계
 
 아래 3개 채팅의 마지막 턴이 완료된 것을 확인하고 아카이브했다. 앱의 보관 목록에서 같은 ID를 재확인했다.
@@ -10,7 +29,7 @@
 | Lab · 로그인과 관리자 접근 점검 | `01a1b1cd-4f59-7e93-ab96-d6b04a0517c0` | [공개 오너 접근](public-owner-access.md) · [DTO](owner-console-data.md) |
 | Lab · 릴리스 기록과 문서 자동화 | `01a1b23c-4f59-7b41-a5ad-2c9b12a707fe` | [릴리스 설계](release-notes-plan.md) · [운영 인수](STATUS.md) |
 
-새 검토는 각 GPT-6.1 Sol / High로 분리했다. 아래 채팅과 총괄 채팅은 승인 후 이어갈 수 있도록 활성 상태에 둔다. [통합 검토안](next-phase-review.md)
+당시 각 GPT-6.1 Sol / High로 분리한 검토 채팅은 11월 11일 완료 기록을 확인해 위 목록에 보관했다. [통합 검토안](next-phase-review.md)
 
 | 검토 채팅 | ID |
 |---|---|
@@ -70,7 +89,7 @@
 
 ## 다음 작업과 실행 경계
 
-- 현재 공개 포트폴리오는 Git의 검토된 JSON이 원본이다. 오너 CMS·일반 회원가입·원격 운영 명령은 미구현이다.
+- 이 시점의 공개 원본은 Git의 검토된 JSON이었다. 11월 11일 운영 프로젝트의 DB 편집·발행과 사진 저장으로 전환했다. [현재 발행 절차](project-catalog-media.md)
 - 외부 맥북의 사설 HTTPS 관리 접속, 고정 주소, 앱 내부 구조화 로그와 DB 상세/자원 지표 연결은 후속이다. 현재 웹의 DB 준비 카드는 실제 SQL 검사에 연결했다. Mac용 개발 DB 셸 도구의 Linux 검증과 실제 맥북 실기 검증을 구분한다.
 - 현재 같은 디스크의 DB 복원 검증은 외부 백업 매체·다른 장비 장애 복구를 대체하지 않는다. Synology·별도 디스크는 도입 뒤 검증한다.
 - 채팅을 열지 않아도 [최신 상태](STATUS.md), [콘텐츠 편집](lab-content.md), [DB](database.md), [CI/CD](delivery.md), [기여표 수집](github-contributions.md)으로 이어갈 수 있게 유지한다.

@@ -70,8 +70,9 @@ CI와 Docker Desktop이 동일 이미지에 대해 서로 다른 종류의 ID를
 
 ## 수동 인프라·스키마 경계
 
-- `ops/db/migrations/`, 운영 roles/metadata/migration SQL·`apply.sh` 변경은 DB 스키마·권한 릴리스로 분류해 자동 승격을 거절한다.
-- 운영 `compose.yaml`, DB·DB 연결·로그·오너·preview Compose, 공개 proxy 설정 변경은 영속 운영 구성 변경으로 분류해 수동 확인을 요구한다. 실제 현재 web 구성 해시가 재현되지 않아도 거절한다.
+- `ops/db/migrations/`, `ops/db/catalog/`, `ops/db/operations/`, 운영 roles/metadata/migration SQL·`apply.sh` 변경은 DB 스키마·권한 릴리스로 분류한다.
+- 운영 `compose.yaml`, DB·DB 연결·로그·오너·preview·카탈로그 운영 및 편집 Compose, 공개 proxy 설정 변경은 영속 운영 구성 변경으로 분류한다. 두 경우 모두 수동 전환이 필요하며, 현재 web 구성 해시가 재현되지 않아도 일반 승격을 거절한다.
+- 카탈로그 전환 이후 운영 웹의 새 이미지와 롤백 이미지에는 `io.lab.catalog.contract=1`이 필요하다. [최초 카탈로그 전환과 검증](../../docs/project-catalog-media.md#운영-전환-절차)
 - `ops/delivery/`, 모니터 설치·백업·시험 도구 변경은 **도구 변경**으로 기록한다. 이를 SQL migration이라고 부르지 않으며 일반 웹 승격이 그 도구·스케줄을 실행·재설치하지 않는다. 총괄 소유 `Enable-LabMonitor.ps1`의 기존 인터페이스도 호출·변경하지 않는다.
 
 수동 작업은 별도 점검 시간에 운영자가 백업·마이그레이션·호스트 설정·웹·감시기를 검증한다. 이후 이미 실행 중인 웹이 검증한 CI artifact ID와 일치할 때만 다음 명시적 기록 도구로 새 기준을 남길 수 있다. 이 도구는 마이그레이션·기동·교체를 수행하지 않는다. 명시적 switch는 수동 작업 완료를 확인한다는 뜻이며 자동 poller에서 임의로 넣지 않는다.
