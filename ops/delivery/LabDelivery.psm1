@@ -70,7 +70,7 @@ function Get-LabReleaseChangeKinds {
   param([string[]]$Paths)
   $paths = @($Paths)
   $schema = @($paths | Where-Object { $_ -match '^ops/db/((?:migrations|catalog|operations)/|roles\.sql$|metadata\.sql$|migration-(start|end)\.sql$|apply\.sh$)' })
-  $hostFiles = @($paths | Where-Object { $_ -match '^compose(?:\.db|\.db-web|\.logs|\.owner|\.preview|\.catalog-prod|\.catalog-editor)?\.yaml$|^ops/public-preview\.conf$' })
+  $hostFiles = @($paths | Where-Object { $_ -match '^compose(?:\.db|\.db-web|\.logs|\.owner|\.preview|\.catalog-prod|\.catalog-editor|\.trading-performance|\.trading-editor)?\.yaml$|^ops/public-preview\.conf$' })
   # Delivery/monitor/backup tooling updates are reported, not mislabelled as SQL migrations.
   $tools = @($paths | Where-Object { $_ -like 'ops/*' -and $_ -notin $schema -and $_ -notin $hostFiles })
   return @{ paths = $paths; schema = $schema; host = $hostFiles; tools = $tools }
@@ -296,7 +296,7 @@ function Get-DeliveryStack {
   if ($binding.Count -ne 1 -or $binding[0].HostIp -cne '127.0.0.1' -or $binding[0].HostPort -cne '13180') { throw 'Unexpected production HTTP binding; manual host change required.' }
   $names = @($web.Config.Labels['com.docker.compose.project.config_files'] -split ',' | ForEach-Object { [IO.Path]::GetFileName($_) })
   $required = @('compose.yaml','compose.db.yaml','compose.db-web.yaml','compose.logs.yaml')
-  $allowed = $required + @('compose.owner.yaml','compose.preview.yaml','compose.catalog-prod.yaml')
+  $allowed = $required + @('compose.owner.yaml','compose.preview.yaml','compose.catalog-prod.yaml','compose.trading-performance.yaml')
   if (@($names | Where-Object { $_ -notin $allowed }).Count -or @($required | Where-Object { $_ -notin $names }).Count -or $names.Count -ne @($names | Select-Object -Unique).Count) { throw 'Unrecognized production Compose stack.' }
   $null = Invoke-DeliveryGit $Repository (@('ls-files','--error-unmatch','--') + $names)
   $standardRoot = [IO.Path]::GetFullPath((Join-Path $env:USERPROFILE '.lab-server/lab-prod'))
@@ -306,6 +306,17 @@ function Get-DeliveryStack {
   $environment = @{ LAB_IMAGE = $web.Config.Image; LAB_PORT = '13180'; LAB_EVENTS_DIR = (Join-Path $RuntimeRoot 'events') }
   $envMap = @{}
   foreach ($entry in $web.Config.Env) { $pair = $entry -split '=',2; $envMap[$pair[0]] = $pair[1] }
+  if ('compose.trading-performance.yaml' -in $names) {
+    $snapshotRoot = [IO.Path]::GetFullPath((Join-Path $env:USERPROFILE '.lab-server/trading-performance/snapshot'))
+    $snapshotMount = @($web.Mounts | Where-Object { $_.Destination -ceq '/var/lib/lab-trading-snapshot' })
+    if ('compose.catalog-prod.yaml' -notin $names -or $snapshotMount.Count -ne 1 -or $snapshotMount[0].Type -cne 'bind' -or $snapshotMount[0].RW -or
+        [IO.Path]::GetFullPath($snapshotMount[0].Source) -ine $snapshotRoot -or $envMap.LAB_TRADING_PUBLIC_METRICS -notin @('0','1') -or
+        $envMap.LAB_TRADING_SNAPSHOT_DIR -cne '/var/lib/lab-trading-snapshot' -or -not (Test-Path -LiteralPath $snapshotRoot -PathType Container)) {
+      throw 'Trading performance snapshot mount or visibility differs from the registered local policy.'
+    }
+    $environment.LAB_TRADING_SNAPSHOT_ROOT = $snapshotRoot
+    $environment.LAB_TRADING_PUBLIC_METRICS = $envMap.LAB_TRADING_PUBLIC_METRICS
+  }
   $preservedFiles = @{}
   if ('compose.owner.yaml' -in $names) {
     $environment.LAB_OWNER_FILE = Join-Path $RuntimeRoot 'owner.json'

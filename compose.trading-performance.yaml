@@ -1,0 +1,13 @@
+# Apply to the public web command after compose.catalog-prod.yaml.
+services:
+  web:
+    environment:
+      LAB_TRADING_SNAPSHOT_DIR: /var/lib/lab-trading-snapshot
+      LAB_TRADING_PUBLIC_METRICS: "${LAB_TRADING_PUBLIC_METRICS:-0}"
+    volumes:
+      - type: bind
+        source: "${LAB_TRADING_SNAPSHOT_ROOT:?Set the Lab aggregate directory}"
+        target: /var/lib/lab-trading-snapshot
+        read_only: true
+        bind:
+          create_host_path: false

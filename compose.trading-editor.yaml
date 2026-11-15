@@ -1,0 +1,12 @@
+# Apply to the separate owner editor command after compose.catalog-editor.yaml.
+services:
+  catalog-editor:
+    environment:
+      LAB_TRADING_SNAPSHOT_DIR: /var/lib/lab-trading-snapshot
+    volumes:
+      - type: bind
+        source: "${LAB_TRADING_SNAPSHOT_ROOT:?Set the Lab aggregate directory}"
+        target: /var/lib/lab-trading-snapshot
+        read_only: true
+        bind:
+          create_host_path: false

@@ -8,6 +8,8 @@ import { renderCatalogArchive, renderCatalogEdit, renderCatalogList, renderCatal
 import { projectLinkLabels } from "./project-links";
 import { catalogPhotosEnabled } from "./catalog-media";
 import { normalizePhoto, persistPhoto, PhotoError, photoResponse, readPhotoForm } from "./catalog-media-store";
+import { PERSONAL_TRADING_SLUG } from "./trading-dashboard";
+import { readTradingSnapshot } from "./trading-snapshot-node";
 
 const draftFields = ["title","summary","cardSummary","kind","progress","art","updatedAt","tags","body",
   "role","organization","engagement","period","outcome","sourceUrl","sourceVisibility","clientOwnedCode",...Object.keys(projectLinkLabels)];
@@ -159,7 +161,8 @@ export async function catalogRequest(request: Request, path: string): Promise<Re
         const item = await readCatalogItem(suffix);
         if (!item || (item.archived && query.has("view"))) return fail(request, 404, "프로젝트를 찾을 수 없습니다.");
         const photos = catalogPhotosEnabled() && !item.archived ? await readEditorPhotos(item.id) : null;
-        body = query.has("view") ? renderCatalogPreview(session.csrf, item, photos)
+        const trading = query.has("view") && item.slug === PERSONAL_TRADING_SLUG ? await readTradingSnapshot(true) : null;
+        body = query.has("view") ? renderCatalogPreview(session.csrf, item, photos, trading)
           : renderCatalogEdit(session.csrf, item, item.archived ? [] : await readCatalogTargets(), messages[query.get("result") ?? ""], photos);
       }
     }

@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getPublicCatalog } from "@/lib/public-catalog";
 import { ProjectView } from "@/components/catalog/ProjectView";
+import { PERSONAL_TRADING_SLUG } from "@/lib/trading-dashboard";
+import { isTradingSnapshotStale } from "@/lib/trading-snapshot";
+import { readTradingSnapshot } from "@/lib/trading-snapshot-node";
 
 type Props = { params: Promise<{ slug: string }> };
 // Resolve unknown slugs through the publication filter and the site's 404 UI.
@@ -18,5 +21,6 @@ export default async function ProjectPage({ params }: Props) {
   if (!available) return <h1>카탈로그를 잠시 볼 수 없습니다</h1>;
   const project = projects.find(item => item.slug === slug);
   if (!project) notFound();
-  return <ProjectView project={project} projects={projects} notes={catalogNotes} />;
+  const trading = project.slug === PERSONAL_TRADING_SLUG ? await readTradingSnapshot(false) : null;
+  return <ProjectView project={project} projects={projects} notes={catalogNotes} trading={trading} tradingStale={isTradingSnapshotStale(trading)} />;
 }

@@ -2,13 +2,34 @@
 
 2026-11-15 (Asia/Seoul) · 검토안 · [전체 대시보드 디자인 5안과 라이트·다크 화면](design/trading-dashboard/index.html)
 
+## 주기 갱신 구현
+
+거래 앱에서 오너가 모의 계좌의 **전략별 성과 계산**을 실행하면, 대사를 마친 결과에 한해 미리 선택한 자동 전략의 집계를 같은 PC의 파일로 내보낸다. Lab 예약 작업은 기본 **1시간마다** 그 파일을 읽고 새 결과일 때만 자신의 스냅샷을 교체한다. 하루 주기를 선택하면 Windows 현지 시각 **07:10에 하루 한 번** 확인한다. 갱신 작업은 네트워크를 사용하지 않는다. 이번 주기 갱신은 이미 계산된 결과를 반영하는 기능이며 무인 성과 재평가는 기존 거래 권한의 범위 밖이다.
+
+| 단계 | 적용 방식 |
+| --- | --- |
+| 거래 앱 | `%LOCALAPPDATA%/ReplayTradingDesk/broker/lab-performance-export.json`의 전략 선택을 사용한다. 모의 계좌 하나와 검증된 자동 전략만 내보낸다. `%LOCALAPPDATA%/ReplayTradingDesk/lab-export/personal-trading-performance.json`을 원자적으로 교체한다. [거래 쪽 설정 안내](https://github.com/juhyunk0820/personal-trading-platform/blob/develop/docs/implementation/25-strategy-performance.md) |
+| Lab 예약 작업 | [설치 스크립트](../ops/trading/Enable-LabTradingPerformance.ps1)를 Windows 같은 사용자 계정에서 실행한다. 4KiB 이내의 집계에서 허용 필드, 모의·자동 구분, 종료 기간, 계산 시각과 일별 차트의 일관성을 검사한다. 중복·과거·오류 자료를 받으면 이전 결과를 보존한다. |
+| Lab 상세 | 비교용 자금을 기준으로 수수료·세금을 반영한 수익률, 최대 낙폭과 대조된 개별 체결 수를 읽는다. 일별 집계로 수익률과 낙폭 차트를 그린다. 종료 거래 단위의 승률과 거래 내역은 별도 증거가 필요하다. 산출 시각이 48시간 이상 지나면 새 집계 대기를 표시한다. |
+
+동일 호스트에서 검증된 **JSON 한 개**를 사용한다. Lab 컨테이너에는 `%USERPROFILE%/.lab-server/trading-performance/snapshot` 디렉터리만 읽기 전용으로 연결한다. 원장은 거래 앱에 둔다. 프로젝트 발행 여부와 `LAB_TRADING_PUBLIC_METRICS=1`을 모두 만족해야 방문자에게 집계가 표시된다. 본인 확인은 오너 편집기의 발행 미리보기에서 한다.
+
+### 운영 연결 순서
+
+1. 양쪽 검증된 버전을 적용하고 거래 앱의 내보내기 설정에서 전략을 선택한다. 승인된 모의 계좌에서 체결 명세와 비용을 대사하고, 전략별 성과 계산으로 첫 파일을 만든다.
+2. 예약 작업은 다음 확인 주기에 읽는다. `Start-ScheduledTask -TaskName 'Lab Personal Trading Performance'`로 즉시 확인한다. 주기를 바꾸려면 설치 스크립트를 `-Interval Daily` 또는 `-Interval Hourly`로 다시 실행한다.
+3. 기존 운영 웹 명령에 [웹 오버레이](../compose.trading-performance.yaml), 별도 로컬 오너 편집 명령에 [편집기 오버레이](../compose.trading-editor.yaml)를 각각 추가하고 `LAB_TRADING_SNAPSHOT_ROOT`를 위 디렉터리로 지정한다. 마운트 변경은 [운영 인프라 전환 절차](../ops/delivery/README.md)를 따른다. 기본값 `0`으로 오너 화면에서 먼저 검토한다.
+4. 공개가 승인되면 표시를 켜고 프로젝트를 발행한다. 공개를 회수할 때는 카탈로그에서 비공개로 전환한다. 내보내기를 끄면 마지막 집계가 남을 수 있으므로 공개 설정도 함께 확인한다.
+
+`node ops/trading/render-dashboard-example.mjs <output.html> --imported`는 가상 집계를 실제 검증기와 화면 렌더러에 통과시켜 예시를 만든다.
+
 ## 선택한 디자인과 구현 범위
 
 오너가 **A 실버 스튜디오의 색·테두리·그림자와 E 모듈러 캔버스의 배치**를 선택했다. [공통 대시보드 렌더러](../web/lib/trading-dashboard.ts)는 지표 네 개와 누적 성과를 첫 줄에, 종료 거래와 낙폭을 둘째 줄에 배치한다. 좁은 화면에서는 한 열로 읽으며 Lab의 라이트·다크 설정을 따른다. [오너 미리보기](../web/lib/catalog-editor-view.ts)는 가상 데이터 표시를 붙이고, [발행 상세](../web/components/catalog/ProjectView.tsx)는 검증된 성과가 연결되기 전의 빈 상태를 제공한다.
 
-운영 카탈로그의 Personal Trading은 **비공개·진행 중** 초안이다. 데스크탑에서 오너로 로그인하고 카탈로그에서 편집할 수 있다. 공개 홈과 목록에서 초안이 숨겨지고 직접 상세 URL이 404인 것을 확인했다. 개발용·릴리스용 이미지로 [카탈로그 인수](../ops/ops-v1-dev/catalog-acceptance.mjs) 11개를 각각 통과했다. 다음 운영 반영에는 Lab 웹과 로컬 편집 서비스에 검증된 이미지를 적용하는 절차가 필요하다. 공개용 집계의 생성·전송·검증과 장중 대사는 아래 설계의 후속 작업이다. [Lab 배포 절차](../ops/delivery/README.md)
+운영 카탈로그의 Personal Trading은 **비공개·진행 중** 초안이다. 공개 홈과 목록에서 초안이 숨겨지고 직접 상세 URL이 404인 것을 확인했다. 검증된 이미지를 Lab 웹과 로컬 편집 서비스에 적용하고 실제 모의 체결 자료를 인수하는 단계가 남아 있다. [Lab 배포 절차](../ops/delivery/README.md)
 
-Lab의 **프로젝트 → 개인 프로젝트 → Personal Trading** 카드에서 상세를 연다. 상단에 프로젝트 목적과 만든 범위를 짧게 설명한다. 공개 승인을 받은 자료가 있으면 바로 아래에 KIS 모의 자동운용의 비용 차감 누적 성과, 최대 낙폭, 종료 거래 수와 승률을 보여준다. 같은 페이지에서 거래와 계산 기준을 찾아볼 수 있다. 장중 대사가 완료되기 전에는 **모의 성과 검증 중** 상태와 자동운용의 대표 사례를 보여주는 안을 제안한다.
+발행한 뒤에는 **프로젝트 → 개인 프로젝트 → Personal Trading** 카드에서 상세를 연다. 상단에는 프로젝트 목적을, 아래에는 KIS 모의 자동운용의 비용 차감 누적 성과와 최대 낙폭, 체결 수, 계산 기준을 표시한다. 첫 승인 집계 전에는 검증 대기 상태를 표시한다. 종료 거래·승률·대표 사례는 후속 범위다.
 
 ## 참고 사이트에서 확인한 구성
 
@@ -31,7 +52,7 @@ Lab의 **프로젝트 → 개인 프로젝트 → Personal Trading** 카드에�
 - **AI.** 주문 없이 규칙과 OpenAI의 판단을 같은 스냅샷에서 비교하는 연구 경로가 있다. AI를 사용한 주문의 성과를 공개하려면 해당 판단이 쓰인 주문 경로와 성과 대조를 확인한다. [AI 병행 평가](https://github.com/juhyunk0820/personal-trading-platform/blob/main/docs/implementation/27-ai-paper-comparison.md)
 - **공개 경계.** 거래 저장소에도 공개 성과와 오너용 상태를 구분하는 설계가 있다. Lab 쪽 관측 v1은 개발에서 인수했고, 방문자용 성과는 별도 발행 경로를 쓴다. [거래 프로젝트 연동 설계](https://github.com/juhyunk0820/personal-trading-platform/blob/main/docs/design/19-market-data-ai-and-public-results.md) · [Lab 관측 개발 인수](operations-v1-dev-acceptance.md)
 
-## 방문자가 보는 정보
+## 방문자 화면 확장안
 
 | 위치 | 제안 화면 |
 | --- | --- |
@@ -73,6 +94,8 @@ A~E는 최초 비교안이다. 선택한 조합은 위 구현 범위를 따른�
 | 조건부 | 종목명·시세·지수와 정제 판단 사례는 권리 및 전략 공개 범위를 별도 확인한다. 기간과 거래 행을 조합해 내용을 유추할 수 있는 표본은 주간 합계만 공개한다. |
 
 ## 발행 구조와 Lab 코드 변경안
+
+아래는 최초 설계다. 저장 위치와 공개 필드는 상단 **주기 갱신 구현**을 따른다.
 
 **앱 배포**는 기존 GitHub Actions → 비공개 Windows Release → 서버 데스크탑의 업데이트 경로를 사용한다. 실행 중 거래 호스트가 모은 원장과 비용 대사 자료는 서버 데스크탑의 기존 데이터 위치에 쌓인다. 앱 버전 적용 시에도 원장의 위치를 이어 쓰는 구성이 문서에 있다. 이번 검토는 워크플로와 문서 확인 범위이며 현재 데스크탑의 실측 체결이나 업데이트 실행 결과는 별도 인수 항목이다. [거래 앱 워크플로](https://github.com/juhyunk0820/personal-trading-platform/blob/main/.github/workflows/windows-release.yml) · [데스크탑 업데이트와 데이터 위치](https://github.com/juhyunk0820/personal-trading-platform/blob/main/docs/implementation/26-windows-desktop-updates.md)
 
