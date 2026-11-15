@@ -1,0 +1,13 @@
+# Opt-in public web override. The source must be the trading app's lab-export/public directory.
+services:
+  web:
+    environment:
+      LAB_TRADING_PUBLICATION_DIR: /var/lib/lab-trading-publication
+      LAB_TRADING_PUBLIC_METRICS: "${LAB_TRADING_PUBLIC_METRICS:-0}"
+    volumes:
+      - type: bind
+        source: "${LAB_TRADING_PUBLICATION_ROOT:?Set the trading app lab-export/public directory}"
+        target: /var/lib/lab-trading-publication
+        read_only: true
+        bind:
+          create_host_path: false

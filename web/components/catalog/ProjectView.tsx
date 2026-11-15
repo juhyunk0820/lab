@@ -10,21 +10,26 @@ import { ProjectPhoto } from "@/components/ProjectPhoto";
 import { projectPhotoUrl } from "@/lib/catalog-media";
 import { PERSONAL_TRADING_SLUG, renderTradingDashboard, TRADING_DASHBOARD_CSS } from "@/lib/trading-dashboard";
 import type { TradingSnapshot } from "@/lib/trading-snapshot";
+import type { TradingPublication } from "@/lib/trading-publication";
+import { TradingDashboard } from "./TradingDashboard";
 import styles from "@/app/projects/projects.module.css";
 import type { PublicProject, PublicNote } from "@/lib/content";
 
-export function ProjectView({ project, projects, notes: catalogNotes, trading = null, tradingStale = false }: {
+export function ProjectView({ project, projects, notes: catalogNotes, trading = null, tradingStale = false,
+  tradingPublication = null, tradingPublicationEnabled = false }: {
   project: PublicProject; projects: PublicProject[]; notes: PublicNote[]; trading?: TradingSnapshot | null; tradingStale?: boolean;
+  tradingPublication?: TradingPublication | null; tradingPublicationEnabled?: boolean;
 }) {
   const notes = catalogNotes.filter((note) => note.projectId === project.id);
   const sourceUrl = getPortfolioSourceUrl(project.sourceUrl);
   return <article className={styles.page}>
     <div className="crumb"><Link href="/projects">프로젝트</Link> / {project.title}</div>
     <header className={styles.intro}><div className="project-title-meta"><p className="meta">{projectKindLabels[project.kind ?? "personal"]}</p>{(project.clientOwnedCode || project.sourceVisibility === "private") && <PrivateCodeBadge clientOwned={project.clientOwnedCode} />}</div><h1>{project.title}</h1><p>{project.summary}</p></header>
-    {project.slug === PERSONAL_TRADING_SLUG && <>
-      <style>{TRADING_DASHBOARD_CSS}</style>
-      <div dangerouslySetInnerHTML={{ __html: renderTradingDashboard({ snapshot: trading, stale: tradingStale }) }} />
-    </>}
+    {project.slug === PERSONAL_TRADING_SLUG && (tradingPublicationEnabled || !trading ?
+      <TradingDashboard initial={tradingPublication} refresh={tradingPublicationEnabled} /> : <>
+        <style>{TRADING_DASHBOARD_CSS}</style>
+        <div dangerouslySetInnerHTML={{ __html: renderTradingDashboard({ snapshot: trading, stale: tradingStale }) }} />
+      </>)}
     <div className={styles.detailGrid}>
       <div>
         <div className={`bodycopy ${styles.content}`}>

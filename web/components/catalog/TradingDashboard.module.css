@@ -1,0 +1,133 @@
+.dashboard {
+  --account-line: #246456;
+  --index-line: #57677e;
+  display: grid;
+  gap: 14px;
+  margin: 8px 0 28px;
+  min-width: 0;
+}
+
+:global([data-theme="dark"]) .dashboard {
+  --account-line: #9ed4bd;
+  --index-line: #b5c5e2;
+}
+
+.heading, .cardHeading, .nav, .filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.heading, .cardHeading { justify-content: space-between; }
+.heading h2 { font-size: clamp(23px, 3vw, 30px); }
+.heading > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 7px 14px; }
+.heading p, .cardHeading p, .timestamps dt, .filters label, .cardHeading label, .metric dt,
+.metric dd > span, .empty, .pending p, .method p, .detailLimit, .more span { color: var(--muted); }
+.heading p { padding: 4px 7px; font-size: 13px; border-radius: 4px; }
+.heading time { color: var(--ink); font-weight: 650; }
+.updated { animation: published 1.8s ease-out; }
+@keyframes published { from { background: var(--interactive-surface); } to { background: transparent; } }
+
+.environment {
+  width: max-content;
+  padding: 3px 7px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: var(--panel);
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.nav { padding: 8px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--panel); }
+.nav a { padding: 3px 0; font-size: 13px; text-decoration: underline; }
+.timestamps { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0; padding-inline: 2px; font-size: 12px; }
+.timestamps > div { display: flex; flex-wrap: wrap; gap: 2px 7px; }
+.timestamps dd { margin: 0; }
+
+.overview, .secondary { display: grid; gap: 14px; scroll-margin-top: 76px; }
+.overview { grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); }
+.secondary { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
+.metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 0; }
+.card, .metric {
+  min-width: 0;
+  padding: 13px 15px;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--paper);
+  scroll-margin-top: 76px;
+}
+
+.card { box-shadow: 0 5px 16px #0c121609; }
+.cardHeading { margin-bottom: 8px; }
+.cardHeading h3 { margin: 0; }
+.metric { align-content: center; }
+.returnMetric { background: var(--panel); }
+.metric dd { display: grid; gap: 3px; margin: 4px 0 3px; }
+.metric strong { font-weight: 700; font-size: clamp(19px, 2.5vw, 29px); line-height: 1.19; }
+.metric small { margin-left: .28em; font-size: .53em; }
+.metric dd > span, .metric dt, .cardHeading p, .cardHeading label, .filters label, .detailLimit, .method p { font-size: 13px; }
+.dashboard :is(dd, time, th, td, .yAxis, .xAxis, .legend) { font-variant-numeric: tabular-nums; }
+.positive { color: var(--account-line); }
+.negative { color: var(--err); }
+
+.chart { margin: 0; }
+.plot { display: grid; grid-template-columns: minmax(44px, min-content) minmax(0, 1fr); gap: 8px; align-items: stretch; }
+.plot svg { display: block; width: 100%; height: 152px; overflow: visible; }
+.yAxis { display: flex; justify-content: space-between; flex-direction: column; margin: 6px 0 6px; text-align: right; }
+.yAxis, .xAxis, .chart figcaption { color: var(--muted); font-size: 12px; }
+.xAxis { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px 8px; padding-left: 52px; }
+.chart figcaption { margin: 8px 0 0 52px; }
+.legend, .legend span { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 14px; }
+.legend span { gap: 5px; }
+.accountKey, .indexKey { width: 18px; height: 0; border-top: 2px solid var(--account-line); }
+.indexKey { border-color: var(--index-line); border-top-style: dashed; }
+.gridLines, .zeroLine, .indexLine, .accountLine, .drawdownLine { fill: none; vector-effect: non-scaling-stroke; }
+.gridLines { stroke: var(--edge); opacity: .65; }
+.zeroLine { stroke: var(--muted); opacity: .75; }
+.accountLine { stroke: var(--account-line); stroke-width: 2.5; }
+.accountPoint { fill: var(--account-line); }
+.indexLine { stroke: var(--index-line); stroke-width: 2; stroke-dasharray: 5 4; }
+.indexPoint { fill: var(--index-line); }
+.drawdownLine { stroke: var(--err); stroke-width: 2.25; }
+.drawdownFill { fill: var(--err); opacity: .14; }
+.drawdownPoint { fill: var(--err); }
+
+.filters { align-items: flex-end; padding: 6px 0 9px; }
+.filters label, .cardHeading label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.filters input { min-width: 0; border: 1px solid var(--interactive-edge); border-radius: 4px; padding: 5px 8px; background: var(--bg); font-size: 13px; }
+.filters input:not([type="date"]) { width: 124px; }
+.filters select, .cardHeading select { border-color: var(--interactive-edge); background: var(--bg); }
+.tableScroll { overflow-x: auto; padding-bottom: 3px; }
+.tableScroll table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+.tableScroll :is(td, th) { border-bottom: 1px solid var(--edge); padding: 7px 8px; vertical-align: top; white-space: nowrap; }
+.tableScroll thead th { color: var(--muted); font-weight: 620; }
+.tableScroll tbody th { font-weight: 660; }
+.instrument { display: grid; gap: 1px; max-width: 24ch; white-space: normal; }
+.instrument small { color: var(--muted); font-weight: 500; }
+.tableScroll details { min-width: max-content; }
+.tableScroll details p { max-width: 27ch; margin-top: 4px; color: var(--muted); white-space: normal; }
+.tableScroll details summary { cursor: pointer; text-decoration: underline; }
+.more { margin-top: 10px; }
+.groups { border-top: 1px solid var(--edge); margin-top: 14px; padding-top: 10px; }
+.groups summary { width: fit-content; cursor: pointer; color: var(--accent); font-size: 13px; font-weight: 650; }
+.pending { min-height: 120px; align-content: center; }
+.empty { padding-block: 16px; }
+.method { display: grid; grid-template-columns: .65fr 1.25fr 1fr; gap: 8px 18px; }
+
+@media (max-width: 830px) {
+  .overview, .secondary, .method { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 390px) {
+  .card, .metric { padding: 10px; }
+  .filters { gap: 8px 12px; }
+  .plot { grid-template-columns: minmax(38px, min-content) minmax(0, 1fr); }
+  .xAxis, .chart figcaption { padding-left: 0; margin-left: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .updated { animation: none; background: var(--interactive-surface); }
+}
