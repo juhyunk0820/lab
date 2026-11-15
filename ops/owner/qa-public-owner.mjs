@@ -85,7 +85,7 @@ try {
     "web/lib/access.ts", "web/lib/access-node.ts", "web/lib/access-admin.ts", "web/lib/access-html.ts", "web/lib/access-logs.ts",
     "web/lib/access-projects.ts", "web/lib/ops-project-contract.ts", "web/lib/ops-project-db.ts", "web/lib/ops-project-view.ts",
     "web/lib/owner-console-data.ts", "web/lib/owner-console-core.ts", "web/lib/owner-console-view.ts", "web/lib/owner-console-ui.ts",
-    "web/lib/studio-shell.ts", "web/lib/public-db.ts", "web/lib/public-db-node.ts", "web/lib/catalog-mode.ts",
+    "web/lib/studio-shell.ts", "web/lib/public-db.ts", "web/lib/public-db-node.ts", "web/lib/catalog-mode.ts", "web/lib/trading-dashboard.ts",
     "web/app/login/route.ts", "web/app/login/submit/route.ts", "web/app/logout/route.ts", "web/app/admin/route.ts", "web/app/admin/[...path]/route.ts",
   ];
   for (const file of files) { const target = join(directory, file); await mkdir(dirname(target), { recursive: true }); await copyFile(join(repo, file), target); }
