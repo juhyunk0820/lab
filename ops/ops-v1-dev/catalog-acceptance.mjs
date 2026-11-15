@@ -273,6 +273,32 @@ try {
     return { publishToHomeAndDetailMs: visibleMs, imageUnchanged: true };
   });
 
+  await check("T1", async () => {
+    const slug = "personal-trading";
+    const detailPath = "/projects/" + slug;
+    const title = "Personal Trading fixture";
+    const id = await create(slug, { ...draft(title), sourceVisibility: "private" });
+    const previewPath = pathFor(id) + "?view=preview";
+    const preview = await editor(previewPath);
+    assert.equal(preview.status, 200);
+    assert.match(preview.headers.get("cache-control"), /private.*no-store/);
+    assert.match(preview.text, /오너 미리보기 · 가상 데이터/);
+    assert.match(preview.text, /T-020/);
+    assert.equal((await editor(previewPath, { cookie: null })).status, 404);
+    assert.equal((await request(stack.gatewayOrigin, previewPath)).status, 404);
+    assert.equal((await request(stack.gatewayOrigin, detailPath)).status, 404);
+    for (const path of ["/", "/projects"]) assert.ok(!(await read(path)).text.includes(title));
+    assert.equal((await publish(id)).status, 303);
+    const published = await request(stack.gatewayOrigin, detailPath);
+    assert.equal(published.status, 200);
+    assert.match(published.text, /성과 자료 검증 중/);
+    assert.doesNotMatch(published.text, /T-020|가상 데이터|\+5\.8%/);
+    assert.equal((await mutate(id, "withdraw", { confirm: "1" })).status, 303);
+    assert.equal((await request(stack.gatewayOrigin, detailPath, { method: "HEAD" })).status, 404);
+    assert.equal((await mutate(id, "archive", { confirm: "1" })).status, 303);
+    return { privatePreview: true, samplesExcludedAfterPublishing: true, hiddenAfterWithdrawal: true };
+  });
+
   const target = await operationsTarget("catalog-fixture", true);
   const other = await operationsTarget("catalog-other");
   await observe(target.web,"pass",-12_000);
@@ -746,5 +772,5 @@ try {
   if (!fixturePassword || process.exitCode) await writeReport();
   if (stack) await stack.cleanup();
   assert.deepEqual(await productionFingerprint(),productionBefore);
-  console.log("Acceptance:",Object.values(results).filter(result=>result.status==="pass").length+"/10; production fingerprint unchanged");
+  console.log("Acceptance:",Object.values(results).filter(result=>result.status==="pass").length+"/11; production fingerprint unchanged");
 }

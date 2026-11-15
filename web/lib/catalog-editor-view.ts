@@ -5,6 +5,7 @@ import { getPortfolioSourceUrl, projectKindLabels } from "./content";
 import { getProjectLinkUrl, projectLinkLabels, type ProjectLinkKind } from "./project-links";
 import type { CatalogItem, EditorPhotos, Target } from "./catalog-editor-db";
 import type { ProjectPhoto } from "./catalog-media";
+import { PERSONAL_TRADING_SLUG, renderTradingDashboard } from "./trading-dashboard";
 
 const checkbox = (key: string, label: string, checked = false, required = false) =>
   `<label class="catalog-choice"><input type="checkbox" name="${key}" value="1"${checked ? " checked" : ""}${required ? " required" : ""}><span>${label}</span></label>`;
@@ -175,6 +176,7 @@ export function renderCatalogPreview(csrf: string, item: CatalogItem, photos: Ed
   const gallery = photos?.gallery.flatMap(id=>{ const photo=byId.get(id); return photo ? [photo] : []; }) ?? [];
   return heading("발행 미리보기", "저장한 초안으로 홈 카드와 상세 내용을 확인합니다.",
     `<div class="owner-actions">${back(item)}<a class="button primary" href="#catalog-publish">발행 확인으로 이동</a></div>`)
+    + (item.slug === PERSONAL_TRADING_SLUG ? renderTradingDashboard(true) : "")
     + `<div class="owner-stack"><div class="owner-columns catalog-preview">
       <section class="owner-card"><h2>홈 카드</h2>${cover ? `<div class="catalog-cover catalog-cover-photo">${previewPhoto(item,cover)}</div>`
         : `<p class="catalog-cover" data-art="${esc(project.art)}">${esc(covers[project.art as keyof typeof covers] ?? "")}</p>`}

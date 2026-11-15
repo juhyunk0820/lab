@@ -8,6 +8,7 @@ import { formatDate, getPortfolioSourceUrl, projectKindLabels } from "@/lib/cont
 import { ProjectHosting } from "@/components/ProjectHosting";
 import { ProjectPhoto } from "@/components/ProjectPhoto";
 import { projectPhotoUrl } from "@/lib/catalog-media";
+import { PERSONAL_TRADING_SLUG, renderTradingDashboard, TRADING_DASHBOARD_CSS } from "@/lib/trading-dashboard";
 import styles from "@/app/projects/projects.module.css";
 import type { PublicProject, PublicNote } from "@/lib/content";
 
@@ -17,6 +18,10 @@ export function ProjectView({ project, projects, notes: catalogNotes }: { projec
   return <article className={styles.page}>
     <div className="crumb"><Link href="/projects">프로젝트</Link> / {project.title}</div>
     <header className={styles.intro}><div className="project-title-meta"><p className="meta">{projectKindLabels[project.kind ?? "personal"]}</p>{(project.clientOwnedCode || project.sourceVisibility === "private") && <PrivateCodeBadge clientOwned={project.clientOwnedCode} />}</div><h1>{project.title}</h1><p>{project.summary}</p></header>
+    {project.slug === PERSONAL_TRADING_SLUG && <>
+      <style>{TRADING_DASHBOARD_CSS}</style>
+      <div dangerouslySetInnerHTML={{ __html: renderTradingDashboard(false) }} />
+    </>}
     <div className={styles.detailGrid}>
       <div>
         <div className={`bodycopy ${styles.content}`}>

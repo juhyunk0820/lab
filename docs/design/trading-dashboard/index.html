@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Personal Trading · 대시보드 디자인 5안</title>
+<style>
+  :root { font: 16px/1.55 "Segoe UI", "Malgun Gothic", sans-serif; color-scheme: light dark; }
+  body { margin: 0; background: light-dark(#edf0f2,#191b1d); color: light-dark(#262729,#eff0ef); }
+  main { max-width: 1180px; margin: auto; padding: clamp(16px,5vw,48px); }
+  h1 { font-size: clamp(27px,4.5vw,43px); line-height: 1.25; letter-spacing: -.055em; margin: 0 0 8px; }
+  p { margin: 0 0 16px; color: light-dark(#565961,#bdc1c6); }
+  a { color: inherit; text-underline-offset: 4px; }
+  a:focus-visible, input:focus-visible { outline: 2px solid #6584a5; outline-offset: 4px; }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+  nav a { padding: 5px 11px; border: 1px solid light-dark(#c5c8cc,#505359); border-radius: 6px; text-decoration: none; }
+  nav a:hover { background: light-dark(#fff,#27292d); text-decoration: underline; }
+  .theme { display: inline-block; margin: 0 4px 0 0; }
+  section { margin: 26px 0 45px; scroll-margin-top: 20px; }
+  h2 { font-size: 21px; letter-spacing: -.04em; margin: 0 0 8px; }
+  .frame { display: block; border: 1px solid light-dark(#c5c8cc,#505359); border-radius: 10px; overflow: hidden; }
+  img { display: block; width: 100%; height: auto; }
+  .dark { display: none; }
+  #dark:checked ~ .boards .dark { display: block; }
+  #dark:checked ~ .boards .light { display: none; }
+  footer { color: light-dark(#565961,#bdc1c6); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Personal Trading · 대시보드 디자인 5안</h1>
+    <p>각 안은 프로젝트 상세의 전체 화면입니다. 같은 가상 성과를 사용해 디자인을 비교합니다.</p>
+  </header>
+  <nav aria-label="시안 선택">
+    <a href="#a">A 실버 스튜디오</a>
+    <a href="#b">B 그래파이트 데스크</a>
+    <a href="#c">C 페이퍼 에디션</a>
+    <a href="#d">D 메탈 프레임</a>
+    <a href="#e">E 모듈러 캔버스</a>
+  </nav>
+  <input class="theme" id="dark" type="checkbox"><label for="dark">다크 시안 보기</label>
+  <div class="boards">
+    <section id="a">
+      <h2>A. 실버 스튜디오</h2>
+      <p>밝은 실버 배경, 하나의 지표 띠, 넓은 성과 차트와 오른쪽 낙폭 패널.</p>
+      <a class="frame light" href="a-light.png"><img src="a-light.png" width="1360" height="1020" alt="A 라이트 전체 화면. 지표 띠, 왼쪽 누적 성과, 오른쪽 낙폭·판단, 아래 거래표"></a>
+      <a class="frame dark" href="a-dark.png"><img src="a-dark.png" width="1360" height="1020" alt="A 다크 전체 화면. 지표 띠, 왼쪽 누적 성과, 오른쪽 낙폭·판단, 아래 거래표"></a>
+    </section>
+    <section id="b">
+      <h2>B. 그래파이트 데스크</h2>
+      <p>왼쪽 고정 지표 열, 각진 차트와 정돈된 거래·검증 패널.</p>
+      <a class="frame light" href="b-light.png"><img src="b-light.png" width="1360" height="1020" alt="B 라이트 전체 화면. 왼쪽 지표 열, 오른쪽 누적 성과와 낙폭, 거래표와 운영 노트"></a>
+      <a class="frame dark" href="b-dark.png"><img src="b-dark.png" width="1360" height="1020" alt="B 다크 전체 화면. 왼쪽 지표 열, 오른쪽 누적 성과와 낙폭, 거래표와 운영 노트"></a>
+    </section>
+    <section id="c">
+      <h2>C. 페이퍼 에디션</h2>
+      <p>리포트처럼 여백과 구분선을 사용하고, 큰 수익률을 차트 옆에 배치.</p>
+      <a class="frame light" href="c-light.png"><img src="c-light.png" width="1360" height="1020" alt="C 라이트 전체 화면. 큰 수익률과 넓은 차트, 보조 지표 줄, 아래 낙폭과 거래표"></a>
+      <a class="frame dark" href="c-dark.png"><img src="c-dark.png" width="1360" height="1020" alt="C 다크 전체 화면. 큰 수익률과 넓은 차트, 보조 지표 줄, 아래 낙폭과 거래표"></a>
+    </section>
+    <section id="d">
+      <h2>D. 메탈 프레임</h2>
+      <p>금속 톤의 큰 표지 안에 프로젝트 제목과 수익률을 두고 차트·낙폭·거래를 연결.</p>
+      <a class="frame light" href="d-light.png"><img src="d-light.png" width="1360" height="1020" alt="D 라이트 전체 화면. 메탈 표지, 대형 성과 수치, 누적 성과와 낙폭, 거래표"></a>
+      <a class="frame dark" href="d-dark.png"><img src="d-dark.png" width="1360" height="1020" alt="D 다크 전체 화면. 메탈 표지, 대형 성과 수치, 누적 성과와 낙폭, 거래표"></a>
+    </section>
+    <section id="e">
+      <h2>E. 모듈러 캔버스</h2>
+      <p>크기가 다른 카드로 지표, 성과 차트, 거래표와 낙폭을 한 화면에 구성.</p>
+      <a class="frame light" href="e-light.png"><img src="e-light.png" width="1360" height="1020" alt="E 라이트 전체 화면. 지표 네 타일, 넓은 성과 차트, 거래표와 낙폭, 검증 흐름"></a>
+      <a class="frame dark" href="e-dark.png"><img src="e-dark.png" width="1360" height="1020" alt="E 다크 전체 화면. 지표 네 타일, 넓은 성과 차트, 거래표와 낙폭, 검증 흐름"></a>
+    </section>
+  </div>
+  <footer>검토용 이미지에서 대시보드의 탭은 디자인을 나타냅니다. 이미지를 누르면 원본 크기로 볼 수 있습니다.</footer>
+</main>
+</body>
+</html>
