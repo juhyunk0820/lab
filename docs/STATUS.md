@@ -1,6 +1,14 @@
 # 현재 상태와 작업 인계
 
-기준일: 2026-11-15 (Asia/Seoul).
+기준일: 2026-11-16 (Asia/Seoul).
+
+## Tailscale Funnel 공개 주소 전환 · 2026-11-16
+
+**현재 공개 주소는 [Juhkang Lab](https://juhkang-lab.tail85afb5.ts.net/)이다.** Windows Tailscale 1.104.7에서 오너가 기기를 연결했고, 이름 `juhkang-lab`, 무인 실행과 백그라운드 Funnel을 적용했다. 기존 운영 공개 게이트웨이에 연결하는 전용 컨테이너를 별도 `lab-funnel` Compose 프로젝트로 설치했다. Windows 바인딩은 `127.0.0.1:13186`이며 기존 Lab 서비스를 재시작하지 않았다.
+
+루프백 HTTP 15개와 공용 Funnel 중계를 통한 HTTPS 12개를 통과했다. 홈·프로젝트·변경 기록은 200, 로그인·로그·편집·API·DB 준비 및 비공개 Personal Trading 상세·성과는 404, 홈 POST는 405다. 공개 홈 본문 전체 수신과 로컬 오너 편집 로그인 200도 확인했다. 최초 공개 TLS는 잠시 대기 후 정상 연결됐다.
+
+Tailscale만 `down` → `up` 했을 때 저장된 Funnel 설정이 같았고 같은 HTTPS 주소가 다시 200을 반환했다. Windows 전체 재부팅과 로그인 전 Docker·Lab 기동은 검증하지 않았다. 기존 Quick Tunnel 컨테이너는 그대로이며 11월 11일 문서에 기록한 임시 이름은 더 이상 DNS에서 확인되지 않는다. [구성과 복구 절차](tailscale-funnel.md)
 
 ## Personal Trading 성과 주기 갱신 · 2026-11-15
 

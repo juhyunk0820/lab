@@ -1,0 +1,28 @@
+services:
+  ingress:
+    image: nginx:stable-alpine
+    pull_policy: never
+    user: "101:101"
+    entrypoint: ["nginx"]
+    command: ["-g", "daemon off;"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - type: bind
+        source: ./nginx.conf
+        target: /etc/nginx/nginx.conf
+        read_only: true
+        bind:
+          create_host_path: false
+    ports: ["127.0.0.1:13186:8080"]
+    networks: [lab_public_edge]
+    restart: unless-stopped
+    mem_limit: 32m
+    logging:
+      options: {max-size: "1m", max-file: "2"}
+networks:
+  lab_public_edge:
+    external: true
+    name: lab-prod_preview_edge
