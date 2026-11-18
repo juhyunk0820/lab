@@ -1,6 +1,14 @@
 # 현재 상태와 작업 인계
 
-기준일: 2026-11-16 (Asia/Seoul).
+기준일: 2026-11-18 (Asia/Seoul).
+
+## 바탕화면 사이트 열기 주소 수정 · 2026-11-18
+
+바탕화면 제어 앱의 사이트 열기가 로컬 `127.0.0.1:13180`을 열던 것을 확인하고 [Funnel 공개 HTTPS](https://juhkang-lab.tail85afb5.ts.net/)로 변경했다. 임시 주소가 바뀔 수 있다는 하단 안내도 고정 HTTPS 연결 안내로 바꿨다. Windows 설치본을 갱신하고 관리 창을 다시 열었다. Windows PowerShell 5.1 GUI 구성 검사, 클릭 처리의 실제 스크립트 블록을 브라우저 실행 대역으로 호출하는 URL 검사, 설치본 해시 일치와 공개 HTTPS 200을 통과했다.
+
+## Funnel 주소 변경 의심 점검 · 2026-11-18
+
+Windows의 Tailscale 기기 이름, DNS 이름과 Funnel 대상이 11월 16일 설정과 동일했다. 공개 주소 [Juhkang Lab](https://juhkang-lab.tail85afb5.ts.net/)과 로컬 Funnel 입구 모두 HTTP 200이다. 무인 실행이 켜져 있고 기기 키는 유효하며 Tailscale의 상태 경고는 없다. 운영 웹·Funnel 연결 컨테이너의 재시작 횟수도 0이다. 사용자가 본 주소는 바탕화면 앱에서 연 로컬 주소로 확인했으며 위 수정에 반영했다.
 
 ## Tailscale Funnel 공개 주소 전환 · 2026-11-16
 
