@@ -32,7 +32,7 @@ const password = minimumPolicy ? randomBytes(8).toString("base64url").slice(0, 1
 const username = "qa-owner";
 const salt = randomBytes(32);
 const hash = scryptSync(password, salt, 64, { N: 131072, r: 8, p: 1, maxmem: 192 * 1024 * 1024 });
-const child = spawn(process.execPath, [serverFile], { cwd: dirname(serverFile), env: { ...process.env, HOSTNAME: "127.0.0.1", PORT: String(port), NODE_ENV: "production", NEXT_TELEMETRY_DISABLED: "1", LAB_OWNER_CREDENTIALS_FILE: file, LAB_OWNER_ORIGIN: origin, LAB_LOG_SNAPSHOT: snapshot }, stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
+const child = spawn(process.execPath, [serverFile], { cwd: dirname(serverFile), env: { ...process.env, HOSTNAME: "127.0.0.1", PORT: String(port), NODE_ENV: "production", NEXT_TELEMETRY_DISABLED: "1", LAB_OWNER_CREDENTIALS_FILE: file, LAB_OWNER_ORIGIN: origin, LAB_LOG_SNAPSHOT: snapshot, LAB_KIS_REPORT_TOKEN_FILE: join(directory, "unconfigured-test-reader") }, stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
 let startupOutput = "";
 for (const stream of [child.stdout, child.stderr]) stream.on("data", (data) => { startupOutput = (startupOutput + data.toString()).slice(-4000); });
 let checks = 0;
@@ -67,7 +67,8 @@ function checkAccountMenu(html, owner) {
   check(!actions.includes('href="/admin"') && !header.includes("관리자 화면"), "management is not a header shortcut or an account-home link");
   check(Boolean(management) === owner && !/\bopen(?:=|[\s>])/.test(management), "only the verified owner gets a collapsed management group");
   if (owner) {
-    check((management.match(/<a\b/g) ?? []).length === 2 && management.includes('href="/admin"') && management.includes('href="/admin/logs"'), "management has exactly overview and logs");
+    const links = [...management.matchAll(/href="([^"]+)"/g)].map(match => match[1]);
+    assert.deepEqual(links, ["/admin", "/admin/logs", "/admin/kis-reports"]);
     check(header.includes(`class="studio-account-id">${username}</span>`) && header.includes("오너") && (header.match(/action="\/logout"/g) ?? []).length === 1 && header.includes('name="csrf"'), "account footer shows verified identity and one CSRF logout form");
   } else check(header.includes('href="/login"') && !header.includes(username) && !header.includes('action="/logout"'), "anonymous account footer offers login without owner identity");
 }
@@ -139,6 +140,9 @@ try {
   checkTheme(admin, adminText);
   if (!minimumPolicy) {
     checkAccountMenu(adminText, true);
+    check((await fetchLocal("/admin/kis-reports")).status === 401, "KIS reports require an owner session");
+    const reports = await fetchLocal("/admin/kis-reports", { headers: { Cookie: cookie } });
+    check(reports.status === 503 && (await reports.text()).includes("거래 서버의 보고서를 불러올 수 없습니다"), "owner can open the reports page and see a missing reader connection");
     const main = adminText.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1] ?? "";
     check(!main.includes('class="owner-nav"') && !main.includes('action="/logout"') && !main.includes(">홈으로</a>"), "admin content has no duplicate toolbar, home shortcut or logout");
     check(adminText.includes("DB 읽기 연결을 설정하지 않았습니다.") || adminText.includes("미설정"), "an isolated unconfigured DB is distinct from a failed live database");
