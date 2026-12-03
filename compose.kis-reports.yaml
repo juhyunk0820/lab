@@ -1,0 +1,7 @@
+services:
+  web:
+    secrets:
+      - kis_report_reader
+secrets:
+  kis_report_reader:
+    file: "${LAB_KIS_REPORT_READER_FILE:?Set LAB_KIS_REPORT_READER_FILE to the production paper report token file}"
