@@ -1,6 +1,7 @@
 import "server-only";
-import { accessError, denyUnconfiguredAdminRequest, requireOwner, ownerMenuView } from "./access";
+import { accessError, denyUnconfiguredAdminRequest, matchesOwnerLoopback, requireOwner, ownerMenuView } from "./access";
 import { ownerHtml } from "./access-html";
+import { readKisReports, renderKisReports } from "./access-kis-reports";
 import { opsProjectKey, opsProjectsPost, opsProjectsRead, showOpsMenu } from "./access-projects";
 import { readOwnerConsoleData } from "./owner-console-data";
 import { renderOwnerConsole } from "./owner-console-view";
@@ -22,8 +23,19 @@ export async function adminRead(request: Request): Promise<Response> {
   if (catalogPath.test(path)) return (await import("./access-catalog")).catalogRequest(request, path);
   const project = opsProjectKey(path);
   if (project !== undefined) return opsProjectsRead(request, project);
+  if (path === "/admin/kis-reports" && !await matchesOwnerLoopback(request)) {
+    return accessError(request, 404, "ADMIN_PAGE_NOT_AVAILABLE", "사용할 수 없는 관리 페이지입니다.");
+  }
   const session = await requireOwner(request);
   if (session instanceof Response) return browserError(request, session);
+  if (path === "/admin/kis-reports") {
+    const reports = await readKisReports();
+    const showProjects = await showOpsMenu(request);
+    const current = await requireOwner(request);
+    if (current instanceof Response) return browserError(request, current);
+    return ownerHtml("KIS 모의투자 보고서", renderKisReports(reports), request.method, path,
+      reports === null ? 503 : 200, ownerMenuView(current), showProjects);
+  }
   if (path !== "/admin" && path !== "/admin/logs") return accessError(request, 404, "ADMIN_PAGE_NOT_AVAILABLE", "사용할 수 없는 관리 페이지입니다.");
   const showProjects = await showOpsMenu(request);
   const data = await readOwnerConsoleData(request);

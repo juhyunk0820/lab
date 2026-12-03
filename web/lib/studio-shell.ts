@@ -15,6 +15,7 @@ export const STUDIO_MANAGEMENT_LABEL = "관리";
 export const STUDIO_MANAGEMENT_NAV = [
   { key: "admin", href: "/admin", label: "관리 개요" },
   { key: "logs", href: "/admin/logs", label: "서버 로그" },
+  { key: "kis-reports", href: "/admin/kis-reports", label: "KIS 모의투자 보고서" },
 ] as const;
 
 export const STUDIO_MARK = `<svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true" focusable="false"><defs><linearGradient id="studio-silver" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f5f6f7"/><stop offset=".42" stop-color="#b8bdc4"/><stop offset=".66" stop-color="#e5e7ea"/><stop offset="1" stop-color="#8b929c"/></linearGradient></defs><path d="M7 9 24 4l6 5v19l-17 5-6-5Z" fill="url(#studio-silver)" stroke="currentColor" stroke-width="1"/><path d="m7 9 6 5 17-5M13 14v19" fill="none" stroke="currentColor" stroke-width=".8" opacity=".6"/><path d="M21 13v8c0 4-2 6-5 5m8-12v10l3-1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -30,6 +31,7 @@ export function activeStudioItem(path: string, hash = "") {
   if (path === "/blog" || path.startsWith("/blog/")) return "blog";
   if (path === "/admin") return "admin";
   if (path === "/admin/logs") return "logs";
+  if (path === "/admin/kis-reports") return "kis-reports";
   if (path === "/admin/projects" || path.startsWith("/admin/projects/")) return "operations";
   return null;
 }
@@ -100,7 +102,7 @@ export function installStudioControls(): () => void {
         : href === "/projects" ? path === "/projects" || path.startsWith("/projects/")
         : href === "/blog" ? path === "/blog" || path.startsWith("/blog/")
         : href === "/admin" ? path === "/admin"
-        : href === "/admin/logs" ? path === "/admin/logs"
+        : href === "/admin/logs" || href === "/admin/kis-reports" ? path === href
         : href === "/login" && path === "/login";
       if (active) link.setAttribute("aria-current", href?.includes("#") ? "location" : "page");
       else link.removeAttribute("aria-current");
