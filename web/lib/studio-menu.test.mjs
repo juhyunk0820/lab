@@ -49,7 +49,7 @@ function menu(html) {
 }
 
 test("React SSR and nonce HTML render identical menus for public and owner routes", () => {
-  for (const path of ["/", "/projects", "/projects/example", "/blog", "/blog/example", "/login", "/admin", "/admin/logs", "/administrator"]) {
+  for (const path of ["/", "/projects", "/projects/example", "/blog", "/blog/example", "/login", "/admin", "/admin/logs", "/admin/kis-reports", "/administrator"]) {
     for (const [isOwner, owner] of [[false, null], [true, syntheticOwner], [false, syntheticOwner], [true, null]]) {
       assert.equal(menu(publicHeader(path, isOwner, owner)), menu(studio.studioHeaderHtml(path, isOwner, owner)), `${path}, owner=${isOwner}, identity=${Boolean(owner)}`);
     }
@@ -64,7 +64,7 @@ test("HTML route-handler destinations use native anchors while public pages reta
     for (const href of ["/", "/projects", "/blog", "/#github-activity"]) {
       assert.ok(pendingTargets.includes(href), `${href} retains public client navigation`);
     }
-    for (const href of isOwner ? ["/admin", "/admin/logs"] : ["/login"]) {
+    for (const href of isOwner ? ["/admin", "/admin/logs", "/admin/kis-reports"] : ["/login"]) {
       assert.ok(html.includes(`href="${href}"`));
     }
   }
@@ -77,6 +77,7 @@ test("only the trusted owner boolean exposes management, even on a spoofed owner
       assert.ok(anonymous.includes('href="/login"'));
       assert.ok(anonymous.includes("로그인하기"));
       assert.ok(!anonymous.includes('href="/admin"'));
+      assert.ok(!anonymous.includes('href="/admin/kis-reports"'));
       assert.ok(!anonymous.includes('id="studio-management"'));
       assert.ok(!render(path, false, syntheticOwner).includes('id="studio-management"'));
       assert.ok(!render(path, true).includes('id="studio-management"'), "an incomplete server view does not render owner controls");
@@ -89,14 +90,14 @@ test("only the trusted owner boolean exposes management, even on a spoofed owner
   }
 });
 
-test("management has exactly two collapsed children while the account footer shows identity and logout", () => {
+test("management groups the owner overview, logs and KIS reports while the footer shows identity and logout", () => {
   for (const render of [publicHeader, studio.studioHeaderHtml]) {
     const html = render("/admin/logs", true, syntheticOwner);
     assert.ok(!html.includes('class="studio-owner-link"'));
     const group = html.match(/<details id="studio-management"[\s\S]*?<\/details>/)?.[0];
     assert.ok(group);
     assert.ok(!/<details[^>]*\bopen(?:[\s=>])/.test(group));
-    assert.deepEqual([...group.matchAll(/href="([^"]+)"/g)].map(match => match[1]), ["/admin", "/admin/logs"]);
+    assert.deepEqual([...group.matchAll(/href="([^"]+)"/g)].map(match => match[1]), ["/admin", "/admin/logs", "/admin/kis-reports"]);
     assert.match(group, /href="\/admin">관리 개요/);
     assert.match(group, /href="\/admin\/logs" aria-current="page">서버 로그/);
     const account = html.slice(html.indexOf('<div class="studio-menu-account">'));

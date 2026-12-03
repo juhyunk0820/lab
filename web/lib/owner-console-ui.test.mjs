@@ -177,8 +177,9 @@ test("unsupported dialog keeps accessible native details available", () => {
 
 test("synthetic owner flow retains home redirect, HTML expiry and JSON status boundaries", async () => {
   const directory = await mkdtemp(join(tmpdir(), "lab-owner-ui-test-"));
-  const previous = Object.fromEntries(["LAB_OWNER_CREDENTIALS_FILE", "LAB_OWNER_ORIGIN", "LAB_LOG_SNAPSHOT", "LAB_DB_HOST", "LAB_DB_PUBLIC_PASSWORD_FILE"].map(key => [key, process.env[key]]));
+  const previous = Object.fromEntries(["LAB_OWNER_CREDENTIALS_FILE", "LAB_OWNER_ORIGIN", "LAB_LOG_SNAPSHOT", "LAB_DB_HOST", "LAB_DB_PUBLIC_PASSWORD_FILE", "LAB_KIS_REPORT_TOKEN_FILE"].map(key => [key, process.env[key]]));
   const originalNow = Date.now;
+  const originalFetch = globalThis.fetch;
   const origin = "http://127.0.0.1:19432";
   const password = randomBytes(20).toString("base64url");
   const salt = randomBytes(32);
@@ -210,6 +211,46 @@ test("synthetic owner flow retains home redirect, HTML expiry and JSON status bo
     assert.equal([...currentHtml.matchAll(/action="\/logout"/g)].length, 1);
     const session = await access.getOwnerSession(cookie);
     const view = access.ownerMenuView(session);
+    const reportPath = "/admin/kis-reports";
+    const host = new URL(origin).host;
+    const reportRequest = (headers = {}) => new Request(`${origin}${reportPath}`, { headers: { Cookie: cookie, Host: host, ...headers } });
+    let fetchCount = 0;
+    const token = randomBytes(32).toString("hex");
+    process.env.LAB_KIS_REPORT_TOKEN_FILE = join(directory, "synthetic-reader-token");
+    await writeFile(process.env.LAB_KIS_REPORT_TOKEN_FILE, token);
+    let upstream = Response.json({ reports: [] });
+    globalThis.fetch = async (url, options) => {
+      fetchCount++;
+      assert.equal(url, "http://host.docker.internal:18776/api/lab/reports");
+      assert.equal(options.headers.Authorization, `Bearer ${token}`);
+      assert.equal(options.redirect, "error");
+      assert.equal(options.cache, "no-store");
+      return upstream;
+    };
+    assert.equal((await adminRead(reportRequest({ Cookie: "" }))).status, 401);
+    assert.equal((await adminRead(reportRequest({ Host: "public.example" }))).status, 404);
+    assert.equal((await adminRead(reportRequest({ "X-Forwarded-Host": "public.example" }))).status, 404);
+    assert.equal(fetchCount, 0);
+    assert.ok(currentHtml.includes(`href="${reportPath}"`));
+    const emptyReports = await adminRead(reportRequest());
+    assert.equal(emptyReports.status, 200);
+    assert.match(await emptyReports.text(), /아직 발행된 보고서가 없습니다/);
+    const report = { id: "fixture-report", kind: "market_brief", periodDate: "2026-12-02", scheduledFor: "2026-12-01T23:30:00.000Z", asOf: "2026-12-01T23:29:00.000Z", title: "시장 <브리핑>", body: "<script>private-content</script>\n다음 줄", sources: ["<source>"], analysisStatus: "pending" };
+    upstream = Response.json({ reports: [report], snapshot: "whole-account-canary" });
+    const reportResponse = await adminRead(reportRequest());
+    assert.equal(reportResponse.status, 200);
+    assert.match(reportResponse.headers.get("Cache-Control"), /private, no-store/);
+    const renderedReports = await reportResponse.text();
+    for (const fragment of ["시장 &lt;브리핑&gt;", "&lt;script&gt;private-content&lt;/script&gt;<br>다음 줄", "&lt;source&gt;", "08:29", "AI 해석 대기", "매매 결과", "포트폴리오 평가"]) assert.ok(renderedReports.includes(fragment), fragment);
+    for (const secret of [token, "whole-account-canary", "host.docker.internal", "<script>private-content"]) assert.ok(!renderedReports.includes(secret));
+    for (const failed of [new Response("", { status: 401 }), Response.json({ reports: [{ ...report, asOf: null }] })]) {
+      upstream = failed;
+      const unavailable = await adminRead(reportRequest());
+      assert.equal(unavailable.status, 503);
+      const failedHtml = await unavailable.text();
+      assert.match(failedHtml, /거래 서버의 보고서를 불러올 수 없습니다/);
+      assert.doesNotMatch(failedHtml, /아직 발행된 보고서가 없습니다/);
+    }
     assert.deepEqual(Object.keys(view).sort(), ["csrf", "id"]);
     assert.equal(view.id, "ui-test-owner");
     assert.equal(view.csrf, session.csrf);
@@ -229,7 +270,14 @@ test("synthetic owner flow retains home redirect, HTML expiry and JSON status bo
     const logoutRequest = csrf => new Request(`${origin}/logout`, { method: "POST", headers: { Origin: origin, Cookie: cookie, "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ csrf }) });
     assert.equal((await access.logoutOwner(logoutRequest("forged"))).status, 403);
     assert.ok(await access.getOwnerSession(cookie));
-    const loggedOut = await access.logoutOwner(logoutRequest(csrfFromMenu));
+    let loggedOut;
+    globalThis.fetch = async () => {
+      loggedOut = await access.logoutOwner(logoutRequest(csrfFromMenu));
+      return Response.json({ reports: [report] });
+    };
+    const revokedReports = await adminRead(reportRequest());
+    assert.equal(revokedReports.status, 401);
+    assert.doesNotMatch(await revokedReports.text(), /private-content/);
     assert.equal(loggedOut.status, 303);
     assert.equal(loggedOut.headers.get("Location"), "/");
     assert.equal(await access.getOwnerSession(cookie), null);
@@ -252,6 +300,7 @@ test("synthetic owner flow retains home redirect, HTML expiry and JSON status bo
     const head = await adminRead(request("/admin/logs", "HEAD"));
     assert.equal(head.status, 401); assert.equal(await head.text(), "");
   } finally {
+    globalThis.fetch = originalFetch;
     Date.now = originalNow;
     for (const [key, value] of Object.entries(previous)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; }
     const cleanup = resolve(directory);
