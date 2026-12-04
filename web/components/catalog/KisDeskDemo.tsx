@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import KisMarketQuotes from "./KisMarketQuotes";
 import styles from "./KisDeskDemo.module.css";
 
 // Public, deterministic examples from kis-ai-trading/src/fixture.ts.
@@ -18,10 +19,6 @@ const points = [
   [0, 50_000_000], [2, 50_400_000], [4, 50_100_000], [6, 50_800_000],
   [8, 50_700_000], [10, 51_200_000], [12, 51_000_000], [14, 51_700_000],
   [16, 51_500_000], [18, 52_100_000], [20, 51_900_000], [30, total],
-];
-const indices = [
-  ["KOSPI", "3,218.40"], ["KOSDAQ", "842.16"], ["나스닥 종합", "20,145.30"],
-  ["다우", "45,602.10"], ["S&P 500", "6,425.80"],
 ];
 const tabs = ["운용 요약", "거래 일지", "AX·보고서"] as const;
 type Tab = typeof tabs[number];
@@ -77,6 +74,7 @@ const events = [
 function Journal() {
   return <section className={styles.panel}>
     <h3>삼성전자 매수 주문 추적</h3>
+    <p className={styles.caption}>합성 거래 기록</p>
     <ol className={styles.events}>{events.map(([time, title, description]) => <li key={time}>
       <time>{time}</time><div><strong>{title}</strong><p>{description}</p></div>
     </li>)}</ol>
@@ -89,14 +87,14 @@ export default function KisDeskDemo() {
   const question = questions[questionIndex];
   return <section className={styles.desk} aria-label="운용 데스크 공개 데모">
     <header className={styles.header}>
-      <div><p className={styles.mode}>합성 데이터 · 읽기 전용</p><h2>운용 데스크</h2></div>
-      <p className={styles.stamp}>재생 기준 <time dateTime="2026-12-03T10:24:00+09:00">2026. 12. 03. 10:24 KST</time></p>
+      <div><p className={styles.mode}>읽기 전용 데모</p><h2>운용 데스크</h2></div>
+      <p className={styles.stamp}>합성 계좌 기준 <time dateTime="2026-12-03T10:24:00+09:00">2026. 12. 03. 10:24 KST</time></p>
     </header>
+    <KisMarketQuotes />
     <nav className={styles.nav} aria-label="공개 데모 화면">
       {tabs.map(label => <button key={label} type="button" aria-pressed={tab === label} onClick={() => select(label)}>{label}</button>)}
     </nav>
     {tab === "운용 요약" && <>
-      <dl className={styles.tickers}>{indices.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
       <div className={styles.grid}>
         <section className={styles.panel}>
           <h3>원화 환산 평가액</h3><p className={styles.amount}>{integer.format(total)}<small>원</small></p>
