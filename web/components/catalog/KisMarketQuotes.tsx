@@ -25,7 +25,7 @@ const markets = [
     name: "미국",
     date: "2026-12-03",
     sources: [
-      { name: "AP", href: "https://apnews.com/article/0db2db40f8cd6c091c4a099bd5dea407" },
+      { name: "Portfolio Terminal", href: "https://portfolio-terminal.com/markets/stock-market-close/december-3-2026" },
       { name: "Stock Analysis · AAPL", href: "https://stockanalysis.com/stocks/aapl/history/" },
       { name: "Stock Analysis · MSFT", href: "https://stockanalysis.com/stocks/msft/history/" },
     ],
@@ -33,8 +33,8 @@ const markets = [
       { name: "나스닥 종합", close: "24,773.02", change: "+0.34%", href: "https://www.tradingview.com/symbols/NASDAQ-IXIC/" },
       { name: "다우존스", close: "51,156.87", change: "−0.20%", href: "https://www.tradingview.com/symbols/DJ-DJI/" },
       { name: "S&P 500", close: "7,405.98", change: "+0.06%", href: "https://www.tradingview.com/symbols/SP-SPX/" },
-      { name: "Apple", close: "346.85 USD", change: "−1.17%", href: "https://www.nasdaq.com/market-activity/stocks/aapl" },
-      { name: "Microsoft", close: "467.11 USD", change: "−1.98%", href: "https://www.nasdaq.com/market-activity/stocks/msft" },
+      { name: "Apple", close: "346.85 USD", change: "−1.17%", href: "https://www.tradingview.com/symbols/NASDAQ-AAPL/" },
+      { name: "Microsoft", close: "467.11 USD", change: "−1.98%", href: "https://www.tradingview.com/symbols/NASDAQ-MSFT/" },
     ],
   },
 ];
