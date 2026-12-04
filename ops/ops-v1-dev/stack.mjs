@@ -85,6 +85,7 @@ export async function createStack(makeReceiverConfig, { reviewPassword, catalog 
   const receiverDir = join(directory, "receiver-secrets");
   const toolsDir = join(directory, "db-tools");
   const legacyEvents = join(directory, "legacy-events");
+  const tradingSnapshotsDir = catalog ? join(directory, "trading-snapshots") : null;
   const createdContainers = [];
   const reservations = [];
   const ownerPassword = reviewPassword ?? randomBytes(18).toString("base64url");
@@ -187,9 +188,11 @@ export async function createStack(makeReceiverConfig, { reviewPassword, catalog 
     if (catalog) {
       editorOrigin = `http://127.0.0.1:${editorPort}`;
       gatewayOrigin = `http://127.0.0.1:${gatewayPort}`;
+      await mkdir(tradingSnapshotsDir);
       await writePrivate(join(privateDir, "catalog-url"), `postgresql://lab_catalog_dev:${catalogPassword}@db:5432/lab`);
       Object.assign(env, { LAB_CATALOG_TEST_ORIGIN: editorOrigin, LAB_CATALOG_TEST_PORT: String(editorPort),
-        LAB_CATALOG_GATEWAY_PORT: String(gatewayPort), LAB_CATALOG_TEST_ACTOR: randomUUID(), LAB_CATALOG_TEST_READ: "0" });
+        LAB_CATALOG_GATEWAY_PORT: String(gatewayPort), LAB_CATALOG_TEST_ACTOR: randomUUID(), LAB_CATALOG_TEST_READ: "0",
+        LAB_CATALOG_TEST_TRADING_DIR: tradingSnapshotsDir });
     }
     await compose(["build", "web"], { timeout: 300_000 });
     for (const reservation of reservations.splice(0)) await reservation.close();
@@ -229,7 +232,7 @@ ALTER ROLE ${username} SET statement_timeout='5s';`;
   return {
     lab, sandbox, image, fixtureRevision, webOrigin, receiverOrigin, sandboxOrigin, editorOrigin, gatewayOrigin,
     ownerUsername, ownerPassword, receiverConfig, receiverDir,
-    directory, privateDir, compose, sandboxCompose, psql, migrateOperations, cleanup,
+    directory, privateDir, tradingSnapshotsDir, compose, sandboxCompose, psql, migrateOperations, cleanup,
     async startWeb() {
       await compose(["up", "-d", "--no-build", "--wait", "web"], { timeout: 120_000 });
       await waitHttp(webOrigin + "/health/live", [200]);

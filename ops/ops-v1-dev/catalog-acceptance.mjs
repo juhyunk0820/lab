@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { randomUUID } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -271,6 +271,105 @@ try {
     assert.match((await read("/projects/catalog-first")).text, new RegExp(unpublished));
     assert.equal([...((await read("/")).text).matchAll(/data-project="([^"]+)"/g)][0][1], "catalog-second");
     return { publishToHomeAndDetailMs: visibleMs, imageUnchanged: true };
+  });
+
+  await check("T1", async () => {
+    const slug = "personal-trading";
+    const detailPath = "/projects/" + slug;
+    const title = "Personal Trading fixture";
+    const id = await create(slug, { ...draft(title), sourceVisibility: "private" });
+    const previewPath = pathFor(id) + "?view=preview";
+    const preview = await editor(previewPath);
+    assert.equal(preview.status, 200);
+    assert.match(preview.headers.get("cache-control"), /private.*no-store/);
+    assert.match(preview.text, /오너 미리보기 · 가상 데이터/);
+    assert.match(preview.text, /T-020/);
+    assert.equal((await editor(previewPath, { cookie: null })).status, 404);
+    assert.equal((await request(stack.gatewayOrigin, previewPath)).status, 404);
+    assert.equal((await request(stack.gatewayOrigin, detailPath)).status, 404);
+    for (const path of ["/", "/projects"]) assert.ok(!(await read(path)).text.includes(title));
+    assert.equal((await publish(id)).status, 303);
+    const published = await request(stack.gatewayOrigin, detailPath);
+    assert.equal(published.status, 200);
+    assert.match(published.text, /성과 자료 검증 중/);
+    assert.doesNotMatch(published.text, /T-020|가상 데이터|\+5\.8%/);
+
+    const now = Date.now();
+    const kstPastDate = days => new Date(now + 9 * 3600000 - days * 86400000).toISOString().slice(0, 10);
+    const trading = { schemaVersion: 1, projectSlug: slug, environment: "paper", execution: "automatic",
+      fromDate: kstPastDate(8), throughDate: kstPastDate(2), calculatedAt: new Date(now).toISOString(),
+      metrics: { returnPercent: 37.26, maxDrawdownPercent: 8.43, fillCount: 26 } };
+    const snapshotPath = join(stack.tradingSnapshotsDir, "current.json");
+    const metricMarkers = /37\.26|42\.81|8\.43|대조한 체결 수|일별 종가 기준 성과/;
+    await writeFile(snapshotPath, JSON.stringify({ ...trading, accountNumber: "fixture-secret-field" }));
+    const rejected = await request(stack.gatewayOrigin, detailPath);
+    assert.equal(rejected.status, 200);
+    assert.match(rejected.text, /성과 자료 검증 중/);
+    assert.doesNotMatch(rejected.text, /fixture-secret-field|37\.26|8\.43/);
+
+    await writeFile(snapshotPath, JSON.stringify(trading));
+    const summaryOnly = await request(stack.gatewayOrigin, detailPath);
+    assert.equal(summaryOnly.status, 200);
+    assert.match(summaryOnly.text, /\+37\.26%/);
+    assert.match(summaryOnly.text, /일별 성과를 받으면 차트를 표시합니다/);
+    assert.doesNotMatch(summaryOnly.text, /<svg class="trading-chart|T-020/);
+
+    const series = [
+      { date: trading.fromDate, returnPercent: 23.15, drawdownPercent: 0 },
+      { date: kstPastDate(5), returnPercent: 12.77, drawdownPercent: 8.43 },
+      { date: trading.throughDate, returnPercent: 37.26, drawdownPercent: 0 },
+    ];
+    await writeFile(snapshotPath, JSON.stringify({ ...trading, series }));
+    function assertCharts(page, pointCount, lastDate) {
+      assert.match(page.text, /전략의 일별 종가 기준 성과/);
+      assert.match(page.text, /일별 평가액의 고점 대비 낙폭/);
+      assert.ok(page.text.includes(`<span>${trading.fromDate}</span><span>${lastDate} KST</span>`));
+      for (const section of ["trading-performance", "trading-drawdown"]) {
+        const html = page.text.split(`id="${section}"`)[1]?.split("</section>")[0];
+        const polyline = html?.match(/<polyline points="([\d., ]+)"/);
+        assert.ok(polyline, `${section} should render an SVG curve`);
+        assert.equal(polyline[1].split(" ").length, pointCount);
+      }
+      assert.doesNotMatch(page.text, /가상 데이터|T-0(?:17|18|19|20)|55\.0%|fixture-secret-field/);
+    }
+    for (const page of [await editor(previewPath), await request(stack.gatewayOrigin, detailPath)]) {
+      assert.equal(page.status, 200);
+      assert.match(page.headers.get("cache-control"), /private.*no-store/);
+      assert.match(page.text, /\+37\.26%/);
+      assert.match(page.text, /−8\.43%/);
+      assert.match(page.text, /대조한 체결 수/);
+      assert.match(page.text, /26건/);
+      assert.ok(page.text.includes(trading.throughDate));
+      assertCharts(page, 3, trading.throughDate);
+    }
+
+    const nextDay = kstPastDate(1);
+    const replacementPath = join(stack.tradingSnapshotsDir, "current.next.json");
+    await writeFile(replacementPath, JSON.stringify({ ...trading, throughDate: nextDay,
+      metrics: { ...trading.metrics, returnPercent: 42.81, fillCount: 27 },
+      series: [...series, { date: nextDay, returnPercent: 42.81, drawdownPercent: 0 }] }));
+    await rename(replacementPath, snapshotPath);
+    for (const page of [await editor(previewPath), await request(stack.gatewayOrigin, detailPath)]) {
+      assert.equal(page.status, 200);
+      assert.match(page.text, /\+42\.81%/);
+      assert.match(page.text, /27건/);
+      assert.doesNotMatch(page.text, /\+37\.26%|26건/);
+      assertCharts(page, 4, nextDay);
+    }
+    for (const path of ["/", "/projects", "/projects/catalog-first"]) {
+      const page = await request(stack.gatewayOrigin, path);
+      assert.equal(page.status, 200);
+      assert.doesNotMatch(page.text, metricMarkers);
+    }
+    assert.equal((await mutate(id, "withdraw", { confirm: "1" })).status, 303);
+    assert.equal((await request(stack.gatewayOrigin, detailPath, { method: "HEAD" })).status, 404);
+    const withdrawn = await request(stack.gatewayOrigin, detailPath);
+    assert.equal(withdrawn.status, 404);
+    assert.doesNotMatch(withdrawn.text, metricMarkers);
+    assert.equal((await mutate(id, "archive", { confirm: "1" })).status, 303);
+    return { privatePreview: true, samplesExcludedAfterPublishing: true, verifiedSnapshotPublished: true,
+      summaryOnlySnapshotCompatible: true, normalizedCharts: true, changesVisibleAfterSnapshotReplacement: true,
+      unexpectedFieldsRejected: true, snapshotScopedToProjectDetail: true, hiddenAfterWithdrawal: true };
   });
 
   const target = await operationsTarget("catalog-fixture", true);
@@ -746,5 +845,5 @@ try {
   if (!fixturePassword || process.exitCode) await writeReport();
   if (stack) await stack.cleanup();
   assert.deepEqual(await productionFingerprint(),productionBefore);
-  console.log("Acceptance:",Object.values(results).filter(result=>result.status==="pass").length+"/10; production fingerprint unchanged");
+  console.log("Acceptance:",Object.values(results).filter(result=>result.status==="pass").length+"/11; production fingerprint unchanged");
 }

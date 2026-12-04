@@ -5,6 +5,9 @@ import { getPortfolioSourceUrl, projectKindLabels } from "./content";
 import { getProjectLinkUrl, projectLinkLabels, type ProjectLinkKind } from "./project-links";
 import type { CatalogItem, EditorPhotos, Target } from "./catalog-editor-db";
 import type { ProjectPhoto } from "./catalog-media";
+import { PERSONAL_TRADING_SLUG, renderTradingDashboard } from "./trading-dashboard";
+import type { TradingPublication } from "./trading-publication";
+import { isTradingSnapshotStale, type TradingSnapshot } from "./trading-snapshot";
 
 const checkbox = (key: string, label: string, checked = false, required = false) =>
   `<label class="catalog-choice"><input type="checkbox" name="${key}" value="1"${checked ? " checked" : ""}${required ? " required" : ""}><span>${label}</span></label>`;
@@ -160,7 +163,18 @@ export function renderCatalogEdit(csrf: string, item?: CatalogItem, targets: Tar
         <button type="submit">프로젝트 보관</button></form></details>` : ""}</div>`;
 }
 
-export function renderCatalogPreview(csrf: string, item: CatalogItem, photos: EditorPhotos | null = null) {
+function renderPublicationPreview(publication: TradingPublication | null, id: string): string {
+  const report = publication?.report;
+  return `<section class="owner-card" aria-labelledby="trading-preview-title"><h2 id="trading-preview-title">KIS 모의 계좌 성과 미리보기</h2>
+    <p><a class="button" href="/admin/trading-performance/${esc(id)}">성과 대시보드 미리보기</a></p>
+    ${report ? `<p>${esc(report.fromDate)} ~ ${esc(report.throughDate)} KST</p><dl>
+      <dt>기초 평가액</dt><dd>${esc(report.metrics.openingEquity)}원</dd><dt>마감 평가액</dt><dd>${esc(report.metrics.equity)}원</dd>
+      <dt>계좌 수익률</dt><dd>${esc(report.metrics.returnPercent)}%</dd><dt>대조된 체결</dt><dd>${report.metrics.fillCount}건</dd></dl>`
+      : `<p>${publication?.status === "revoked" ? "공개 성과를 회수했습니다." : "검증이 완료된 공개 성과가 없습니다."}</p>`}</section>`;
+}
+
+export function renderCatalogPreview(csrf: string, item: CatalogItem, photos: EditorPhotos | null = null,
+  trading: TradingSnapshot | null = null, publication?: TradingPublication | null) {
   const project = item.draft;
   const verifiedLinks = (project.links ?? []).flatMap(link => {
     const url = getProjectLinkUrl(link);
@@ -175,6 +189,8 @@ export function renderCatalogPreview(csrf: string, item: CatalogItem, photos: Ed
   const gallery = photos?.gallery.flatMap(id=>{ const photo=byId.get(id); return photo ? [photo] : []; }) ?? [];
   return heading("발행 미리보기", "저장한 초안으로 홈 카드와 상세 내용을 확인합니다.",
     `<div class="owner-actions">${back(item)}<a class="button primary" href="#catalog-publish">발행 확인으로 이동</a></div>`)
+    + (item.slug === PERSONAL_TRADING_SLUG ? (publication !== undefined ? renderPublicationPreview(publication, item.id)
+      : renderTradingDashboard({ preview: true, snapshot: trading, stale: isTradingSnapshotStale(trading) })) : "")
     + `<div class="owner-stack"><div class="owner-columns catalog-preview">
       <section class="owner-card"><h2>홈 카드</h2>${cover ? `<div class="catalog-cover catalog-cover-photo">${previewPhoto(item,cover)}</div>`
         : `<p class="catalog-cover" data-art="${esc(project.art)}">${esc(covers[project.art as keyof typeof covers] ?? "")}</p>`}

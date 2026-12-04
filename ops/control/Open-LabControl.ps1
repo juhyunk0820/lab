@@ -47,7 +47,7 @@ $stop=Button-Control 'Lab 끄기' 216 270 156 1
 $open=Button-Control '사이트 열기' 384 270 170 2
 $refresh=Button-Control '상태 새로 고침' 24 324 180 3
 [void](Label-Control '끄기는 Lab 웹만 중지합니다. DB·다른 프로젝트·외부 연결은 유지합니다.' 24 378 535 40)
-$addressNote=Label-Control '임시 외부 주소는 Docker·터널 재시작 시 바뀔 수 있습니다.' 24 426 535 30
+$addressNote=Label-Control '사이트 열기는 고정 HTTPS 공개 주소로 연결합니다.' 24 426 535 30
 $addressNote.ForeColor=[Drawing.Color]::FromArgb(85,91,103)
 $note=Label-Control '수동 중지 중에는 자동 배포도 대기합니다.' 216 324 340 45
 $note.ForeColor=[Drawing.Color]::FromArgb(85,91,103)
@@ -97,7 +97,7 @@ $timer.Add_Tick({
  finally{if($script:reply -and (Test-Path -LiteralPath $script:reply)){[IO.File]::Delete($script:reply)}}
 })
 $start.Add_Click({Begin-Control 'Start'});$stop.Add_Click({Begin-Control 'Stop'});$refresh.Add_Click({Begin-Control 'Status'})
-$open.Add_Click({Start-Process 'http://127.0.0.1:13180/'})
+$open.Add_Click({Start-Process 'https://juhkang-lab.tail85afb5.ts.net/'})
 $autoRefresh.Add_Tick({if(-not $script:worker){Begin-Control 'Status'}})
 $form.Add_Shown({Begin-Control 'Status';$autoRefresh.Start()})
 if($ValidateOnly){

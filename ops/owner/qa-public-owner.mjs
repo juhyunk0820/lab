@@ -83,9 +83,10 @@ function submit(token, headers = {}, options = {}) {
 try {
   const files = [
     "web/lib/access.ts", "web/lib/access-node.ts", "web/lib/access-admin.ts", "web/lib/access-html.ts", "web/lib/access-logs.ts",
+    "web/lib/access-kis-reports.ts",
     "web/lib/access-projects.ts", "web/lib/ops-project-contract.ts", "web/lib/ops-project-db.ts", "web/lib/ops-project-view.ts",
     "web/lib/owner-console-data.ts", "web/lib/owner-console-core.ts", "web/lib/owner-console-view.ts", "web/lib/owner-console-ui.ts",
-    "web/lib/studio-shell.ts", "web/lib/public-db.ts", "web/lib/public-db-node.ts", "web/lib/catalog-mode.ts",
+    "web/lib/studio-shell.ts", "web/lib/public-db.ts", "web/lib/public-db-node.ts", "web/lib/catalog-mode.ts", "web/lib/trading-dashboard.ts",
     "web/app/login/route.ts", "web/app/login/submit/route.ts", "web/app/logout/route.ts", "web/app/admin/route.ts", "web/app/admin/[...path]/route.ts",
   ];
   for (const file of files) { const target = join(directory, file); await mkdir(dirname(target), { recursive: true }); await copyFile(join(repo, file), target); }
@@ -136,7 +137,7 @@ try {
     const text = await response.text();
     check(response.status === 401 && text.includes("다시 로그인해 주세요") && !text.includes("web.unhealthy"), "anonymous or forged owner cannot read private data");
   }
-  for (const path of ["/api", "/api/auth", "/health/ready", "/health/live", "/admin/restart", "/admin/logs/export", "/admin/posts/private/preview", "/login/extra", "/_next/image"]) check((await request(path)).status === 404, "non-allowlisted route stays closed");
+  for (const path of ["/api", "/api/auth", "/health/ready", "/health/live", "/admin/restart", "/admin/kis-reports", "/admin/logs/export", "/admin/posts/private/preview", "/login/extra", "/_next/image"]) check((await request(path)).status === 404, "non-allowlisted route stays closed");
   for (const [path, method, status] of [["/", "POST", 405], ["/admin", "POST", 405], ["/admin/logs", "DELETE", 405], ["/login", "PUT", 405], ["/logout", "GET", 405], ["/login/submit", "GET", 405], ["/api", "POST", 404]]) check((await request(path, { method })).status === status, "only the two explicit form POSTs can pass");
   check((await request("/", { method: "POST", headers: { "Next-Action": "forged" } })).status === 405, "Next Actions rejected");
   const head = await request("/login", { method: "HEAD" });
@@ -179,6 +180,7 @@ try {
   check(adminResponse.status === 200 && adminHtml.includes("관리 개요") && adminHtml.includes('action="/logout"'), "real owner dashboard route is reachable");
   check(adminHtml.includes('id="studio-management"') && adminHtml.includes(`class="studio-account-id">${username}</span>`) && !adminHtml.includes('class="owner-nav"') && !adminHtml.includes('class="studio-owner-link"'), "real proxy preserves the owner-only management group and account identity without duplicate navigation");
   const logsResponse = await request("/admin/logs?level=ERROR&range=1h&q=%EC%9B%B9", { headers: { Cookie: cookie } });
+  check((await request("/admin/kis-reports", { headers: { Cookie: cookie } })).status === 404, "the public gateway denies KIS reports even with a valid owner session");
   const logsHtml = await logsResponse.text();
   check(logsResponse.status === 200 && logsHtml.includes("web.unhealthy") && !logsHtml.includes("qa-field-must-not-leak"), "bounded Korean log query and projected synthetic data work");
   const logoutToken = adminHtml.match(/name="csrf" value="([A-Za-z0-9_-]{43})"/)?.[1];

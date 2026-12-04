@@ -70,6 +70,8 @@ CI와 Docker Desktop이 동일 이미지에 대해 서로 다른 종류의 ID를
 
 ## 수동 인프라·스키마 경계
 
+오너 화면에 KIS 모의 투자 보고서를 처음 연결할 때 거래 앱의 `ops/Initialize-LabReportReader.ps1`로 Windows 홈 서버에 조회 키를 생성한다. 정상 main 릴리스의 CI artifact를 확인한 뒤 `Promote-Lab.ps1`에 `-EnableKisReportReader`를 지정한다. 이 명시적 전환은 인프라 변경 목록이 `compose.kis-reports.yaml` 한 개이고 스키마 변경이 없을 때만 적용된다. 기존 후보·오너 인증·운영 health 검사, 감시기 갱신과 실패 시 이전 웹 구성으로의 롤백 절차를 사용한다. 이후 일반 웹 배포는 같은 파일이 오너 웹에 읽기 전용으로 연결됐는지 검사한다. 운영 모의계좌와 Lab 사이의 URL은 Docker Desktop의 기존 루프백 포트 `http://host.docker.internal:18776/api/lab/reports`이다.
+
 - `ops/db/migrations/`, `ops/db/catalog/`, `ops/db/operations/`, 운영 roles/metadata/migration SQL·`apply.sh` 변경은 DB 스키마·권한 릴리스로 분류한다.
 - 운영 `compose.yaml`, DB·DB 연결·로그·오너·preview·카탈로그 운영 및 편집 Compose, 공개 proxy 설정 변경은 영속 운영 구성 변경으로 분류한다. 두 경우 모두 수동 전환이 필요하며, 현재 web 구성 해시가 재현되지 않아도 일반 승격을 거절한다.
 - 카탈로그 전환 이후 운영 웹의 새 이미지와 롤백 이미지에는 `io.lab.catalog.contract=1`이 필요하다. [최초 카탈로그 전환과 검증](../../docs/project-catalog-media.md#운영-전환-절차)

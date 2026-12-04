@@ -70,7 +70,8 @@ function Get-LabReleaseChangeKinds {
   param([string[]]$Paths)
   $paths = @($Paths)
   $schema = @($paths | Where-Object { $_ -match '^ops/db/((?:migrations|catalog|operations)/|roles\.sql$|metadata\.sql$|migration-(start|end)\.sql$|apply\.sh$)' })
-  $hostFiles = @($paths | Where-Object { $_ -match '^compose(?:\.db|\.db-web|\.logs|\.owner|\.preview|\.catalog-prod|\.catalog-editor)?\.yaml$|^ops/public-preview\.conf$' })
+  $hostFiles = @($paths | Where-Object { $_ -match '^compose(?:\.db|\.db-web|\.logs|\.owner|\.preview|\.catalog-prod|\.catalog-editor|\.trading-performance|\.trading-editor)?\.yaml$|^ops/public-preview\.conf$' })
+  $hostFiles += @($paths | Where-Object { $_ -ceq 'compose.kis-reports.yaml' })
   # Delivery/monitor/backup tooling updates are reported, not mislabelled as SQL migrations.
   $tools = @($paths | Where-Object { $_ -like 'ops/*' -and $_ -notin $schema -and $_ -notin $hostFiles })
   return @{ paths = $paths; schema = $schema; host = $hostFiles; tools = $tools }
@@ -296,7 +297,8 @@ function Get-DeliveryStack {
   if ($binding.Count -ne 1 -or $binding[0].HostIp -cne '127.0.0.1' -or $binding[0].HostPort -cne '13180') { throw 'Unexpected production HTTP binding; manual host change required.' }
   $names = @($web.Config.Labels['com.docker.compose.project.config_files'] -split ',' | ForEach-Object { [IO.Path]::GetFileName($_) })
   $required = @('compose.yaml','compose.db.yaml','compose.db-web.yaml','compose.logs.yaml')
-  $allowed = $required + @('compose.owner.yaml','compose.preview.yaml','compose.catalog-prod.yaml')
+  $allowed = $required + @('compose.owner.yaml','compose.preview.yaml','compose.catalog-prod.yaml','compose.trading-performance.yaml')
+  $allowed += 'compose.kis-reports.yaml'
   if (@($names | Where-Object { $_ -notin $allowed }).Count -or @($required | Where-Object { $_ -notin $names }).Count -or $names.Count -ne @($names | Select-Object -Unique).Count) { throw 'Unrecognized production Compose stack.' }
   $null = Invoke-DeliveryGit $Repository (@('ls-files','--error-unmatch','--') + $names)
   $standardRoot = [IO.Path]::GetFullPath((Join-Path $env:USERPROFILE '.lab-server/lab-prod'))
@@ -306,7 +308,28 @@ function Get-DeliveryStack {
   $environment = @{ LAB_IMAGE = $web.Config.Image; LAB_PORT = '13180'; LAB_EVENTS_DIR = (Join-Path $RuntimeRoot 'events') }
   $envMap = @{}
   foreach ($entry in $web.Config.Env) { $pair = $entry -split '=',2; $envMap[$pair[0]] = $pair[1] }
+  if ('compose.trading-performance.yaml' -in $names) {
+    $snapshotRoot = [IO.Path]::GetFullPath((Join-Path $env:USERPROFILE '.lab-server/trading-performance/snapshot'))
+    $snapshotMount = @($web.Mounts | Where-Object { $_.Destination -ceq '/var/lib/lab-trading-snapshot' })
+    if ('compose.catalog-prod.yaml' -notin $names -or $snapshotMount.Count -ne 1 -or $snapshotMount[0].Type -cne 'bind' -or $snapshotMount[0].RW -or
+        [IO.Path]::GetFullPath($snapshotMount[0].Source) -ine $snapshotRoot -or $envMap.LAB_TRADING_PUBLIC_METRICS -notin @('0','1') -or
+        $envMap.LAB_TRADING_SNAPSHOT_DIR -cne '/var/lib/lab-trading-snapshot' -or -not (Test-Path -LiteralPath $snapshotRoot -PathType Container)) {
+      throw 'Trading performance snapshot mount or visibility differs from the registered local policy.'
+    }
+    $environment.LAB_TRADING_SNAPSHOT_ROOT = $snapshotRoot
+    $environment.LAB_TRADING_PUBLIC_METRICS = $envMap.LAB_TRADING_PUBLIC_METRICS
+  }
   $preservedFiles = @{}
+  if ('compose.kis-reports.yaml' -in $names) {
+    $reportFile = [IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'KisAiTrading/production/paper/data/lab-report-token'))
+    $mount = @($web.Mounts | Where-Object { $_.Destination -ceq '/run/secrets/kis_report_reader' })
+    if ('compose.owner.yaml' -notin $names -or $mount.Count -ne 1 -or $mount[0].Type -cne 'bind' -or $mount[0].RW -or
+        [IO.Path]::GetFullPath($mount[0].Source) -ine $reportFile -or -not (Test-Path -LiteralPath $reportFile -PathType Leaf)) {
+      throw 'KIS reports require the owner configuration and the private read-only production paper report token file.'
+    }
+    $environment.LAB_KIS_REPORT_READER_FILE = $reportFile
+    $preservedFiles[$reportFile] = Get-DeliveryHash $reportFile
+  }
   if ('compose.owner.yaml' -in $names) {
     $environment.LAB_OWNER_FILE = Join-Path $RuntimeRoot 'owner.json'
     if (-not (Test-Path -LiteralPath $environment.LAB_OWNER_FILE -PathType Leaf)) { throw 'Existing owner configuration missing.' }
@@ -499,7 +522,7 @@ function New-DeliveryReleaseRecord {
 
 function Invoke-LabPromotion {
   param([string]$Repository, [string]$ArtifactDirectory, [string]$Commit, [string]$RuntimeRoot,
-    [scriptblock]$BeforeCutover, [switch]$CandidateOnly)
+    [scriptblock]$BeforeCutover, [switch]$CandidateOnly, [switch]$EnableKisReportReader)
   if (Test-Path -LiteralPath (Join-Path $RuntimeRoot 'control/manual-stop.json')) { throw 'Operator stopped lab-prod/web; resume through Lab Server Control before deployment.' }
   Assert-LabDeliverySource $Repository $Commit
   $deliveryRoot = Join-Path $RuntimeRoot 'delivery'
@@ -520,17 +543,29 @@ function Invoke-LabPromotion {
       $previousCommit = $last.commit
     }
     $changes = Get-LabReleaseChanges $Repository $previousCommit $Commit
-    if ($changes.schema.Count -or $changes.host.Count) {
+    $installReader = $EnableKisReportReader -and $changes.host.Count -eq 1 -and $changes.host[0] -ceq 'compose.kis-reports.yaml'
+    if ($changes.schema.Count -or ($changes.host.Count -and -not $installReader)) {
       throw ('Manual infrastructure/schema release required. Protected changed paths: ' + (($changes.schema + $changes.host) -join ', '))
     }
     $endpoint = Invoke-DeliveryDocker @('context','inspect','desktop-linux','--format','{{.Endpoints.docker.Host}}')
     if ($endpoint.output -cne 'npipe:////./pipe/dockerDesktopLinuxEngine') { throw 'Unexpected Docker endpoint.' }
     $stack = Get-DeliveryStack $Repository $RuntimeRoot
+    $nextStack = $stack
+    if ($installReader) {
+      $readerFile = Join-Path $env:LOCALAPPDATA 'KisAiTrading/production/paper/data/lab-report-token'
+      if (-not ($stack.arguments -like '*compose.owner.yaml') -or ($stack.arguments -like '*compose.kis-reports.yaml') -or
+          -not (Test-Path -LiteralPath $readerFile -PathType Leaf)) { throw 'The first report mount requires an existing owner-only web and a provisioned report credential.' }
+      $nextStack = $stack.Clone()
+      $nextStack.arguments = $stack.arguments + @('-f',(Join-Path $Repository 'compose.kis-reports.yaml'))
+      $nextStack.environment = $stack.environment.Clone()
+      $nextStack.environment.LAB_KIS_REPORT_READER_FILE = [IO.Path]::GetFullPath($readerFile)
+    }
     if ($last -and $last.imageId -cne $stack.web.Image) { throw 'Actual production image differs from the last successful release record.' }
     $stage = Join-Path $deliveryRoot ('staging-' + [Guid]::NewGuid().ToString('N'))
     $artifact = Copy-LabDeliveryArtifact $ArtifactDirectory $stage $Commit $Repository
     $identity = Import-LabDeliveryImage $artifact
     $imageId = $identity.localImageId
+    if ($installReader -and $imageId -ceq $stack.web.Image) { throw 'First report mount requires the new owner reports image and a distinct rollback image.' }
     if ($stack.arguments -like '*compose.catalog-prod.yaml') {
       foreach ($compatible in @($stack.web.Image,$imageId) | Select-Object -Unique) {
         $contract = Invoke-DeliveryDocker @('image','inspect','--format','{{index .Config.Labels "io.lab.catalog.contract"}}',$compatible)
@@ -565,11 +600,17 @@ function Invoke-LabPromotion {
     $moduleContext = $MyInvocation.MyCommand.Module
     $apply = {
       param($id)
-      & $moduleContext { param($context,$image) Set-DeliveryWebImage $context $image } $stack $id
+      $context = if ($id -ceq $imageId) { $nextStack } else { $stack }
+      & $moduleContext { param($context,$image) Set-DeliveryWebImage $context $image } $context $id
     }.GetNewClosure()
     $verify = {
       param($id)
       & $moduleContext { param($context,$image) Test-DeliveryProduction $context $image } $stack $id
+      if ($installReader -and $id -ceq $imageId) {
+        $web = Get-DeliveryContainer 'lab-prod' 'web'
+        $null = Invoke-DeliveryDocker @('exec',$web.Id,'node','-e',
+          'const fs=require("node:fs"); if(!/^[a-f0-9]{64}$/.test(fs.readFileSync("/run/secrets/kis_report_reader","utf8"))) process.exit(1)')
+      }
     }.GetNewClosure()
     $setAllowlist = {
       param($id)
@@ -602,6 +643,7 @@ function Invoke-LabPromotion {
     $result = Invoke-DeliveryTransition $stack.web.Image $imageId $apply $verify $setAllowlist $restoreAllowlist
     if ((Get-DeliveryHash $stack.monitorPath) -cne $owned.updatedHash) { throw 'Monitor changed after activation.' }
     $record = New-DeliveryReleaseRecord $Commit $identity $artifact.manifest.sha256 $previousCommit $stack.web.Image
+    if ($installReader) { $record.manuallyCompleted = $true; $record.reviewedHostPaths = @('compose.kis-reports.yaml') }
     $record.sessionImpact = 'web replacement clears in-memory sessions'
     Write-DeliveryJson $lastPath $record
     $settled = $true

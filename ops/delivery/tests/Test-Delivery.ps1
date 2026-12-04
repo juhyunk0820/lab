@@ -146,7 +146,11 @@ $changes = Get-LabReleaseChangeKinds @('ops/db/migrations/002_posts.sql','ops/db
 Assert-DeliveryTest ($changes.schema.Count -eq 2 -and $changes.host.Count -eq 1) 'SQL migrations and persistent host configuration remain manual boundaries'
 $changes = Get-LabReleaseChangeKinds @('ops/public-preview.conf')
 Assert-DeliveryTest ($changes.host.Count -eq 1 -and $changes.tools.Count -eq 0) 'public gateway policy still requires a manual infrastructure release'
+$changes = Get-LabReleaseChangeKinds @('compose.trading-performance.yaml','compose.trading-editor.yaml')
+Assert-DeliveryTest ($changes.host.Count -eq 2 -and $changes.schema.Count -eq 0) 'both trading performance mounts require a manual infrastructure release'
 
+$changes = Get-LabReleaseChangeKinds @('compose.kis-reports.yaml')
+Assert-DeliveryTest ($changes.host.Count -eq 1 -and $changes.schema.Count -eq 0) 'private KIS report token mount requires a manual infrastructure release'
 $publicOwner = & $module { Get-DeliveryPublicOwnerOrigin 'https://owner.qa.test,http://127.0.0.1:13180' }
 Assert-DeliveryTest ($publicOwner.Authority -ceq 'owner.qa.test') 'public owner probes use the exact configured HTTPS authority with an explicit loopback fallback'
 $localOwner = & $module { Get-DeliveryPublicOwnerOrigin 'http://127.0.0.1:13180' }

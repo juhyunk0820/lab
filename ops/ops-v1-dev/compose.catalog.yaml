@@ -9,8 +9,16 @@ services:
       LAB_CATALOG_READ: "${LAB_CATALOG_TEST_READ:-0}"
       LAB_CATALOG_REQUIRED: "${LAB_CATALOG_TEST_REQUIRED:-${LAB_CATALOG_TEST_READ:-0}}"
       LAB_CATALOG_MEDIA_DIR: /var/lib/lab-catalog-media
+      LAB_TRADING_SNAPSHOT_DIR: /var/lib/lab-trading
+      LAB_TRADING_PUBLIC_METRICS: "1"
     volumes:
       - catalog_media:/var/lib/lab-catalog-media:ro
+      - type: bind
+        source: ${LAB_CATALOG_TEST_TRADING_DIR:?Use the isolated development runner}
+        target: /var/lib/lab-trading
+        read_only: true
+        bind:
+          create_host_path: false
   ops-receiver:
     environment:
       LAB_OPS_RECEIVER_CATALOG_RUNTIME: "1"
@@ -27,6 +35,7 @@ services:
       LAB_CATALOG_ACTOR_ID: "${LAB_CATALOG_TEST_ACTOR:?Set the isolated actor ID}"
       LAB_CATALOG_EDITOR_DB_URL_FILE: /run/secrets/catalog_editor_url
       LAB_CATALOG_MEDIA_DIR: /var/lib/lab-catalog-media
+      LAB_TRADING_SNAPSHOT_DIR: /var/lib/lab-trading
       LAB_OWNER_ORIGIN: "${LAB_CATALOG_TEST_ORIGIN:?Set the isolated editor origin}"
       LAB_OWNER_CREDENTIALS_FILE: /run/secrets/lab_owner_credentials
       LAB_DB_HOST: db
@@ -37,6 +46,12 @@ services:
     secrets: [catalog_editor_url, lab_owner_credentials, db_public_password]
     volumes:
       - catalog_media:/var/lib/lab-catalog-media
+      - type: bind
+        source: ${LAB_CATALOG_TEST_TRADING_DIR:?Use the isolated development runner}
+        target: /var/lib/lab-trading
+        read_only: true
+        bind:
+          create_host_path: false
   catalog-media-init:
     image: "${LAB_OPS_TEST_IMAGE:?Use the isolated development runner}"
     pull_policy: never
