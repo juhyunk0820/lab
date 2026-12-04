@@ -23,10 +23,22 @@
 .nav button[aria-pressed=true] { border-bottom-color: var(--desk-mint); color: var(--desk-mint); }
 .desk button:hover { background: #24403f; }
 .desk button:focus-visible { outline: 2px solid #f3c977; outline-offset: 1px; }
-.tickers { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); margin: 0 0 14px; border: 1px solid var(--desk-border); border-radius: 6px; overflow: hidden; gap: 1px; background: var(--desk-border); }
-.tickers > div { background: #122131; padding: 8px 12px; }
+.marketQuotes { margin-top: 16px; }
+.marketQuotes h3 { color: #eef5fb; font-size: 16px; }
+.quoteWidget { display: block; width: 100%; margin-top: 7px; border: 1px solid var(--desk-border); border-radius: 6px; }
+.quoteDetails { margin-top: 8px; }
+.quoteDetails summary { width: fit-content; color: var(--desk-mint); font-size: 13px; cursor: pointer; }
+.quoteMarket { margin-top: 12px; }
+.quoteMarketHeader { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 5px; }
+.quoteMarketHeader h4 { color: #eef5fb; font-size: 13px; }
+.quoteMarketHeader time, .quoteSources { color: var(--desk-muted); font-size: 12px; }
+.quoteSources a { color: #d1e4ec; margin-left: 8px; white-space: nowrap; }
+.tickers { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); margin: 0; border: 1px solid var(--desk-border); border-radius: 6px; overflow: hidden; gap: 1px; background: var(--desk-border); }
+.tickers > div { background: #122131; padding: 7px 10px; }
 .tickers dt, .gain span, .order span, .legend small { color: var(--desk-muted); font-size: 12px; }
-.tickers dd { margin: 0; font-size: 17px; font-weight: 650; }
+.tickers a { color: var(--desk-mint); }
+.tickers dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 7px; margin: 0; font-size: 15px; font-weight: 650; }
+.tickers dd small { color: var(--desk-muted); font-size: 11px; font-weight: 500; }
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .panel,.order { min-width: 0; padding: clamp(14px, 2vw, 20px); border: 1px solid var(--desk-border); border-radius: 8px; background: var(--desk-panel); }
 .panel h3,.order h3 { color: #eef5fb; font-size: 16px; }
@@ -69,7 +81,6 @@
 @media (max-width: 850px) { .grid { grid-template-columns: 1fr; } }
 @media (max-width: 500px) {
   .tickers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .tickers > div:last-child { grid-column: 1/-1; }
   .assets { gap: 16px; }
   .report > div { grid-template-columns: 1fr; gap: 3px; }
 }
