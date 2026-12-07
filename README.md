@@ -10,6 +10,12 @@ Windows 데스크탑에서 운영하는 강주현의 개인 Lab이다. 어느 �
 
 데스크탑의 Tailscale Funnel로 연결하는 공개 HTTPS 주소다. [공개 주소 검증 상태](docs/STATUS.md#tailscale-funnel-공개-주소-전환--2026-11-16) · [Funnel 설정·복구 안내](docs/tailscale-funnel.md)
 
+## 실행 화면
+
+Windows 홈 서버의 공개 운영 화면입니다. 소개에서 프로젝트로 이동하고, 홈에서 최근 작업과 Lab 업데이트를 확인할 수 있습니다.
+
+[![Lab 공개 운영 홈 화면](docs/screenshots/lab-home.jpg)](https://juhkang-lab.tail85afb5.ts.net/)
+
 ## 최근 운영 업데이트
 
 실제 앱 배포 성공 뒤 릴리스 버전과 변경 기록을 게시한다. 문서 수정·실패·롤백은 새 버전으로 세지 않는다. 최신 성공 버전은 [GitHub Releases](https://github.com/juhyunk0820/lab/releases/latest)에서 확인한다.
