@@ -29,7 +29,7 @@ export function ProjectView({ project, projects, notes: catalogNotes, trading = 
   const sourceUrl = getPortfolioSourceUrl(project.sourceUrl);
   return <article className={styles.page}>
     <header className={styles.intro}><div className="crumb"><Link href="/projects">프로젝트</Link> / {project.title}</div><div className="project-title-meta"><p className="meta">{projectKindLabels[project.kind ?? "personal"]}</p>{(project.clientOwnedCode || project.sourceVisibility === "private") && <PrivateCodeBadge clientOwned={project.clientOwnedCode} />}</div><h1>{project.title}</h1><p>{project.summary}</p></header>
-    {project.slug === "kis-ai-trading" && <><p className="kis-showcase-link">이 프로그램이 매일 찾는 신호와 매주 고르는 추천 전략은 <Link href="/trading">시그널·전략</Link> 페이지에서 볼 수 있습니다.</p><KisDeskDemo live={kisDesk} preview={kisDeskPreview} /><KisDeskAccess /><KisChatEvidence /></>}
+    {project.slug === "kis-ai-trading" && <><p className="kis-showcase-link">이 프로그램이 매일 찾는 신호와 매주 고르는 추천 전략은 <Link href="/projects/kis-signals">시그널·전략</Link> 페이지에서 볼 수 있습니다.</p><KisDeskDemo live={kisDesk} preview={kisDeskPreview} /><KisDeskAccess /><KisChatEvidence /></>}
     {project.slug === PERSONAL_TRADING_SLUG && (tradingPublicationEnabled || !trading ?
       <TradingDashboard initial={tradingPublication} refresh={tradingPublicationEnabled} /> : <>
         <style>{TRADING_DASHBOARD_CSS}</style>

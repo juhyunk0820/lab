@@ -307,7 +307,8 @@ test("login is available in anonymous SSR on every host while management stays o
   assert.ok(owner.includes('href="/admin/logs" aria-current="page"'));
   assert.ok(!owner.includes('id="studio-login"'));
   assert.equal(activeStudioItem("/blog/example"), "blog");
-  assert.equal(activeStudioItem("/trading"), "trading");
+  assert.equal(activeStudioItem("/projects/kis-signals"), "trading");
+  assert.equal(activeStudioItem("/projects/kis-ai-trading"), "projects");
   assert.equal(activeStudioItem("/projects-other"), null);
   assert.equal(activeStudioItem("/", "#github-activity"), "github");
   assert.equal(activeStudioItem("/admin/logs"), "logs");

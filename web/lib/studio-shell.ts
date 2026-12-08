@@ -3,10 +3,12 @@ export type StudioOwnerView = { id: string; csrf: string };
 export const STUDIO_NAME = "Juhkang Lab";
 // Public contact address the owner chose to publish (2026-12-08).
 export const CONTACT_EMAIL = "kjh002899@gmail.com";
+// Under /projects because the public gateway (ops/public-preview.conf) only forwards /, /projects/<slug> and /blog/<slug>.
+export const STUDIO_TRADING_PATH = "/projects/kis-signals";
 export const STUDIO_PRIMARY_NAV = [
   { key: "studio", href: "/", label: "홈" },
   { key: "projects", href: "/projects", label: "프로젝트" },
-  { key: "trading", href: "/trading", label: "시그널·전략" },
+  { key: "trading", href: STUDIO_TRADING_PATH, label: "시그널·전략" },
 ] as const;
 export const STUDIO_ACTIVITY_LABEL = "최근 활동";
 export const STUDIO_ACTIVITY_NAV = [
@@ -30,9 +32,9 @@ export const STUDIO_THEME_INIT = `(function(){try{document.documentElement.datas
 
 export function activeStudioItem(path: string, hash = "") {
   if (path === "/") return hash === "#github-activity" ? "github" : "studio";
+  if (path === STUDIO_TRADING_PATH) return "trading";
   if (path === "/projects" || path.startsWith("/projects/")) return "projects";
   if (path === "/blog" || path.startsWith("/blog/")) return "blog";
-  if (path === "/trading") return "trading";
   if (path === "/admin") return "admin";
   if (path === "/admin/logs") return "logs";
   if (path === "/admin/kis-reports") return "kis-reports";
@@ -103,9 +105,9 @@ export function installStudioControls(): () => void {
       const href = link.getAttribute("href");
       const active = href === "/" ? path === "/" && hash !== "#github-activity"
         : href === "/#github-activity" ? path === "/" && hash === "#github-activity"
-        : href === "/projects" ? path === "/projects" || path.startsWith("/projects/")
+        : href === "/projects/kis-signals" ? path === href
+        : href === "/projects" ? (path === "/projects" || path.startsWith("/projects/")) && path !== "/projects/kis-signals"
         : href === "/blog" ? path === "/blog" || path.startsWith("/blog/")
-        : href === "/trading" ? path === "/trading"
         : href === "/admin" ? path === "/admin"
         : href === "/admin/logs" || href === "/admin/kis-reports" ? path === href
         : href === "/login" && path === "/login";
