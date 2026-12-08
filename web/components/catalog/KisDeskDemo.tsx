@@ -3,6 +3,7 @@
 import { useState } from "react";
 import KisMarketQuotes from "./KisMarketQuotes";
 import styles from "./KisDeskDemo.module.css";
+import type { KisDesk } from "@/lib/kis-desk";
 
 // Public, deterministic examples from kis-ai-trading/src/fixture.ts.
 // Keep the Lab visitor view independent of any account, API credential or model call.
@@ -81,20 +82,114 @@ function Journal() {
   </section>;
 }
 
-export default function KisDeskDemo() {
+
+// ---- Live summary from the home trading server (percent only, previous Seoul day) ----
+const palette = ["#f3c977", "#77e5cc", "#78aef9", "#c291ed", "#e99083", "#9fd38a", "#e7a6c8", "#8fc9e6"];
+const pct = (n: number | null, digits = 2) => n === null ? "—" : `${n > 0 ? "+" : ""}${n.toFixed(digits)}%`;
+const kstStamp = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
+function ReturnChart({ history }: { history: KisDesk["history"] }) {
+  const rows = history.filter(h => h.returnPct !== null) as { day: string; returnPct: number }[];
+  if (rows.length < 2) return <p className={styles.caption}>수익률 곡선은 이틀 이상 기록이 쌓이면 표시됩니다.</p>;
+  const values = rows.map(r => r.returnPct);
+  const low = Math.min(0, ...values), high = Math.max(0, ...values), span = high - low || 1;
+  const y = (v: number) => 94 - (v - low) / span * 86;
+  const coordinates = rows.map((r, i) => `${4 + i / (rows.length - 1) * 392},${y(r.returnPct)}`).join(" ");
+  const last = values.at(-1)!;
+  const color = last >= 0 ? "#77e5cc" : "#e99083";
+  return <figure className={styles.figure}>
+    <svg viewBox="0 0 400 104" preserveAspectRatio="none" role="img"
+      aria-label={`누적 수익률. ${rows[0].day} 0%에서 ${rows.at(-1)!.day} ${pct(last)}로 변동.`}>
+      <line x1="0" y1={y(0)} x2="400" y2={y(0)} stroke="#344355" />
+      <polyline points={coordinates} fill="none" stroke={color} strokeWidth="2.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+    </svg>
+    <figcaption><span>{rows[0].day.slice(5).replace("-", ". ")}.</span><span>{rows.at(-1)!.day.slice(5).replace("-", ". ")}.</span></figcaption>
+  </figure>;
+}
+
+function LiveHoldings({ allocation }: { allocation: KisDesk["allocation"] }) {
+  if (!allocation.available || !allocation.items.length) return <section className={styles.panel}>
+    <h3>자산 비중</h3><p className={styles.caption}>원화 환산 합계를 확인할 수 있을 때 비중을 표시합니다.</p></section>;
+  let start = 0;
+  const items = allocation.items.map((item, i) => ({ ...item, color: palette[i % palette.length] }));
+  const slices = items.map(item => { const end = start + item.weightPct; const s = `${item.color} ${start}% ${end}%`; start = end; return s; });
+  const cash = items.filter(i => i.kind === "cash").reduce((sum, i) => sum + i.weightPct, 0);
+  return <section className={styles.panel}>
+    <h3>자산 비중</h3>
+    <div className={styles.assets}>
+      <div className={styles.donut} style={{ background: `conic-gradient(${slices.join(",")})` }} aria-hidden="true">
+        <div><small>예수금</small><strong>{Math.round(cash)}%</strong></div>
+      </div>
+      <ul className={styles.legend}>{items.map(item => <li key={item.label}>
+        <span className={styles.dot} style={{ backgroundColor: item.color }} />
+        <span>{item.label}{item.market && <small>{item.market === "KR" ? "국내" : "미국"}</small>}</span>
+        <strong>{item.weightPct.toFixed(1)}%</strong>
+      </li>)}</ul>
+    </div>
+  </section>;
+}
+
+function LiveJournal({ trades }: { trades: KisDesk["trades"] }) {
+  return <section className={styles.panel}>
+    <h3>체결 기록</h3>
+    <p className={styles.caption}>KIS 모의계좌 · 전날까지 체결된 주문 · 수량과 가격은 공개하지 않습니다</p>
+    {trades.length ? <ol className={styles.events}>{trades.map((t, i) => <li key={`${t.day}-${t.symbol}-${i}`}>
+      <time>{t.day.slice(5).replace("-", ". ")}.</time>
+      <div><strong>{t.name} {t.side === "buy" ? "매수" : "매도"}</strong><p>{t.fill === "full" ? "전량 체결" : "부분 체결"} · {t.market === "KR" ? "국내" : "미국"}</p></div>
+    </li>)}</ol> : <p className={styles.caption}>아직 공개할 체결 기록이 없습니다.</p>}
+  </section>;
+}
+
+function LiveResearch({ live }: { live: KisDesk }) {
+  return <div className={styles.stack}>
+    <section className={styles.panel}>
+      <h3>전략 성적표</h3>
+      <p className={styles.caption}>규칙 전략이 낸 시그널의 사후 수익률 (채택 여부와 무관)</p>
+      {live.strategies.length ? <dl className={styles.report}>{live.strategies.map(s => <div key={`${s.name}-${s.version}`}>
+        <dt>{s.status}</dt>
+        <dd>{s.name} v{s.version} ({s.market === "KR" ? "국내" : "미국"}{s.running ? "" : ", 일시 정지"}) · 표본 {s.scored ?? 0}건
+          {s.horizonDays !== null && ` · ${s.horizonDays}일 평균 ${pct(s.avgPct)}`}{s.hitPct !== null && ` · 적중 ${s.hitPct.toFixed(1)}%`}</dd>
+      </div>)}</dl> : <p className={styles.caption}>운용 중인 규칙 전략의 성적표가 아직 없습니다.</p>}
+    </section>
+    <section className={styles.panel}>
+      <h3>발행된 보고서</h3>
+      <p className={styles.caption}>한국 거래일 08:30 시장 브리핑, 18:00 매매 결과와 포트폴리오 평가 · 본문은 오너만 열람</p>
+      {live.reports.length ? <ul className={styles.legend}>{live.reports.map(r => <li key={`${r.kind}-${r.scheduledFor}`}>
+        <span>{r.title}</span><strong>{kstStamp.format(new Date(r.scheduledFor))}</strong>
+      </li>)}</ul> : <p className={styles.caption}>아직 발행된 보고서가 없습니다.</p>}
+    </section>
+  </div>;
+}
+
+export default function KisDeskDemo({ live = null, preview = false }: { live?: KisDesk | null; preview?: boolean }) {
   const [tab, select] = useState<Tab>("운용 요약");
   const [questionIndex, setQuestionIndex] = useState(0);
   const question = questions[questionIndex];
-  return <section className={styles.desk} aria-label="운용 데스크 공개 데모">
+  return <section className={styles.desk} aria-label={live ? "운용 데스크 모의계좌 요약" : "운용 데스크 공개 데모"}>
     <header className={styles.header}>
-      <div><p className={styles.mode}>읽기 전용 데모</p><h2>운용 데스크</h2></div>
-      <p className={styles.stamp}>합성 계좌 기준 <time dateTime="2026-12-03T10:24:00+09:00">2026. 12. 03. 10:24 KST</time></p>
+      {live ? <>
+        <div><p className={styles.mode}>{preview ? "오너 미리보기 · 공개 전" : "KIS 모의계좌 · 자동 운용"}{live.running ? "" : " · 자동 운용 정지 중"}</p><h2>운용 데스크</h2></div>
+        <p className={styles.stamp}>{live.asOf ? <>전날 마감 기준 <time dateTime={live.asOf}>{kstStamp.format(new Date(live.asOf))} KST</time></> : "계좌 평가 대기"}</p>
+      </> : <>
+        <div><p className={styles.mode}>읽기 전용 데모</p><h2>운용 데스크</h2></div>
+        <p className={styles.stamp}>합성 계좌 기준 <time dateTime="2026-12-03T10:24:00+09:00">2026. 12. 03. 10:24 KST</time></p>
+      </>}
     </header>
     <KisMarketQuotes />
     <nav className={styles.nav} aria-label="공개 데모 화면">
       {tabs.map(label => <button key={label} type="button" aria-pressed={tab === label} onClick={() => select(label)}>{label}</button>)}
     </nav>
-    {tab === "운용 요약" && <>
+    {live && tab === "운용 요약" && <div className={styles.grid}>
+      <section className={styles.panel}>
+        <h3>누적 수익률</h3><p className={styles.amount}>{pct(live.returnPct)}</p>
+        <p className={styles.gain}><span>입출금을 제외한 기간 수익률 · 금액은 공개하지 않습니다</span></p>
+        <ReturnChart history={live.history} />
+      </section>
+      <LiveHoldings allocation={live.allocation} />
+    </div>}
+    {live && tab === "거래 일지" && <LiveJournal trades={live.trades} />}
+    {live && tab === "AX·보고서" && <LiveResearch live={live} />}
+    {!live && tab === "운용 요약" && <>
       <div className={styles.grid}>
         <section className={styles.panel}>
           <h3>원화 환산 평가액</h3><p className={styles.amount}>{integer.format(total)}<small>원</small></p>
@@ -108,8 +203,8 @@ export default function KisDeskDemo() {
         <button type="button" onClick={() => select("거래 일지")}>주문 추적 →</button>
       </div>
     </>}
-    {tab === "거래 일지" && <Journal />}
-    {tab === "AX·보고서" && <div className={styles.stack}>
+    {!live && tab === "거래 일지" && <Journal />}
+    {!live && tab === "AX·보고서" && <div className={styles.stack}>
       <section className={styles.panel}>
         <h3>계좌에 질문</h3><p className={styles.caption}>질문을 선택하면 합성 기록으로 작성한 예시 답변을 볼 수 있습니다.</p>
         <div className={styles.questions}>{questions.map((item, i) =>

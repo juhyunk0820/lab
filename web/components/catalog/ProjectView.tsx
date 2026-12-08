@@ -13,21 +13,23 @@ import type { TradingSnapshot } from "@/lib/trading-snapshot";
 import type { TradingPublication } from "@/lib/trading-publication";
 import { TradingDashboard } from "./TradingDashboard";
 import KisDeskDemo from "./KisDeskDemo";
+import type { KisDesk } from "@/lib/kis-desk";
 import KisChatEvidence from "./KisChatEvidence";
 import styles from "@/app/projects/projects.module.css";
 import type { PublicProject, PublicNote } from "@/lib/content";
 
 export function ProjectView({ project, projects, notes: catalogNotes, trading = null, tradingStale = false,
-  tradingPublication = null, tradingPublicationEnabled = false }: {
+  tradingPublication = null, tradingPublicationEnabled = false, kisDesk = null, kisDeskPreview = false }: {
   project: PublicProject; projects: PublicProject[]; notes: PublicNote[]; trading?: TradingSnapshot | null; tradingStale?: boolean;
   tradingPublication?: TradingPublication | null; tradingPublicationEnabled?: boolean;
+  kisDesk?: KisDesk | null; kisDeskPreview?: boolean;
 }) {
   const notes = catalogNotes.filter((note) => note.projectId === project.id);
   const sourceUrl = getPortfolioSourceUrl(project.sourceUrl);
   return <article className={styles.page}>
     <div className="crumb"><Link href="/projects">프로젝트</Link> / {project.title}</div>
     <header className={styles.intro}><div className="project-title-meta"><p className="meta">{projectKindLabels[project.kind ?? "personal"]}</p>{(project.clientOwnedCode || project.sourceVisibility === "private") && <PrivateCodeBadge clientOwned={project.clientOwnedCode} />}</div><h1>{project.title}</h1><p>{project.summary}</p></header>
-    {project.slug === "kis-ai-trading" && <><KisDeskDemo /><KisChatEvidence /></>}
+    {project.slug === "kis-ai-trading" && <><KisDeskDemo live={kisDesk} preview={kisDeskPreview} /><KisChatEvidence /></>}
     {project.slug === PERSONAL_TRADING_SLUG && (tradingPublicationEnabled || !trading ?
       <TradingDashboard initial={tradingPublication} refresh={tradingPublicationEnabled} /> : <>
         <style>{TRADING_DASHBOARD_CSS}</style>
