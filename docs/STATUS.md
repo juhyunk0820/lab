@@ -8,11 +8,13 @@
 - `/projects/kis-signals` (메뉴 "시그널·전략"): 오늘의 시그널(국내·미국, 매수·매도 필터, 신호 근거), 신호 성적표(1년), 추천 전략(학습·검증 곡선, 보유 비교, 통과 기준, 추천 뒤 성과, 최근 강등 사유), KIS가 하는 일.
 - 데이터는 kis-ai-trading `GET /api/lab/desk`의 `showcase` 필드(kis-ai-trading PR #71)를 기존 토큰·5분 캐시로 읽습니다. 계좌 부분은 계속 `LAB_KIS_DESK` 기본 owner, 쇼케이스는 시장 데이터라 기본 공개이며 `LAB_KIS_SHOWCASE=off`로 끕니다. 서버가 없거나 #71 배포 전이면 "예시 화면" 안내와 함께 지어낸 값을 보여 줍니다.
 - 홈 히어로에 "메일 보내기", 푸터에 메일 주소를 넣었습니다 (`CONTACT_EMAIL`).
-- 확인: 로컬 PostgreSQL 16에서 KIS `scanSignals`→`runRecommendations`→`labDesk()`로 만든 실제 응답을 Lab 파서가 손실 없이 읽고 `/trading`이 라이브 모드로 그려짐. 예시 모드 라이트·다크·390px 화면 확인. Lab 소스 시험 97개, typecheck, check:content 통과.
+- 확인: 로컬 PostgreSQL 16에서 KIS `scanSignals`→`runRecommendations`→`labDesk()`로 만든 실제 응답을 Lab 파서가 손실 없이 읽고 당시 `/trading` 경로가 라이브 모드로 그려짐. 예시 모드 라이트·다크·390px 화면 확인. Lab 소스 시험 97개, typecheck, check:content 통과.
 - 주소를 `/trading`이 아니라 `/projects/kis-signals`로 둔 이유: 공개 게이트웨이(`ops/public-preview.conf`)가 `/`, `/projects/<slug>`, `/blog/<slug>`와 `_next/static`만 넘기고, 게이트웨이 변경은 자동 배포가 거절하는 수동 인프라 릴리스라서입니다. 카탈로그 읽기 모드에서 이 주소는 `proxy.ts` 재작성 예외입니다.
 - 카탈로그 읽기 모드의 `/projects`·`/blog`는 Pages Router(`pages/_app.tsx`)로 그려서 `pretendard.css`·`bright-lab.css`를 그쪽에도 넣었습니다.
 - 알려진 문제: 같은 게이트웨이가 `/fonts/`를 막아 공개 주소에서는 Pretendard 대신 시스템 글꼴이 보입니다(로컬 13180은 정상). 고치려면 게이트웨이 허용 목록에 글꼴 경로를 더하는 수동 인프라 릴리스가 필요합니다.
-- 다음: KIS PR #71 → main 배포 후 운영 시그널·전략 페이지가 라이브로 바뀌는지 확인. 프로젝트 상세 링크는 운영 DB 카탈로그에서만 보입니다.
+- 배포 확인: kis-ai-trading #72, Lab #41(v0.6.0)을 main에 병합했습니다. 사용자 PC 13180에서 운영 `/projects/kis-signals`가 "집 서버의 KIS AI 트레이딩에서 5분마다 받아 온 값" 상태로 12월 8일 장 마감 국내 신호 466건을 그리는 것과, 홈·KIS 상세의 새 디자인과 시그널·전략 링크를 확인했습니다. 공개 Funnel 주소는 이 작업 환경에서 열 수 없어 확인하지 못했습니다.
+- 운영 데이터에서 찾은 문제: 신고가 돌파 신호의 거래량 근거는 KIS가 참고용으로 붙이는 값이라 평균에 못 미칠 수 있는데, 카드가 규칙의 `≥`를 그대로 보여 틀린 식(852,551 ≥ 897,844)이 나왔습니다. `signalCheckShown()`으로 실제 성립하는 비교와 참고 값 설명을 보여 주도록 고쳤습니다(Lab PR #43).
+- 다음: KIS 기능 소개 글을 Lab에 직접 적지 않고, KIS 저장소의 공개 전용 파일을 같은 `/api/lab/desk` 응답으로 받아 그리는 방식을 사용자에게 제안했습니다(답 대기).
 
 ## 밝은 실험실 디자인과 다크 모드 · 2026-12-08
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { KisShowcase, Market, Side } from "@/lib/kis-showcase";
+import { signalCheckShown, type KisShowcase, type Market, type Side } from "@/lib/kis-showcase";
 import styles from "./Trading.module.css";
 
 const marketLabels: Record<Market, string> = { KR: "국내", US: "미국" };
@@ -54,7 +54,11 @@ export function SignalBoard({ signals }: { signals: KisShowcase["signals"] }) {
           <p className={styles.signalKind}>{item.label}</p>
           <p className={styles.close}><span>종가</span><strong>{formatNumber(item.close, current.market)}{current.market === "US" ? " 달러" : "원"}</strong></p>
           <ul className={styles.checks} aria-label="신호 근거">
-            {item.checks.map(c => <li key={c.label}><span>{c.label}</span><span className={styles.checkValue}>{formatNumber(c.value, current.market)} {c.op} {formatNumber(c.ref, current.market)}</span><small>{c.refLabel} 대비</small></li>)}
+            {item.checks.map(c => {
+              const shown = signalCheckShown(c);
+              return <li key={c.label} data-met={shown.met}><span>{c.label}</span><span className={styles.checkValue}>{formatNumber(c.value, current.market)} {shown.op} {formatNumber(c.ref, current.market)}</span>
+                <small>{shown.met ? `${c.refLabel} 대비` : `${c.refLabel}에 못 미쳤습니다. 참고로 보여 드리는 값이고 이 신호의 조건은 아닙니다.`}</small></li>;
+            })}
           </ul>
         </li>)}
       </ul>}
