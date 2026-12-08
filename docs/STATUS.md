@@ -2,6 +2,15 @@
 
 기준일: 2026-12-08 (Asia/Seoul).
 
+## 시그널·전략 공개 페이지와 메일 주소 · 2026-12-08
+
+- 사용자 요청: 메일 주소 공개, KIS AI 트레이딩의 시그널·전략을 보여 주는 공개 공간.
+- `/trading` (메뉴 "시그널·전략"): 오늘의 시그널(국내·미국, 매수·매도 필터, 신호 근거), 신호 성적표(1년), 추천 전략(학습·검증 곡선, 보유 비교, 통과 기준, 추천 뒤 성과, 최근 강등 사유), KIS가 하는 일.
+- 데이터는 kis-ai-trading `GET /api/lab/desk`의 `showcase` 필드(kis-ai-trading PR #71)를 기존 토큰·5분 캐시로 읽습니다. 계좌 부분은 계속 `LAB_KIS_DESK` 기본 owner, 쇼케이스는 시장 데이터라 기본 공개이며 `LAB_KIS_SHOWCASE=off`로 끕니다. 서버가 없거나 #71 배포 전이면 "예시 화면" 안내와 함께 지어낸 값을 보여 줍니다.
+- 홈 히어로에 "메일 보내기", 푸터에 메일 주소를 넣었습니다 (`CONTACT_EMAIL`).
+- 확인: 로컬 PostgreSQL 16에서 KIS `scanSignals`→`runRecommendations`→`labDesk()`로 만든 실제 응답을 Lab 파서가 손실 없이 읽고 `/trading`이 라이브 모드로 그려짐. 예시 모드 라이트·다크·390px 화면 확인. Lab 소스 시험 97개, typecheck, check:content 통과.
+- 다음: KIS PR #71 → main 배포 후 운영 `/trading`이 라이브로 바뀌는지 확인. 프로젝트 상세 링크는 운영 DB 카탈로그에서만 보입니다.
+
 ## 밝은 실험실 디자인과 다크 모드 · 2026-12-08
 
 공개 사이트를 캔버스 시안 "밝은 실험실" 규칙으로 바꿨다(브랜치 `feat/lab-bright-lab-redesign`). 색은 [silver.css](../web/app/silver.css)의 변수 한 벌을 라이트·다크 두 값으로 두고, 기존 변수 이름(`--paper`, `--edge` 등)은 그대로 써서 모든 페이지가 새 색을 받는다. 다크 모드는 기존 전환 버튼과 저장 키(`silver-a-theme`)를 그대로 쓴다. 처음 방문은 라이트이며, 기기 설정을 따르게 하는 것은 기존 시험(`prefers-color-scheme` 금지)과 충돌하므로 이번에는 하지 않았다.

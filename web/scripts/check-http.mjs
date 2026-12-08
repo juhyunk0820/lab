@@ -38,6 +38,8 @@ assert.equal(releaseCard.status, 200);
 assert.match(releaseCard.headers.get("content-type") ?? "", /^image\/svg\+xml/);
 assert.match(await releaseCard.text(), /<svg[^>]+xmlns=/);
 console.log("200 /blog/lab-release-card (public, bounded SVG)");
+const trading = await publicPage("/trading");
+assert(trading.includes("오늘의 시그널") && trading.includes("신호 성적표") && trading.includes("추천 전략"), "trading showcase sections exist");
 const projects = await publicPage("/projects");
 const blog = await publicPage("/blog");
 assert(blog.includes('id="development"') && blog.includes('id="stories"'), "story category anchors exist");

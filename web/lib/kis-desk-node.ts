@@ -1,14 +1,16 @@
 // Server-side only (dynamic import from getServerSideProps and the App Router page); no "server-only" marker because Pages Router rejects it.
 import { readFile } from "node:fs/promises";
 import { MAX_KIS_DESK_BYTES, kisDeskMode, parseKisDesk, type KisDesk } from "./kis-desk";
+import { kisShowcaseEnabled, parseKisShowcase, type KisShowcase } from "./kis-showcase";
 
 // Same read-only token as the owner report page (compose.kis-reports.yaml). Cached so visitors never hit the trading server directly.
 const TTL_MS = 5 * 60_000;
 const KEEP_MS = 30 * 60_000;
 let checkedAt = 0;
-let good: { at: number; value: KisDesk } | null = null;
+type Read = { desk: KisDesk | null; showcase: KisShowcase | null };
+let good: { at: number; value: Read } | null = null;
 
-async function fetchDesk(): Promise<KisDesk | null> {
+async function fetchDesk(): Promise<Read | null> {
   try {
     const path = process.env.LAB_KIS_REPORT_TOKEN_FILE ?? "/run/secrets/kis_report_reader";
     const token = (await readFile(/* turbopackIgnore: true */ path, "utf8")).trim();
@@ -21,16 +23,16 @@ async function fetchDesk(): Promise<KisDesk | null> {
     if (!result.ok) return null;
     const body = await result.text();
     if (body.length > MAX_KIS_DESK_BYTES) return null;
-    return parseKisDesk(JSON.parse(body));
+    const raw: unknown = JSON.parse(body);
+    const desk = parseKisDesk(raw);
+    const showcase = raw && typeof raw === "object" ? parseKisShowcase((raw as Record<string, unknown>).showcase) : null;
+    return desk || showcase ? { desk, showcase } : null;
   } catch {
     return null;
   }
 }
 
-/** Returns live data only when LAB_KIS_DESK allows this viewer: "public" for everyone, "owner" for a signed-in owner. */
-export async function readKisDesk(owner: boolean): Promise<KisDesk | null> {
-  const mode = kisDeskMode();
-  if (mode === "off" || (mode === "owner" && !owner)) return null;
+async function cached(): Promise<Read | null> {
   const now = Date.now();
   if (now - checkedAt > TTL_MS) {
     checkedAt = now;
@@ -39,4 +41,17 @@ export async function readKisDesk(owner: boolean): Promise<KisDesk | null> {
   }
   // Keep the last good summary through a short trading-server restart, never longer than 30 minutes.
   return good && now - good.at < KEEP_MS ? good.value : null;
+}
+
+/** Returns live data only when LAB_KIS_DESK allows this viewer: "public" for everyone, "owner" for a signed-in owner. */
+export async function readKisDesk(owner: boolean): Promise<KisDesk | null> {
+  const mode = kisDeskMode();
+  if (mode === "off" || (mode === "owner" && !owner)) return null;
+  return (await cached())?.desk ?? null;
+}
+
+/** Market signals, the signal scorecard and recommended strategies: market data, public unless LAB_KIS_SHOWCASE=off. */
+export async function readKisShowcase(): Promise<KisShowcase | null> {
+  if (!kisShowcaseEnabled()) return null;
+  return (await cached())?.showcase ?? null;
 }

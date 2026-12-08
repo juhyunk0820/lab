@@ -101,3 +101,7 @@ dialog::backdrop { background: var(--scrim); }
 }
 @media (max-width: 560px) { .cards { grid-template-columns: minmax(0,1fr); } }
 @media (prefers-reduced-motion: reduce) { .primary { transition: none; } }
+
+/* KIS project page: pointer to the public 시그널·전략 page. */
+.kis-showcase-link { margin: 0; padding: 16px 20px; border-radius: var(--radius-lg); background: var(--brand-soft); color: var(--ink); }
+.kis-showcase-link a { color: var(--brand-ink); font-weight: 600; }
