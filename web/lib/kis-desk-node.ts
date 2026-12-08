@@ -1,4 +1,4 @@
-import "server-only";
+// Server-side only (dynamic import from getServerSideProps and the App Router page); no "server-only" marker because Pages Router rejects it.
 import { readFile } from "node:fs/promises";
 import { MAX_KIS_DESK_BYTES, kisDeskMode, parseKisDesk, type KisDesk } from "./kis-desk";
 
