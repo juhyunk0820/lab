@@ -1,24 +1,40 @@
-# 나의 Lab
+# Juhkang Lab
 
-Windows 데스크탑에서 운영하는 강주현의 개인 Lab이다. 어느 화면에서든 왼쪽 위 **Juhkang Lab**을 누르면 스튜디오로 돌아간다. 오른쪽 메뉴에서 프로젝트와 접을 수 있는 최근 활동, 하단 로그인 입구로 이동한다. 관리 화면은 서버가 확인한 오너에게만 제공한다. 데스크탑에는 다른 프로젝트도 독립적으로 배포할 수 있다. [현재 검증 결과와 다음 작업](docs/STATUS.md) · [프로젝트별 운영·저장소 설계](docs/platform.md)
+**집에 있는 Windows 게임용 데스크탑 한 대를, 여러 프로젝트가 따로 배포되고 스스로 복구되는 개인 서버로 바꾼 홈랩.**
 
-[조회 전용 오너 콘솔](docs/design/owner-console/README.md), 포트폴리오와 글, [홈 GitHub 기여표](docs/github-contributions.md)를 제공한다. 프로젝트 소개와 사진은 데스크탑의 [오너 카탈로그](docs/project-catalog-media.md)에서 편집·발행한다. 일반 앱 변경은 검증한 `develop`을 `main`에 병합하면 자동 배포한다. DB·호스트 설정 변경은 [인프라 전환 절차](ops/delivery/README.md)를 따른다.
+포트폴리오와 글을 보여 주는 공개 사이트이면서, 그 뒤에서 실제로 돌아가는 프로젝트(주식 자동매매 서버 등)를 함께 운영하는 작업장입니다. 코드를 `main`에 합치면 데스크탑이 스스로 새 버전을 받아 배포하고, 실패하면 이전 버전으로 되돌리며, 배포된 버전을 사이트의 변경 기록에 게시합니다.
 
-## 공개 사이트
-
-**[Juhkang Lab 열기](https://juhkang-lab.tail85afb5.ts.net/)** · [변경 기록](https://juhkang-lab.tail85afb5.ts.net/blog/lab-updates)
-
-데스크탑의 Tailscale Funnel로 연결하는 공개 HTTPS 주소다. [공개 주소 검증 상태](docs/STATUS.md#tailscale-funnel-공개-주소-전환--2026-11-16) · [Funnel 설정·복구 안내](docs/tailscale-funnel.md)
-
-## 실행 화면
-
-Windows 홈 서버의 공개 운영 화면입니다. 소개에서 프로젝트로 이동하고, 홈에서 최근 작업과 Lab 업데이트를 확인할 수 있습니다.
+**[Juhkang Lab 열기](https://juhkang-lab.tail85afb5.ts.net/)** · [변경 기록](https://juhkang-lab.tail85afb5.ts.net/blog/lab-updates) · [최신 릴리스](https://github.com/juhyunk0820/lab/releases/latest)
 
 [![Lab 공개 운영 홈 화면](docs/screenshots/lab-home.jpg)](https://juhkang-lab.tail85afb5.ts.net/)
 
-## 최근 운영 업데이트
+## 대표 프로젝트: KIS AI Trading
 
-실제 앱 배포 성공 뒤 릴리스 버전과 변경 기록을 게시한다. 문서 수정·실패·롤백은 새 버전으로 세지 않는다. 최신 성공 버전은 [GitHub Releases](https://github.com/juhyunk0820/lab/releases/latest)에서 확인한다.
+**[프로젝트 페이지](https://juhkang-lab.tail85afb5.ts.net/projects/kis-ai-trading)** · **[소개 README](https://github.com/juhyunk0820/kis-ai-trading#readme)** · [저장소](https://github.com/juhyunk0820/kis-ai-trading)
+
+AI가 장 시작 전에 국내·미국 주식을 골라 직접 주문하고, 그 결과로 자기 판단을 채점해 고쳐 가는 개인 운용 시스템입니다. 같은 데스크탑의 Docker에서 24시간 돌아갑니다.
+
+- 장전 AI 자동매매와 성적 피드백, 성적이 나쁘면 AI 매수를 줄이거나 멈추는 서버 게이트, DART 위험 공시 필터
+- 시장 신호 8종과 신호 성적표, 매주 40개 규칙 조합을 학습·검증해 올리는 **추천 전략**과 자동 강등
+- 문장으로 만드는 전략과 비용·호가 단위까지 반영한 백테스트(A~F 등급, 몬테카를로, 교차 검증, AI 해설)
+- 자율·지시·제안으로 나뉘는 주문과 위임 한도, 비상 정지
+- 화면 오른쪽 아래의 총괄 AI **AX**: 앱 도구 18개로 근거를 모아 답하고, 작업은 확인 카드로만 실행
+- 시장 온도계, 시장 개관, 재무 체력, 공시 보드, 구루 13F 포트폴리오, 관심종목 알림, 이벤트 캘린더
+
+Lab의 프로젝트 페이지는 거래 서버가 내주는 **공개 요약**을 읽어 운용 데스크를 보여 줍니다. 금액·수량·가격 없이 수익률(%)·비중(%)·체결 방향·전략 성적만, 한국 시간 전날 마감 기준으로 공개합니다. 같은 페이지에서 소개 README, 운영자 전용 웹, 최신 Windows 앱 다운로드로 이어집니다. 자세한 기능 설명은 KIS 저장소의 README 한 곳에서 관리합니다.
+
+## Lab이 하는 일
+
+| 기능 | 내용 |
+|---|---|
+| 공개 사이트 | 프로젝트·글·GitHub 기여표. Tailscale Funnel로 공유기 포트를 열지 않고 공개 HTTPS를 냅니다. |
+| 프로젝트 카탈로그 | 오너가 데스크탑의 편집 화면에서 프로젝트 소개와 사진을 고쳐 발행합니다. 소스가 비공개인 프로젝트는 그렇게 표시합니다. |
+| 오너 콘솔 | 서버가 확인한 오너에게만 서버 로그, 배포 기록, KIS 모의투자 보고서(08:30 시장 브리핑, 18:00 매매 결과·평가)를 보여 줍니다. |
+| 자동 배포 | `feature → develop → main`. `main`에 합쳐지면 데스크탑의 배포기가 검증된 이미지를 받아 교체하고, 실패하면 이전 이미지로 되돌린 뒤 릴리스 노트를 게시합니다. |
+| 감시와 복구 | 웹 생존과 DB 준비 상태를 따로 감시하고, 바탕화면의 **Lab 서버 관리**로 켜기·복구·끄기를 합니다. Lab 웹을 꺼도 DB와 다른 프로젝트는 그대로 돕니다. |
+| 프로젝트 격리 | 프로젝트마다 Compose, DB 볼륨, 비밀, 배포 작업을 따로 둡니다. 개발·운영 DB도 분리합니다. |
+
+구성: Next.js 16(웹), PostgreSQL, Docker Compose, GitHub Actions, Windows 작업 스케줄러 기반 배포기, Tailscale Funnel.
 
 <!-- lab:latest-release:start -->
 ## 최근 소스 변경
@@ -32,33 +48,9 @@ Windows 홈 서버의 공개 운영 화면입니다. 소개에서 프로젝트�
 [전체 변경 기록](CHANGELOG.md)
 <!-- lab:latest-release:end -->
 
-## 데스크탑에서 열기
+## 실행과 운영
 
-| 용도 | 데스크탑 주소 |
-|---|---|
-| 운영 웹·오너 관리 개요와 로그 | [13180](http://127.0.0.1:13180/) · [운영 관리 로그인](http://127.0.0.1:13180/login) |
-| 운영 프로젝트·사진 편집과 발행 | [13181 오너 로그인](http://127.0.0.1:13181/login) |
-| 격리 개발 검토 | [62215 개발 홈](http://127.0.0.1:62215/) · [62218 개발 편집 로그인](http://127.0.0.1:62218/login) |
-
-이 주소는 데스크탑에서 연다. 맥북의 `127.0.0.1`은 맥북 자신을 가리킨다. Funnel HTTPS는 공개 열람용이다. 인증과 운영 편집의 접근 범위는 [오너 접근 안내](docs/public-owner-access.md)를 따른다.
-
-별도의 일반 개발 스택 `lab-dev`가 필요하면 Windows PowerShell 7에서 아래처럼 빈 포트를 지정해 기동한다. DB 초기화 도구는 비밀과 마이그레이션 자료를 OneDrive 밖에 준비한다. `13182`는 Windows 개발용 지정 예시다.
-
-```powershell
-./ops/db/Initialize-LabDatabase.ps1 -Environment lab-dev
-$env:LAB_DEV_PORT = '13182'
-./ops/Start-Lab.ps1 -Environment dev -Build
-```
-
-- **개발**. 프로젝트 편집과 발행을 시험할 때는 [격리 개발 카탈로그](docs/project-catalog-reliability-review.md#검토-서버-사용법)를 사용한다. 다른 컴퓨터에서 작업할 때는 [Git 인계와 사설 관리](docs/04-two-computers.md)를 참고한다.
-- **맥북에서 웹과 개발 DB 같이 실행**. Docker Desktop을 시작하고 저장소 루트에서 최초 1회 `sh ops/db/lab-dev.sh init`을 실행한 뒤 `sh ops/db/lab-dev.sh up`으로 기동한다. `sh ops/db/lab-dev.sh check`로 웹과 DB를 점검하고, `sh ops/db/lab-dev.sh watch`로 소스 변경을 반영한다. 맥북의 개발 데이터는 그 기기의 전용 볼륨에 보관한다. [환경별 설치·검증](docs/database.md)
-- **운영**. DB와 사진 볼륨은 운영 전용이다. Tailscale 기기 이름과 tailnet 이름을 유지하면 Funnel 재연결 후에도 같은 공개 주소를 사용한다. 바탕화면 아이콘으로 운영 웹을 켤 수 있다. [공개 주소와 재연결 조건](docs/tailscale-funnel.md)
-- **오너 등록**. 데스크탑에서 [등록 창](ops/owner/Register-Owner.cmd)을 실행해 아이디와 비밀번호(10~32자)를 입력한다. 초록색 저장 완료 안내 후 창을 닫는다. 자세한 오류 설명은 [오너 등록 안내](ops/owner/README.md)에 있다. 운영 앱에 자격 파일을 연결한 뒤 [오너 로그인](http://127.0.0.1:13180/login)에서 관리 → 서버 로그를 연다. 사설·고정 HTTPS로 바꿀 때는 `LAB_OWNER_ORIGIN`도 해당 출처로 설정한다.
-- **감시**. 처음 설치할 때 `./ops/Enable-LabMonitor.ps1`로 감시 대상을 등록한다. CI/CD는 배포 시 새 웹 이미지 ID를 감시 대상에 자동 반영하고 롤백 시 이전 값을 복구한다. 등록된 웹의 생존 응답과 별개로 DB 준비 상태를 조회할 수 있다.
-- **바탕화면 제어**. 설치된 **Lab 서버 관리** 아이콘을 두 번 클릭해 켜기/복구·끄기·상태 확인·사이트 열기를 사용한다. 끄기는 Lab 웹 하나만 중지하며 DB·다른 프로젝트는 유지한다. 수동 중지 중에는 자동 배포도 대기한다. [사용법과 검증 범위](docs/server-control.md).
-- **공개 종료**. 관리자 PowerShell의 `tailscale funnel --https=443 off`로 Funnel 입구를 닫는다. [기존 임시 터널 관리](docs/domain-registration.md)
-
-운영 웹 복구에는 현재 DB와 호환되는 검증된 이미지 ID를 사용하고, 웹 준비 응답과 감시 대상 이미지를 함께 확인한다. [운영 배포와 롤백](ops/delivery/README.md)
+데스크탑에서 여는 주소, 개발 스택, 오너 등록, 감시·공개 종료 같은 운영 절차는 [Lab 실행과 운영](docs/run-and-operate.md)에 있습니다. 운영 웹 복구는 [운영 배포와 롤백](ops/delivery/README.md)을 따릅니다.
 
 ## 같이 보는 자료
 
