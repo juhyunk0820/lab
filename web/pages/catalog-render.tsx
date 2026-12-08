@@ -11,6 +11,7 @@ import { catalogReadEnabled } from "@/lib/catalog-mode";
 import { PERSONAL_TRADING_SLUG } from "@/lib/trading-dashboard";
 import type { TradingPublication } from "@/lib/trading-publication";
 import { isTradingSnapshotStale, type TradingSnapshot } from "@/lib/trading-snapshot";
+import type { KisDesk } from "@/lib/kis-desk";
 
 type CatalogData = { projects: PublicProject[]; notes: PublicNote[] };
 type Props = {
@@ -23,6 +24,8 @@ type Props = {
   tradingStale: boolean;
   tradingPublication: TradingPublication | null;
   tradingPublicationEnabled: boolean;
+  kisDesk: KisDesk | null;
+  kisDeskPreview: boolean;
 };
 
 const empty = { projects: [], notes: [] };
@@ -38,7 +41,7 @@ export const getServerSideProps: GetServerSideProps<Props> = async ({ query, req
   const props: Props = {
     result: group === "projects" ? (slug ? "project" : "projects") : (slug ? "note" : "blog"),
     data: empty, slug, owner: ownerMenuView(session), editor: process.env.LAB_CATALOG_EDITOR === "1",
-    trading: null, tradingStale: false, tradingPublication: null, tradingPublicationEnabled: false,
+    trading: null, tradingStale: false, tradingPublication: null, tradingPublicationEnabled: false, kisDesk: null, kisDeskPreview: false,
   };
   if (!snapshot.available) {
     res.statusCode = 503;
@@ -50,6 +53,12 @@ export const getServerSideProps: GetServerSideProps<Props> = async ({ query, req
   } else {
     // The snapshot contains only published content and approved badge text.
     props.data = JSON.parse(JSON.stringify({ projects: snapshot.projects, notes: snapshot.notes })) as CatalogData;
+    if (props.result === "project" && slug === "kis-ai-trading") {
+      const { readKisDesk } = await import("@/lib/kis-desk-node");
+      const { kisDeskMode } = await import("@/lib/kis-desk");
+      props.kisDesk = await readKisDesk(session !== null);
+      props.kisDeskPreview = props.kisDesk !== null && kisDeskMode() === "owner";
+    }
     if (props.result === "project" && slug === PERSONAL_TRADING_SLUG) {
       const { readTradingPublication, readTradingSnapshot, tradingPublicationConfigured } = await import("@/lib/trading-snapshot-node");
       props.trading = await readTradingSnapshot(false);
@@ -62,7 +71,7 @@ export const getServerSideProps: GetServerSideProps<Props> = async ({ query, req
 };
 
 export default function CatalogDocumentPage({ result, data, slug, owner, editor, trading, tradingStale,
-  tradingPublication, tradingPublicationEnabled }: Props) {
+  tradingPublication, tradingPublicationEnabled, kisDesk, kisDeskPreview }: Props) {
   const project = result === "project" ? data.projects.find(item => item.slug === slug) : undefined;
   const note = result === "note" ? data.notes.find(item => item.slug === slug) : undefined;
   const title = project?.title ?? note?.title ?? (result === "projects" ? "프로젝트" : result === "blog" ? "최근 작업 기록"
@@ -71,7 +80,8 @@ export default function CatalogDocumentPage({ result, data, slug, owner, editor,
   return <StudioLayout owner={owner} catalogEditor={editor} catalogRead>
     <Head><title>{`${title} · Juhkang Lab`}</title>{description && <meta name="description" content={description} />}</Head>
     {project ? <ProjectView project={project} {...data} trading={trading} tradingStale={tradingStale}
-      tradingPublication={tradingPublication} tradingPublicationEnabled={tradingPublicationEnabled} /> : note ? <NoteView note={note} {...data} />
+      tradingPublication={tradingPublication} tradingPublicationEnabled={tradingPublicationEnabled}
+      kisDesk={kisDesk} kisDeskPreview={kisDeskPreview} /> : note ? <NoteView note={note} {...data} />
       : result === "projects" ? <ProjectsView projects={data.projects} /> : result === "blog" ? <BlogView {...data} />
       : <section className="box" aria-labelledby="catalog-response-title"><h1 id="catalog-response-title">{title}</h1>
         <p>{result === "unavailable" ? "잠시 후 다시 열어 주세요." : "주소를 확인하거나 홈으로 돌아가세요."}</p><a href="/">홈으로</a></section>}

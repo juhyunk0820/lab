@@ -4,6 +4,7 @@ import { getPublicCatalog } from "@/lib/public-catalog";
 import { ProjectView } from "@/components/catalog/ProjectView";
 import { PERSONAL_TRADING_SLUG } from "@/lib/trading-dashboard";
 import { isTradingSnapshotStale } from "@/lib/trading-snapshot";
+import { readKisDesk } from "@/lib/kis-desk-node";
 import { readTradingPublication, readTradingSnapshot, tradingPublicationConfigured } from "@/lib/trading-snapshot-node";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -25,6 +26,8 @@ export default async function ProjectPage({ params }: Props) {
   const trading = project.slug === PERSONAL_TRADING_SLUG ? await readTradingSnapshot(false) : null;
   const tradingPublicationEnabled = project.slug === PERSONAL_TRADING_SLUG && tradingPublicationConfigured();
   const tradingPublication = tradingPublicationEnabled ? await readTradingPublication(false) : null;
+  // This route has no owner session, so only LAB_KIS_DESK=public shows live data here.
+  const kisDesk = project.slug === "kis-ai-trading" ? await readKisDesk(false) : null;
   return <ProjectView project={project} projects={projects} notes={catalogNotes} trading={trading} tradingStale={isTradingSnapshotStale(trading)}
-    tradingPublication={tradingPublication} tradingPublicationEnabled={tradingPublicationEnabled} />;
+    tradingPublication={tradingPublication} tradingPublicationEnabled={tradingPublicationEnabled} kisDesk={kisDesk} />;
 }

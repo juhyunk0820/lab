@@ -1,5 +1,8 @@
 services:
   web:
+    environment:
+      # off (default): synthetic demo only · owner: live summary for a signed-in owner · public: live summary for everyone
+      LAB_KIS_DESK: "${LAB_KIS_DESK:-off}"
     secrets:
       - kis_report_reader
 secrets:
