@@ -47,6 +47,7 @@
 .checks li > span:first-child { color: var(--body); }
 .checkValue { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
 .checks small { grid-column: 1 / -1; color: var(--muted); font-size: 12px; }
+.checks li[data-met="false"] .checkValue { color: var(--muted); font-weight: 500; }
 
 /* 신호 성적표 */
 .scorecards { display: grid; gap: 16px; }
