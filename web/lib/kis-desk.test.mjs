@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { kisDeskMode, parseKisDesk } from "./kis-desk.ts";
+import { KIS_DESK_DEFAULT, kisDeskMode, parseKisDesk } from "./kis-desk.ts";
 
 const sample = () => ({
   schema: 1, scope: "percent", tradeDelayDays: 1, mode: "paper", generatedAt: "2026-12-08T03:00:00.000Z", asOf: "2026-12-07T09:00:00.000Z",
@@ -34,9 +34,10 @@ test("rejects other schemas, scopes and malformed rows", () => {
   }
 });
 
-test("live desk mode defaults to off", () => {
-  assert.equal(kisDeskMode(undefined), "off");
-  assert.equal(kisDeskMode("yes"), "off");
+test("live desk mode uses the release default unless overridden", () => {
+  assert.equal(kisDeskMode(undefined), KIS_DESK_DEFAULT);
+  assert.equal(kisDeskMode("yes"), KIS_DESK_DEFAULT);
+  assert.equal(kisDeskMode("off"), "off");
   assert.equal(kisDeskMode("owner"), "owner");
   assert.equal(kisDeskMode("public"), "public");
 });

@@ -55,6 +55,10 @@ export function parseKisDesk(value: unknown): KisDesk | null {
   };
 }
 
+// Release default. Changing who sees live data is a reviewed app release, not a host/Compose change, so the
+// guarded Lab delivery can ship it. LAB_KIS_DESK (off|owner|public) still overrides it for local runs.
+export const KIS_DESK_DEFAULT: KisDeskMode = "owner";
+
 export function kisDeskMode(value = process.env.LAB_KIS_DESK): KisDeskMode {
-  return value === "public" || value === "owner" ? value : "off";
+  return value === "public" || value === "owner" || value === "off" ? value : KIS_DESK_DEFAULT;
 }
