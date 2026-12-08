@@ -87,7 +87,6 @@ function Journal() {
 const palette = ["#f3c977", "#77e5cc", "#78aef9", "#c291ed", "#e99083", "#9fd38a", "#e7a6c8", "#8fc9e6"];
 const pct = (n: number | null, digits = 2) => n === null ? "—" : `${n > 0 ? "+" : ""}${n.toFixed(digits)}%`;
 const kstStamp = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-const reportKinds = { market_brief: "시장 브리핑", trade_review: "매매 결과", portfolio_review: "포트폴리오 평가" } as const;
 
 function ReturnChart({ history }: { history: KisDesk["history"] }) {
   const rows = history.filter(h => h.returnPct !== null) as { day: string; returnPct: number }[];
@@ -156,7 +155,7 @@ function LiveResearch({ live }: { live: KisDesk }) {
       <h3>발행된 보고서</h3>
       <p className={styles.caption}>한국 거래일 08:30 시장 브리핑, 18:00 매매 결과와 포트폴리오 평가 · 본문은 오너만 열람</p>
       {live.reports.length ? <ul className={styles.legend}>{live.reports.map(r => <li key={`${r.kind}-${r.scheduledFor}`}>
-        <span>{r.title}<small>{reportKinds[r.kind]}</small></span><strong>{kstStamp.format(new Date(r.scheduledFor))}</strong>
+        <span>{r.title}</span><strong>{kstStamp.format(new Date(r.scheduledFor))}</strong>
       </li>)}</ul> : <p className={styles.caption}>아직 발행된 보고서가 없습니다.</p>}
     </section>
   </div>;
