@@ -20,7 +20,7 @@ async function publicPage(path, status = 200) {
   }
   for (const marker of canaries) assert(!body.includes(marker), `${path}: unpublished fixture leaked`);
   if (path === "/") {
-    assert(/Full[ -]Stack Developer|풀스택 개발자/i.test(body), "studio introduces the full-stack developer");
+    assert(body.includes("사용자 중심의 프로덕트를 만들고 배포하는 개발자"), "home introduces the Lab owner");
     assert(!body.includes('data-owner-home="true"') && !body.includes('href="/admin"'), "anonymous home exposes no admin navigation");
     assert.match(response.headers.get("cache-control"), /no-store/);
     assert(body.includes('href="/projects"') && body.includes('href="/blog"'), "home exposes public navigation");
