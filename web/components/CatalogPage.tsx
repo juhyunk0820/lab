@@ -16,8 +16,7 @@ export function CatalogPage({ title, description, unit, groups }: {
 }) {
   const total = groups.reduce((sum, group) => sum + group.count, 0);
   return <div className={styles.catalog}>
-    <nav className="crumb" aria-label="현재 위치"><Link href="/">스튜디오</Link> / {title}</nav>
-    <header className={styles.intro}><h1>{title}</h1><p>{description}</p><span className="meta">전체 {total}{unit}</span></header>
+    <header className={styles.intro}><nav className="crumb" aria-label="현재 위치"><Link href="/">홈</Link> / {title}</nav><h1>{title}</h1><p>{description}</p><span className="meta">전체 {total}{unit}</span></header>
     <nav className={styles.tabs} aria-label={`${title} 분류`}>{groups.map((group) =>
       <Link key={group.id} href={`#${group.id}`}>{group.title} <span>{group.count}</span></Link>)}</nav>
     {groups.map(({ id, title: heading, count, empty, content }) =>

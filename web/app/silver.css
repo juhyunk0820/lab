@@ -1,20 +1,44 @@
-/* Silver Studio A: original palette, metal artwork and compact proportions. */
+/* Bright Lab: light and dark palettes share one set of variable names. */
+/* Bright Lab tokens. Older names (--paper, --edge ...) stay so every page keeps working. */
 :root {
   color-scheme: light;
-  --bg: #ffffff;
-  --paper: #f9f9f8;
-  --ink: #262729;
-  --muted: #565961;
-  --accent: #434650;
-  --b: #c5c8cc;
-  --c: #edf0f2;
-  --edge: #b8bbbf;
-  --panel: #f3f4f5;
-  --interactive-edge: #929ca8;
-  --interactive-surface: #edf1f5;
-  --hero: linear-gradient(115deg, #fff 32%, #f3f4f5 78%, #fafafa);
-  --warn: #785018;
-  --err: #9b3940;
+  --bg: #fbfbfe;
+  --paper: #ffffff;
+  --ink: #151a2d;
+  --body: #454c62;
+  --muted: #5d6479;
+  --accent: #4d4ad0;
+  --b: #e7e9f2;
+  --c: #eef0f7;
+  --edge: #e7e9f2;
+  --edge-strong: #dcdfeb;
+  --panel: #f4f5fb;
+  --interactive-edge: #c9cdf0;
+  --interactive-surface: #f7f7fe;
+  --brand: linear-gradient(120deg, #5868f0 0%, #7f66e8 100%);
+  --brand-solid: #5868f0;
+  --brand-ink: #4d4ad0;
+  --brand-soft: #eceefe;
+  --hero: radial-gradient(50% 70% at 6% 0%, #e3eaff 0, rgb(227 234 255 / 0) 72%), radial-gradient(45% 75% at 96% 6%, #efe6ff 0, rgb(239 230 255 / 0) 72%), radial-gradient(50% 65% at 72% 100%, #fdeee8 0, rgb(253 238 232 / 0) 72%), #fbfbfe;
+  --pagehero: radial-gradient(50% 90% at 4% 0%, #e3eaff 0, rgb(227 234 255 / 0) 72%), radial-gradient(40% 90% at 98% 0%, #efe6ff 0, rgb(239 230 255 / 0) 72%), #fbfbfe;
+  --band: linear-gradient(150deg, #f1f4ff 0%, #f6f2ff 55%, #fdf3f5 100%);
+  --glass: rgb(255 255 255 / 80%);
+  --glass-edge: rgb(255 255 255 / 95%);
+  --shadow-card: 0 1px 2px rgb(21 26 45 / 4%), 0 8px 28px rgb(76 82 140 / 7%);
+  --shadow-pop: 0 30px 80px rgb(54 48 120 / 28%);
+  --scrim: rgb(36 32 80 / 22%);
+  --foot: #151a2d;
+  --foot-ink: #d9dcea;
+  --ok: #22b07d; --ok-soft: #e3f6ee; --ok-ink: #13805a;
+  --warn: #a5561a; --warn-soft: #fdf0e1;
+  --err: #c93445;
+  --up: #c93445; --up-soft: #fde8ea;
+  --down: #2f5fc9; --down-soft: #e6eefd;
+  --mute-soft: #f1f2f7;
+  --heat-0: #eef0f7; --heat-1: #d9dcfb; --heat-2: #b3b5f5; --heat-3: #8a84ea; --heat-4: #5f55d6;
+  --radius-xl: 24px; --radius-lg: 16px; --radius-md: 12px;
+  --font: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, "Malgun Gothic", monospace;
   --background: var(--bg);
   --surface: var(--paper);
   --text: var(--ink);
@@ -23,24 +47,44 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #191b1d;
-  --paper: #27292d;
-  --ink: #eff0ef;
-  --muted: #bdc1c6;
-  --accent: #d1d3dc;
-  --b: #484c52;
-  --c: #777f86;
-  --edge: #505359;
-  --panel: #232529;
-  --interactive-edge: #919eae;
-  --interactive-surface: #303740;
-  --hero: linear-gradient(112deg, var(--paper), var(--b) 64%, var(--paper));
-  --warn: #ecc380;
-  --err: #ffafb3;
+  --bg: #0f1220;
+  --paper: #171b2e;
+  --ink: #e9ebf5;
+  --body: #c2c7d9;
+  --muted: #9ba2b9;
+  --accent: #aab5ff;
+  --b: #2a3049;
+  --c: #1d2237;
+  --edge: #2a3049;
+  --edge-strong: #323a5a;
+  --panel: #1d2237;
+  --interactive-edge: #3a4170;
+  --interactive-surface: #1d2238;
+  --brand: linear-gradient(120deg, #6c7cff 0%, #9277f5 100%);
+  --brand-solid: #6c7cff;
+  --brand-ink: #aab5ff;
+  --brand-soft: rgb(113 131 255 / 16%);
+  --hero: radial-gradient(50% 70% at 6% 0%, rgb(88 104 240 / 26%) 0, rgb(88 104 240 / 0) 72%), radial-gradient(45% 75% at 96% 6%, rgb(138 95 230 / 20%) 0, rgb(138 95 230 / 0) 72%), radial-gradient(50% 65% at 72% 100%, rgb(240 140 120 / 8%) 0, rgb(240 140 120 / 0) 72%), #0f1220;
+  --pagehero: radial-gradient(50% 90% at 4% 0%, rgb(88 104 240 / 24%) 0, rgb(88 104 240 / 0) 72%), radial-gradient(40% 90% at 98% 0%, rgb(138 95 230 / 18%) 0, rgb(138 95 230 / 0) 72%), #0f1220;
+  --band: linear-gradient(150deg, #13172e 0%, #171533 55%, #1c1426 100%);
+  --glass: rgb(28 32 54 / 72%);
+  --glass-edge: rgb(255 255 255 / 7%);
+  --shadow-card: none;
+  --shadow-pop: 0 30px 80px rgb(0 0 0 / 50%);
+  --scrim: rgb(0 0 0 / 50%);
+  --foot: #0a0d18;
+  --foot-ink: #9ba2b9;
+  --ok: #3cc795; --ok-soft: rgb(34 176 125 / 16%); --ok-ink: #62d7a8;
+  --warn: #f2b475; --warn-soft: rgb(217 130 43 / 18%);
+  --err: #ff8c91;
+  --up: #ff8c91; --up-soft: rgb(229 72 77 / 16%);
+  --down: #94b3ff; --down-soft: rgb(59 111 224 / 20%);
+  --mute-soft: #232842;
+  --heat-0: #1d2237; --heat-1: #262c5a; --heat-2: #3a3e8f; --heat-3: #5753c9; --heat-4: #8a84ff;
 }
 * { box-sizing: border-box; }
 html { min-width: 0; scroll-padding-top: 18px; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 "Segoe UI", "Malgun Gothic", sans-serif; word-break: keep-all; overflow-wrap: anywhere; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.65 var(--font); word-break: keep-all; overflow-wrap: anywhere; -webkit-text-size-adjust: 100%; }
 :where(h1,h2,h3,h4,p,figure) { margin: 0; }
 h1 { font-size: clamp(30px,4vw,49px); letter-spacing: -.07em; line-height: 1.2; }
 h2 { font-size: 22px; letter-spacing: -.055em; line-height: 1.4; }

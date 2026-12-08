@@ -1,12 +1,12 @@
 .result { min-width: 0; }
 .commits { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--edge); }
-.commits li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 5px 12px; padding: 14px 4px; border-bottom: 1px solid var(--edge); }
+.commits li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 5px 12px; padding: 16px 4px; border-bottom: 1px solid var(--edge); }
 .commitText { display: contents; }
-.repository { grid-column: 1; grid-row: 1; color: var(--muted); font-size: 10px; overflow-wrap: anywhere; }
-.title { grid-column: 1/-1; grid-row: 2; min-height: 24px; color: var(--ink); font-size: 13px; font-weight: 600; line-height: 1.75; overflow-wrap: anywhere; text-underline-offset: 3px; }
-.date { grid-column: 2; grid-row: 1; color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; }
-.checked { margin-top: 14px; color: var(--muted); font-size: 11px; line-height: 1.8; }
-.notice { border-top: 1px solid var(--edge); padding: 14px 4px; color: var(--muted); font-size: 13px; line-height: 1.85; }
+.repository { grid-column: 1; grid-row: 1; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.title { grid-column: 1/-1; grid-row: 2; min-height: 24px; color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1.6; overflow-wrap: anywhere; text-underline-offset: 3px; }
+.date { grid-column: 2; grid-row: 1; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.checked { margin-top: 12px; color: var(--muted); font-size: 13px; line-height: 1.8; }
+.notice { border-top: 1px solid var(--edge); padding: 16px 4px; color: var(--muted); font-size: 15px; line-height: 1.75; }
 @media (max-width: 650px) {
   .commits li { gap: 5px 10px; padding-block: 12px; }
 }
