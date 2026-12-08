@@ -10,6 +10,7 @@ import { publishedReleases, releaseDate } from "@/lib/release-notes";
 import { localStatusLabels, projectKindLabels } from "@/lib/content-display";
 import { getProjectLinkUrl, projectLinkLabels } from "@/lib/project-links";
 import type { PublicProject } from "@/lib/content";
+import { CONTACT_EMAIL } from "@/lib/studio-shell";
 
 const FEATURED = ["kis-ai-trading", "home-lab", "ai-petdoctor"];
 const STACK = [
@@ -58,6 +59,7 @@ export default async function HomePage() {
           <p className={styles.heroActions}>
             <a className="primary" href="https://github.com/juhyunk0820" target="_blank" rel="noopener noreferrer">GitHub<span className="sr-only"> (새 탭)</span></a>
             <a className={styles.secondary} href="https://juhyunkang-portfolio.notion.site/" target="_blank" rel="noopener noreferrer">노션 포트폴리오<span className="sr-only"> (새 탭)</span></a>
+            <a className={styles.secondary} href={`mailto:${CONTACT_EMAIL}`}>메일 보내기<span className="sr-only"> ({CONTACT_EMAIL})</span></a>
           </p>
         </div>
         <div className={styles.glass}>

@@ -7,7 +7,7 @@ export function proxy(request: NextRequest) {
     return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
   }
   if (!catalogReadEnabled() || !/^\/(?:projects|blog)(?:\/[^/]+)?\/?$/.test(path)
-    || ["/blog/lab-updates", "/blog/lab-release-card"].includes(path.replace(/\/$/, ""))) {
+    || ["/blog/lab-updates", "/blog/lab-release-card", "/projects/kis-signals"].includes(path.replace(/\/$/, ""))) {
     return NextResponse.next();
   }
   if (!["GET", "HEAD"].includes(request.method)) {
