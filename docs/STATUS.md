@@ -1,6 +1,12 @@
 # 현재 상태와 작업 인계
 
-기준일: 2026-12-04 (Asia/Seoul).
+기준일: 2026-12-08 (Asia/Seoul).
+
+## README 외부 소개용 재구성과 KIS 소개 연결 · 2026-12-08
+
+루트 README를 방문자용 소개(무엇을 하는 Lab인지, 대표 프로젝트 KIS AI Trading, Lab 기능 표)로 다시 쓰고, 데스크탑 주소·개발 스택·오너 등록·감시 같은 운영 절차는 [Lab 실행과 운영](run-and-operate.md)으로 옮겼다. 기존 문서의 `README.md#데스크탑에서-열기` 링크는 새 문서로 바꿨다. 생성 구간(`lab:latest-release`)은 그대로이며 `ops/changelog/generate.mjs --check`가 통과한다.
+
+KIS 프로젝트 설명은 Lab에 사본을 두지 않고 kis-ai-trading 저장소 README 한 곳에서 관리한다. `/projects/kis-ai-trading`의 **운용 데스크 열기**에 세 번째 카드 **프로젝트 소개 읽기**(GitHub README, 주소는 [kis-desk-access.ts](../web/lib/kis-desk-access.ts)에 고정)를 더했다. [오너 편집용 원고](../web/content/catalog-drafts/kis-ai-trading.json)도 현재 기능과 공개 저장소(`sourceVisibility: public`, GitHub 링크)로 갱신했지만, 운영 카탈로그의 실제 소개문은 오너가 편집 화면에서 다시 발행해야 바뀐다. 타입 검사, 콘텐츠 점검, `next build`를 통과했다.
 
 ## KIS 운용 데스크 웹 링크·앱 다운로드 · 2026-12-08
 
@@ -77,7 +83,7 @@ Lab의 실버 색상과 E의 지표·차트·거래 배치를 공통 상세와 �
 
 ## 운영 접속과 문서 인계 점검 · 2026-11-11
 
-데스크탑 운영 웹 `13180`의 DB 준비와 운영 편집 로그인 `13181`, 격리 개발 홈 `62215`과 편집 로그인 `62218`이 200이다. 일반 `lab-dev/web`은 정지 상태이고 개발 DB는 실행 중이다. 운영 DB에는 `001`–`008`과 공개 프로젝트 10개·글 4편이 있다. [접속 주소와 개발 시작](../README.md#데스크탑에서-열기)
+데스크탑 운영 웹 `13180`의 DB 준비와 운영 편집 로그인 `13181`, 격리 개발 홈 `62215`과 편집 로그인 `62218`이 200이다. 일반 `lab-dev/web`은 정지 상태이고 개발 DB는 실행 중이다. 운영 DB에는 `001`–`008`과 공개 프로젝트 10개·글 4편이 있다. [접속 주소와 개발 시작](run-and-operate.md#데스크탑에서-열기)
 
 [임시 운영 홈](https://def-intimate-praise-tab.trycloudflare.com/)과 [변경 기록](https://def-intimate-praise-tab.trycloudflare.com/blog/lab-updates)은 200, 외부 `/login`은 404다. 이전 주소는 응답하지 않아 README는 [GitHub Releases](https://github.com/juhyunk0820/lab/releases/latest)로 연결했다. 운영 웹만 중지하면 터널 주소를 이어 쓰고, 터널이 종료돼 다시 시작되면 새 주소를 확인한다. [실행기와 임시 주소](server-control.md)
 
@@ -501,4 +507,4 @@ AI 펫닥터의 스토어 2개와 공개 개발 기록, Artiv의 FE/BE, Malsami�
 
 ## GitHub README 실행 화면 · 2026-12-07
 
-공개 HTTPS 홈의 소개 화면을 브라우저에서 확인해 [README 실행 화면](../README.md#실행-화면)에 기록했다. 다음 캡처도 공개 HTTPS 화면을 기준으로 갱신한다.
+공개 HTTPS 홈의 소개 화면을 브라우저에서 확인해 [README 실행 화면](../README.md)에 기록했다. 다음 캡처도 공개 HTTPS 화면을 기준으로 갱신한다.

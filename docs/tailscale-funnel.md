@@ -35,7 +35,7 @@ Funnel의 연결용 컨테이너는 기존 공개 게이트웨이의 Docker 네�
    tailscale funnel status
    ```
 
-4. 표시된 공개 URL에서 홈·프로젝트·변경 기록이 200, `/login`·`/admin/logs`·`/admin/catalog`가 404인지 확인한다. 공개 홈의 POST는 405를 기대한다. 데스크탑의 로컬 오너 경로는 [README 주소 표](../README.md#데스크탑에서-열기)를 사용한다.
+4. 표시된 공개 URL에서 홈·프로젝트·변경 기록이 200, `/login`·`/admin/logs`·`/admin/catalog`가 404인지 확인한다. 공개 홈의 POST는 405를 기대한다. 데스크탑의 로컬 오너 경로는 [README 주소 표](run-and-operate.md#데스크탑에서-열기)를 사용한다.
 
 ## 정지와 복구
 
