@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { kisShowcaseEnabled, parseKisShowcase } from "./kis-showcase.ts";
+import { kisShowcaseEnabled, parseKisShowcase, signalCheckShown } from "./kis-showcase.ts";
 import { KIS_SHOWCASE_EXAMPLE } from "./kis-showcase-example.ts";
 
 const clone = value => JSON.parse(JSON.stringify(value));
@@ -39,4 +39,12 @@ test("malformed parts are dropped instead of rendered half-empty", () => {
 test("the showcase is public by default and can be switched off", () => {
   assert.equal(kisShowcaseEnabled(undefined), true);
   assert.equal(kisShowcaseEnabled("off"), false);
+});
+
+test("an unmet reference check shows the comparison that is actually true", () => {
+  const check = { label: "거래량", op: "≥", value: 852551, refLabel: "직전 20일 평균", ref: 897844 };
+  assert.deepEqual(signalCheckShown(check), { op: "<", met: false });
+  assert.deepEqual(signalCheckShown({ ...check, value: 900000 }), { op: "≥", met: true });
+  assert.deepEqual(signalCheckShown({ ...check, op: "↗" }), { op: "↗", met: true });
+  assert.deepEqual(signalCheckShown({ ...check, value: null }), { op: "≥", met: true });
 });

@@ -115,3 +115,17 @@ export function parseKisShowcase(value: unknown): KisShowcase | null {
 export function kisShowcaseEnabled(value = process.env.LAB_KIS_SHOWCASE) {
   return value !== "off";
 }
+
+type SignalCheck = ShowcaseSignal["checks"][number];
+const flipped: Record<string, string> = { ">": "≤", "<": "≥", "≥": "<", "≤": ">" };
+const holds: Record<string, (a: number, b: number) => boolean> = {
+  ">": (a, b) => a > b, "<": (a, b) => a < b, "≥": (a, b) => a >= b, "≤": (a, b) => a <= b,
+};
+
+/** KIS attaches some checks for reference only (volume on a breakout), so a check can be unmet.
+ *  Show the comparison that is actually true instead of the rule's operator. */
+export function signalCheckShown(c: SignalCheck): { op: string; met: boolean } {
+  const test = holds[c.op];
+  if (!test || c.value === null || c.ref === null || test(c.value, c.ref)) return { op: c.op, met: true };
+  return { op: flipped[c.op], met: false };
+}
