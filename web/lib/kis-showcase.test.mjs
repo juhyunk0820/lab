@@ -1,0 +1,42 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { kisShowcaseEnabled, parseKisShowcase } from "./kis-showcase.ts";
+import { KIS_SHOWCASE_EXAMPLE } from "./kis-showcase-example.ts";
+
+const clone = value => JSON.parse(JSON.stringify(value));
+
+test("the example has the server's shape and survives the allow-list unchanged", () => {
+  assert.deepEqual(parseKisShowcase(clone(KIS_SHOWCASE_EXAMPLE)), clone(KIS_SHOWCASE_EXAMPLE));
+});
+
+test("unknown fields never reach the page", () => {
+  const raw = clone(KIS_SHOWCASE_EXAMPLE);
+  raw.signals[0].items[0].held = true;
+  raw.signals[0].items[0].quantity = 10;
+  raw.recommended[0].active[0].strategyId = "secret-strategy-id";
+  raw.recommended[0].active[0].test.amountKrw = 123456789;
+  raw.extra = { nav: 1 };
+  const text = JSON.stringify(parseKisShowcase(raw));
+  for (const secret of ["held", "quantity", "secret-strategy-id", "amountKrw", "123456789", "nav"]) assert.ok(!text.includes(secret), secret);
+});
+
+test("malformed parts are dropped instead of rendered half-empty", () => {
+  const raw = clone(KIS_SHOWCASE_EXAMPLE);
+  raw.signals.push({ market: "JP", day: "2026-12-04", counts: [], items: [] });
+  raw.signals[0].items[0].name = null;
+  raw.signals[0].items[1].side = "hold";
+  raw.scorecards[0].from = "yesterday";
+  raw.recommended[0].active[0].test.curve = Array.from({ length: 500 }, (_, i) => ({ day: "d" + i, s: 100, h: 100 }));
+  const parsed = parseKisShowcase(raw);
+  assert.deepEqual(parsed.signals.map(m => m.market), ["KR", "US"]);
+  assert.equal(parsed.signals[0].items.length, KIS_SHOWCASE_EXAMPLE.signals[0].items.length - 2);
+  assert.deepEqual(parsed.scorecards, []);
+  assert.equal(parsed.recommended[0].active[0].test.curve.length, 120);
+  assert.equal(parseKisShowcase(null), null);
+  assert.equal(parseKisShowcase([]), null);
+});
+
+test("the showcase is public by default and can be switched off", () => {
+  assert.equal(kisShowcaseEnabled(undefined), true);
+  assert.equal(kisShowcaseEnabled("off"), false);
+});

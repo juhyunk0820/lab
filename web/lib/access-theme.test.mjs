@@ -195,9 +195,9 @@ test("item selection, outside pointer and focus departure close a nonmodal navig
     assert.equal(state.panel.hidden, true);
   }
   state.menu.dispatch("click");
-  state.panel.dispatch("click", { target: state.links[3] });
+  state.panel.dispatch("click", { target: state.links[4] });
   assert.equal(state.panel.hidden, true);
-  assert.equal(state.links[3].attrs["aria-current"], "location", "same-page Next anchors activate immediately");
+  assert.equal(state.links[4].attrs["aria-current"], "location", "same-page Next anchors activate immediately");
   state.window.location.hash = "#github-activity";
   state.window.dispatch("hashchange");
   assert.equal(state.links[0].attrs["aria-current"], undefined);
@@ -205,12 +205,12 @@ test("item selection, outside pointer and focus departure close a nonmodal navig
   assert.equal(state.window.lastScroll.top, 0);
   assert.equal(state.window.location.hash, "");
   assert.equal(state.links[0].attrs["aria-current"], "page");
-  assert.equal(state.links[3].attrs["aria-current"], undefined);
+  assert.equal(state.links[4].attrs["aria-current"], undefined);
   state.window.location.pathname = "/projects/example";
   state.window.location.hash = "";
   state.window.dispatch("popstate");
   assert.equal(state.links[1].attrs["aria-current"], "page");
-  assert.equal(state.links[3].attrs["aria-current"], undefined);
+  assert.equal(state.links[4].attrs["aria-current"], undefined);
 });
 
 test("controller cleanup supports route changes and React strict reinstallation without duplicate listeners", async () => {
@@ -264,7 +264,7 @@ test("location changes close an open panel and focus departure preserves the new
   state.window.location.hash = "#github-activity";
   state.window.dispatch("hashchange");
   assert.equal(state.panel.hidden, true);
-  assert.equal(state.links[3].attrs["aria-current"], "location");
+  assert.equal(state.links[4].attrs["aria-current"], "location");
   state.menu.dispatch("click");
   const field = {};
   state.document.activeElement = field;
@@ -307,6 +307,8 @@ test("login is available in anonymous SSR on every host while management stays o
   assert.ok(owner.includes('href="/admin/logs" aria-current="page"'));
   assert.ok(!owner.includes('id="studio-login"'));
   assert.equal(activeStudioItem("/blog/example"), "blog");
+  assert.equal(activeStudioItem("/projects/kis-signals"), "trading");
+  assert.equal(activeStudioItem("/projects/kis-ai-trading"), "projects");
   assert.equal(activeStudioItem("/projects-other"), null);
   assert.equal(activeStudioItem("/", "#github-activity"), "github");
   assert.equal(activeStudioItem("/admin/logs"), "logs");
@@ -317,8 +319,8 @@ test("owner disclosure starts closed, marks only the current management child, a
   const state = browser((await output("/admin/logs")).scripts, new Map(), false, { isOwner: true, pathname: "/admin/logs" });
   assert.equal(state.management.open, false);
   assert.equal(state.activity.open, false);
-  assert.equal(state.links[4].attrs["aria-current"], undefined);
-  assert.equal(state.links[5].attrs["aria-current"], "page");
+  assert.equal(state.links[5].attrs["aria-current"], undefined);
+  assert.equal(state.links[6].attrs["aria-current"], "page");
   for (const target of [state.managementSummary, state.logoutButton]) {
     state.menu.dispatch("click");
     target.focus();

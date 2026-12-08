@@ -2,6 +2,30 @@
 
 기준일: 2026-12-08 (Asia/Seoul).
 
+## 시그널·전략 공개 페이지와 메일 주소 · 2026-12-08
+
+- 사용자 요청: 메일 주소 공개, KIS AI 트레이딩의 시그널·전략을 보여 주는 공개 공간.
+- `/projects/kis-signals` (메뉴 "시그널·전략"): 오늘의 시그널(국내·미국, 매수·매도 필터, 신호 근거), 신호 성적표(1년), 추천 전략(학습·검증 곡선, 보유 비교, 통과 기준, 추천 뒤 성과, 최근 강등 사유), KIS가 하는 일.
+- 데이터는 kis-ai-trading `GET /api/lab/desk`의 `showcase` 필드(kis-ai-trading PR #71)를 기존 토큰·5분 캐시로 읽습니다. 계좌 부분은 계속 `LAB_KIS_DESK` 기본 owner, 쇼케이스는 시장 데이터라 기본 공개이며 `LAB_KIS_SHOWCASE=off`로 끕니다. 서버가 없거나 #71 배포 전이면 "예시 화면" 안내와 함께 지어낸 값을 보여 줍니다.
+- 홈 히어로에 "메일 보내기", 푸터에 메일 주소를 넣었습니다 (`CONTACT_EMAIL`).
+- 확인: 로컬 PostgreSQL 16에서 KIS `scanSignals`→`runRecommendations`→`labDesk()`로 만든 실제 응답을 Lab 파서가 손실 없이 읽고 `/trading`이 라이브 모드로 그려짐. 예시 모드 라이트·다크·390px 화면 확인. Lab 소스 시험 97개, typecheck, check:content 통과.
+- 주소를 `/trading`이 아니라 `/projects/kis-signals`로 둔 이유: 공개 게이트웨이(`ops/public-preview.conf`)가 `/`, `/projects/<slug>`, `/blog/<slug>`와 `_next/static`만 넘기고, 게이트웨이 변경은 자동 배포가 거절하는 수동 인프라 릴리스라서입니다. 카탈로그 읽기 모드에서 이 주소는 `proxy.ts` 재작성 예외입니다.
+- 카탈로그 읽기 모드의 `/projects`·`/blog`는 Pages Router(`pages/_app.tsx`)로 그려서 `pretendard.css`·`bright-lab.css`를 그쪽에도 넣었습니다.
+- 알려진 문제: 같은 게이트웨이가 `/fonts/`를 막아 공개 주소에서는 Pretendard 대신 시스템 글꼴이 보입니다(로컬 13180은 정상). 고치려면 게이트웨이 허용 목록에 글꼴 경로를 더하는 수동 인프라 릴리스가 필요합니다.
+- 다음: KIS PR #71 → main 배포 후 운영 시그널·전략 페이지가 라이브로 바뀌는지 확인. 프로젝트 상세 링크는 운영 DB 카탈로그에서만 보입니다.
+
+## 밝은 실험실 디자인과 다크 모드 · 2026-12-08
+
+공개 사이트를 캔버스 시안 "밝은 실험실" 규칙으로 바꿨다(브랜치 `feat/lab-bright-lab-redesign`). 색은 [silver.css](../web/app/silver.css)의 변수 한 벌을 라이트·다크 두 값으로 두고, 기존 변수 이름(`--paper`, `--edge` 등)은 그대로 써서 모든 페이지가 새 색을 받는다. 다크 모드는 기존 전환 버튼과 저장 키(`silver-a-theme`)를 그대로 쓴다. 처음 방문은 라이트이며, 기기 설정을 따르게 하는 것은 기존 시험(`prefers-color-scheme` 금지)과 충돌하므로 이번에는 하지 않았다.
+
+- 글꼴: Pretendard 가변 글꼴(OFL)의 동적 서브셋 92개를 [public/fonts/pretendard](../web/public/fonts/pretendard)에 직접 넣었다. 오너 HTML 화면은 CSP 때문에 시스템 글꼴을 쓴다.
+- 로고: 7안 분자 아이콘을 머리글 마크(`STUDIO_MARK`)와 [icon.svg](../web/public/icon.svg)에 썼다. 메뉴의 "스튜디오"는 "홈"으로 바꿨다.
+- 홈: 그라데이션 히어로와 서버 상태 카드, 대표 프로젝트 3개(누르면 아래에서 요약 창이 떠오르고 "상세 보기"로 이동, 호버·포커스 시 그라데이션 테두리), 다른 프로젝트, 기술·걸어온 길, GitHub 기여, 최근 작업 기록·커밋, 서버 현황 띠. 서버 상태는 배포 기록 스냅숏과 카탈로그 운영 배지만 쓰며, 값이 없으면 불러오지 못했다고 표시한다.
+- 목록·상세·작업 기록·Lab 업데이트는 같은 변수와 [bright-lab.css](../web/app/bright-lab.css)의 카드·버튼·배지 규칙을 받는다. 오너 관리 화면은 색 변수만 맞췄다.
+- 배포 후 점검 스크립트의 홈 소개 문구 기대값을 새 소개로 바꿨다.
+
+검증: 소스 시험 93개와 파이프라인·변경 기록 시험 25개, 콘텐츠·운영 시험 16개, 타입 검사, `check:content`, `next build`를 통과했다. 로컬 개발 서버(Git 카탈로그)에서 1280px·390px, 라이트·다크로 홈·요약 창·모바일 메뉴·프로젝트 목록·상세·작업 기록·Lab 업데이트·로그인 화면을 확인했다. 운영 카탈로그(KIS 카드 포함)와 배포 기록 스냅숏이 있는 상태의 화면, 운영 반영은 아직 확인하지 않았다. 남은 일: 머리글 안의 가로 메뉴(현재는 펼침 메뉴 유지), KIS 시그널 공개 페이지, 홈 메일 버튼(공개 여부 미정).
+
 ## README 외부 소개용 재구성과 KIS 소개 연결 · 2026-12-08
 
 루트 README를 방문자용 소개(무엇을 하는 Lab인지, 대표 프로젝트 KIS AI Trading, Lab 기능 표)로 다시 쓰고, 데스크탑 주소·개발 스택·오너 등록·감시 같은 운영 절차는 [Lab 실행과 운영](run-and-operate.md)으로 옮겼다. 기존 문서의 `README.md#데스크탑에서-열기` 링크는 새 문서로 바꿨다. 생성 구간(`lab:latest-release`)은 그대로이며 `ops/changelog/generate.mjs --check`가 통과한다.

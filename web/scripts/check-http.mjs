@@ -20,7 +20,7 @@ async function publicPage(path, status = 200) {
   }
   for (const marker of canaries) assert(!body.includes(marker), `${path}: unpublished fixture leaked`);
   if (path === "/") {
-    assert(/Full[ -]Stack Developer|풀스택 개발자/i.test(body), "studio introduces the full-stack developer");
+    assert(body.includes("사용자 중심의 프로덕트를 만들고 배포하는 개발자"), "home introduces the Lab owner");
     assert(!body.includes('data-owner-home="true"') && !body.includes('href="/admin"'), "anonymous home exposes no admin navigation");
     assert.match(response.headers.get("cache-control"), /no-store/);
     assert(body.includes('href="/projects"') && body.includes('href="/blog"'), "home exposes public navigation");
@@ -38,6 +38,8 @@ assert.equal(releaseCard.status, 200);
 assert.match(releaseCard.headers.get("content-type") ?? "", /^image\/svg\+xml/);
 assert.match(await releaseCard.text(), /<svg[^>]+xmlns=/);
 console.log("200 /blog/lab-release-card (public, bounded SVG)");
+const trading = await publicPage("/projects/kis-signals");
+assert(trading.includes("오늘의 시그널") && trading.includes("신호 성적표") && trading.includes("추천 전략"), "trading showcase sections exist");
 const projects = await publicPage("/projects");
 const blog = await publicPage("/blog");
 assert(blog.includes('id="development"') && blog.includes('id="stories"'), "story category anchors exist");
