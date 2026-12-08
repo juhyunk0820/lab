@@ -2,6 +2,15 @@
 
 기준일: 2026-12-04 (Asia/Seoul).
 
+## KIS 운용 데스크 웹 링크·앱 다운로드 · 2026-12-08
+
+`/projects/kis-ai-trading`의 운용 데스크 아래에 **운용 데스크 열기** 카드 두 개를 추가했다([KisDeskAccess.tsx](../web/components/catalog/KisDeskAccess.tsx)). 주소는 [kis-desk-access.ts](../web/lib/kis-desk-access.ts)에 고정했다.
+
+- **웹에서 열기**: 오너 웹 `https://juhkang-lab.tail85afb5.ts.net:9444/`. Tailscale Serve(Tailnet 전용)라 공개 방문자는 열 수 없으며 카드에 "운영자 전용"으로 표시한다. 링크만 둘 뿐 Lab이 오너 기능을 대신 노출하지 않는다.
+- **Windows 앱 받기**: kis-ai-trading의 롤링 릴리스 `desktop-latest`의 `TradingDesk-Windows-x64.zip`(main 빌드마다 덮어씀, kis-ai-trading PR #36). #36이 main에 들어가고 첫 main 빌드가 끝나기 전에는 404다.
+
+로컬 개발 서버에서 데스크톱·모바일 폭 렌더링과 타입 검사를 확인했다. 운영 반영은 별도 배포 단계다.
+
 ## KIS 운용 데스크 실제 모의계좌 연결 · 2026-12-08
 
 `/projects/kis-ai-trading`의 운용 데스크가 거래 서버의 공개 요약(`GET /api/lab/desk`, kis-ai-trading PR #34)을 읽도록 했다. 오너가 정한 공개 범위는 **금액·수량·가격 없이 누적 수익률(%), 자산 비중(%), 체결 방향, 전략 성적표, 발행 보고서 제목**이며 모든 값은 한국 시간 전날 마감 기준이다. 서버가 5분마다 조회해 캐시하고, 거래 서버가 응답하지 않으면 30분까지 직전 값을 쓰다가 합성 데모로 돌아간다. 키는 기존 보고서 조회 토큰(`kis_report_reader`)을 그대로 쓴다.
