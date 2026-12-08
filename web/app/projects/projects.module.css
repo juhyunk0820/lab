@@ -1,27 +1,28 @@
 .page { padding-bottom: 20px; }
-.intro { display: grid; gap: 10px; padding: 8px 0 20px; max-width: 76ch; }
-.intro > p:not(:global(.meta)) { color: var(--muted); line-height: 1.85; }
+.intro { display: grid; gap: 12px; margin: -24px calc(50% - 50vw) 40px; padding: 40px calc(50vw - 50%) 56px; background: var(--pagehero); }
+.intro > * { max-width: 76ch; }
+.intro > p:not(:global(.meta)) { color: var(--body); font-size: 17px; line-height: 1.75; }
 .related { margin-top: 26px; scroll-margin-top: 24px; }
 .sectionHeading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 16px; }
-.empty { padding: 22px 0; border-top: 1px solid var(--edge); color: var(--muted); font-size: 14px; }
-.detailGrid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 26px; align-items: start; margin-top: 6px; }
+.empty { padding: 24px 0; border-top: 1px solid var(--edge); color: var(--muted); font-size: 15px; }
+.detailGrid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 48px; align-items: start; margin-top: 6px; }
 .detailGrid > * { min-width: 0; }
 .content > section:first-child > h2 { margin-top: 0; }
-.content > section + section { margin-top: 28px; }
-.projectInfo { display: grid; gap: 18px; border: 1px solid var(--edge); border-radius: 4px; padding: 18px; background: var(--paper); font-size: 13px; }
-.projectInfo h2 { font-size: 15px; margin-bottom: -10px; }
+.content > section + section { margin-top: 40px; }
+.projectInfo { position: sticky; top: 96px; display: grid; gap: 20px; border: 1px solid var(--edge); border-radius: var(--radius-xl); padding: 24px; background: var(--paper); box-shadow: var(--shadow-card); font-size: 15px; }
+.projectInfo h2 { font-size: 17px; margin-bottom: -8px; }
 .projectInfo dl { display: grid; gap: 14px; margin: 0; }
 .projectInfo dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; }
 .projectInfo dt { color: var(--muted); }
 .projectInfo dd { margin: 0; }
-.projectInfo > a, .backLink { text-decoration: underline; text-underline-offset: 4px; }
-.visual { display: grid; place-items: center; min-height: 110px; background: linear-gradient(145deg,var(--paper),var(--b),var(--paper)); }
+.projectInfo > a, .backLink { color: var(--brand-ink); font-weight: 600; }
+.visual { display: grid; place-items: center; min-height: 110px; overflow: hidden; border-radius: var(--radius-lg); background: var(--band); }
 .visual > svg { width: 100%; max-height: 180px; }
 .backLink { display: inline-block; margin-top: 18px; font-size: 14px; }
-.bottomNav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; padding-top: 18px; margin-top: 28px; border-top: 1px solid var(--edge); font-size: 13px; }
+.bottomNav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; padding-top: 24px; margin-top: 56px; border-top: 1px solid var(--edge); font-size: 15px; }
 @media (max-width: 720px) {
   .detailGrid { grid-template-columns: minmax(0, 1fr); gap: 30px; }
-  .projectInfo { grid-row: 1; gap: 16px; }
+  .projectInfo { position: static; grid-row: 1; gap: 16px; }
   .visual { min-height: 110px; }
   .visual > svg { max-height: 130px; }
   .intro { padding-bottom: 22px; }

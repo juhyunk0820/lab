@@ -28,8 +28,7 @@ export function ProjectView({ project, projects, notes: catalogNotes, trading = 
   const notes = catalogNotes.filter((note) => note.projectId === project.id);
   const sourceUrl = getPortfolioSourceUrl(project.sourceUrl);
   return <article className={styles.page}>
-    <div className="crumb"><Link href="/projects">프로젝트</Link> / {project.title}</div>
-    <header className={styles.intro}><div className="project-title-meta"><p className="meta">{projectKindLabels[project.kind ?? "personal"]}</p>{(project.clientOwnedCode || project.sourceVisibility === "private") && <PrivateCodeBadge clientOwned={project.clientOwnedCode} />}</div><h1>{project.title}</h1><p>{project.summary}</p></header>
+    <header className={styles.intro}><div className="crumb"><Link href="/projects">프로젝트</Link> / {project.title}</div><div className="project-title-meta"><p className="meta">{projectKindLabels[project.kind ?? "personal"]}</p>{(project.clientOwnedCode || project.sourceVisibility === "private") && <PrivateCodeBadge clientOwned={project.clientOwnedCode} />}</div><h1>{project.title}</h1><p>{project.summary}</p></header>
     {project.slug === "kis-ai-trading" && <><KisDeskDemo live={kisDesk} preview={kisDeskPreview} /><KisDeskAccess /><KisChatEvidence /></>}
     {project.slug === PERSONAL_TRADING_SLUG && (tradingPublicationEnabled || !trading ?
       <TradingDashboard initial={tradingPublication} refresh={tradingPublicationEnabled} /> : <>

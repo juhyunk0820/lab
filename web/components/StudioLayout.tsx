@@ -11,7 +11,7 @@ export function StudioLayout({ children, owner, catalogEditor, catalogRead }: {
       <SiteHeader isOwner={Boolean(owner)} owner={owner} catalogEditor={catalogEditor} catalogRead={catalogRead} />
       <div className="site-content">
         <main id="main">{children}</main>
-        <footer className="site-footer"><div><a className="footer-name" href="/">강주현의 Lab</a><p>프로젝트와 만드는 과정의 기록.</p></div><div className="footer-links"><a href="https://github.com/juhyunk0820" target="_blank" rel="noreferrer">GitHub<span className="sr-only"> (새 탭)</span></a><a href="https://juhyunkang-portfolio.notion.site/" target="_blank" rel="noreferrer">포트폴리오<span className="sr-only"> (새 탭)</span></a><a href="/#about">소개</a><a href="/blog/lab-updates">변경 기록</a></div></footer>
+        <footer className="site-footer"><div><a className="footer-name" href="/">Juhkang Lab</a><p>강주현의 Lab은 집의 Windows 데스크탑에서 돌아갑니다.</p></div><div className="footer-links"><a href="https://github.com/juhyunk0820" target="_blank" rel="noreferrer">GitHub<span className="sr-only"> (새 탭)</span></a><a href="https://juhyunkang-portfolio.notion.site/" target="_blank" rel="noreferrer">노션 포트폴리오<span className="sr-only"> (새 탭)</span></a><a href="/blog/lab-updates">Lab 업데이트</a></div></footer>
       </div>
     </div>
   </>;

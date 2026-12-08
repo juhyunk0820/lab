@@ -19,7 +19,7 @@ for (const path of roots) {
   assert.match(response.headers.get("cache-control") ?? "", /no-store/, `${path}: anonymous and owner pages must not share a cache`);
   if (path === "/") html = text;
 }
-assert(html.includes("앱부터 서버까지 확장하는 풀스택 개발자"), "expected studio introduction missing; confirm the deployed release");
+assert(html.includes("사용자 중심의 프로덕트를 만들고 배포하는 개발자"), "expected Lab introduction missing; confirm the deployed release");
 assert(html.includes('id="github-activity"'), "public commit section missing");
 const assets = [...new Set([...html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+?\.(?:js|css))"/g)].map(match => match[1]))];
 assert(assets.length > 1, "no application assets found");

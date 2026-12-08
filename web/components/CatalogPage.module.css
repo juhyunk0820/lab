@@ -1,13 +1,13 @@
 .catalog { padding-bottom: 24px; }
-.intro { padding-block: 16px 24px; display: grid; gap: 10px; }
-.intro p { color: var(--muted); max-width: 65ch; }
+.intro { display: grid; gap: 12px; margin: -24px calc(50% - 50vw) 0; padding: 40px calc(50vw - 50%) 56px; background: var(--pagehero); }
+.intro p { color: var(--body); max-width: 65ch; font-size: 17px; }
 .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
-.tabs a { display: inline-flex; gap: 10px; align-items: center; min-height: 42px; padding: 7px 15px; border: 1px solid var(--edge); border-radius: 24px; font-size: 13px; }
+.tabs a { display: inline-flex; gap: 10px; align-items: center; min-height: 40px; padding: 0 16px; border: 1px solid var(--edge-strong); border-radius: 999px; background: var(--paper); font-size: 15px; }
 .tabs a { transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease; }
-.tabs a:is(:hover,:focus-visible) { background: var(--interactive-surface); border-color: var(--interactive-edge); box-shadow: 0 3px 10px #0000000b; text-decoration: none; }
+.tabs a:is(:hover,:focus-visible) { background: var(--interactive-surface); border-color: var(--interactive-edge); border-color: var(--brand-ink); color: var(--brand-ink); box-shadow: none; text-decoration: none; }
 @media (prefers-reduced-motion: reduce) { .tabs a { transition: none; } }
 .tabs span,.heading span,.empty { color: var(--muted); }
-.group { margin-top: clamp(28px,4vw,48px); scroll-margin-top: 14px; }
-.heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-.heading span { font-size: 12px; font-variant-numeric: tabular-nums; }
-.empty { padding: 18px; background: var(--paper); border-radius: 8px; }
+.group { margin-top: clamp(48px,6vw,72px); scroll-margin-top: 96px; }
+.heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
+.heading span { font-size: 14px; font-variant-numeric: tabular-nums; }
+.empty { padding: 24px; background: var(--paper); border: 1px solid var(--edge); border-radius: var(--radius-xl); }

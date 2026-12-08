@@ -4,11 +4,13 @@ import { StudioLayout } from "@/components/StudioLayout";
 import { getOwnerSession, ownerMenuView } from "@/lib/access";
 import { STUDIO_THEME_INIT, STUDIO_SHELL_CSS } from "@/lib/studio-shell";
 import { catalogReadEnabled } from "@/lib/catalog-mode";
+import "./pretendard.css";
 import "./silver.css";
+import "./bright-lab.css";
 
 export const metadata: Metadata = {
   title: { default: "Juhkang Lab", template: "%s · Juhkang Lab" },
-  description: "강주현의 프로젝트와 만드는 과정의 기록. 앱에서 웹과 홈서버까지 이어가는 개인 작업실입니다.",
+  description: "사용자 중심의 프로덕트를 만들고 배포하는 개발자 강주현의 Lab. 집의 홈 서버에서 직접 운영하는 프로젝트와 서비스를 볼 수 있습니다.",
   icons: { icon: "/icon.svg" },
 };
 
