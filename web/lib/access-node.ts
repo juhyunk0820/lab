@@ -76,6 +76,16 @@ export async function getOwnerAuthState(): Promise<"configured" | "not-configure
   return await loadConfig() ? "configured" : "not-configured";
 }
 
+/**
+ * Whether this request reached the app on a configured owner origin, so a login link can work.
+ * The public gateway always forwards Host "localhost", which never equals a configured origin,
+ * so public visitors are not offered a /login link that the gateway answers with 404.
+ */
+export async function ownerLoginReachable(host: string | null): Promise<boolean> {
+  const config = await loadConfig();
+  return Boolean(config && host && config.origins.some(value => new URL(value).host === host));
+}
+
 /** Match the configured loopback origin against the actual Host header. */
 export async function matchesOwnerLoopback(request: Request, requiredOrigin?: string): Promise<boolean> {
   const config = await loadConfig();

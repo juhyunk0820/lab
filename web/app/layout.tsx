@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { StudioLayout } from "@/components/StudioLayout";
-import { getOwnerSession, ownerMenuView } from "@/lib/access";
+import { getOwnerSession, ownerLoginReachable, ownerMenuView } from "@/lib/access";
 import { STUDIO_THEME_INIT, STUDIO_SHELL_CSS } from "@/lib/studio-shell";
 import { catalogReadEnabled } from "@/lib/catalog-mode";
 import "./pretendard.css";
@@ -21,11 +21,13 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const owner = ownerMenuView(await getOwnerSession((await headers()).get("cookie")));
+  const requestHeaders = await headers();
+  const owner = ownerMenuView(await getOwnerSession(requestHeaders.get("cookie")));
+  const loginLink = await ownerLoginReachable(requestHeaders.get("host"));
   return <html lang="ko" data-theme="light" suppressHydrationWarning>
     <head><script dangerouslySetInnerHTML={{ __html: themeInit }} /><style data-studio-shell dangerouslySetInnerHTML={{ __html: STUDIO_SHELL_CSS }} /></head>
     <body>
-      <StudioLayout owner={owner} catalogEditor={process.env.LAB_CATALOG_EDITOR === "1"}
+      <StudioLayout owner={owner} loginLink={loginLink} catalogEditor={process.env.LAB_CATALOG_EDITOR === "1"}
         catalogRead={catalogReadEnabled()}>{children}</StudioLayout>
     </body>
   </html>;

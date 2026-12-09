@@ -18,7 +18,7 @@ const compiled = ts.transpileModule(source, {
 
 const syntheticOwner = { id: "menu-test-owner", csrf: "synthetic-logout-token" };
 
-function publicHeader(pathname, isOwner, owner = null, pendingTargets = []) {
+function publicHeader(pathname, isOwner, owner = null, pendingTargets = [], loginLink = undefined) {
   const exports = {};
   const imports = {
     react,
@@ -37,7 +37,7 @@ function publicHeader(pathname, isOwner, owner = null, pendingTargets = []) {
     assert.ok(name in imports, `unexpected header dependency: ${name}`);
     return imports[name];
   } }, { timeout: 100 });
-  return renderToStaticMarkup(createElement(exports.SiteHeader, { isOwner, owner }));
+  return renderToStaticMarkup(createElement(exports.SiteHeader, { isOwner, owner, ...(loginLink === undefined ? {} : { loginLink }) }));
 }
 
 function menu(html) {
@@ -68,6 +68,15 @@ test("HTML route-handler destinations use native anchors while public pages reta
       assert.ok(html.includes(`href="${href}"`));
     }
   }
+});
+
+test("the public gateway's visitors get no login link that would answer 404", () => {
+  const publicVisitor = publicHeader("/", false, null, [], false);
+  assert.ok(!publicVisitor.includes('href="/login"'));
+  assert.ok(!publicVisitor.includes('class="studio-menu-account"'));
+  assert.ok(publicHeader("/", false, null, [], true).includes('id="studio-login"'));
+  const owner = publicHeader("/", true, syntheticOwner, [], false);
+  assert.ok(owner.includes('action="/logout"'), "a signed-in owner still sees logout");
 });
 
 test("only the trusted owner boolean exposes management, even on a spoofed owner URL", () => {
