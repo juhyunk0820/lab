@@ -16,7 +16,7 @@ export type FeaturedProject = {
   links: FeaturedLink[];
 };
 
-/** Home cards open a summary sheet that rises from the bottom; the full story lives on the detail page. */
+/** Home cards open a centered summary modal; the full story lives on the detail page. */
 export function FeaturedProjects({ projects }: { projects: FeaturedProject[] }) {
   const [open, setOpen] = useState<string | null>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
@@ -27,7 +27,16 @@ export function FeaturedProjects({ projects }: { projects: FeaturedProject[] }) 
   useEffect(() => {
     if (!current) return;
     panel.current?.focus();
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") close(); };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { close(); return; }
+      if (event.key !== "Tab" || !panel.current) return;
+      // Keep keyboard focus inside the open modal.
+      const items = [...panel.current.querySelectorAll<HTMLElement>("a[href], button:not([disabled])")];
+      if (items.length === 0) return;
+      const first = items[0], last = items[items.length - 1], active = document.activeElement;
+      if (event.shiftKey && (active === first || active === panel.current)) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && active === last) { event.preventDefault(); first.focus(); }
+    };
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKey);
