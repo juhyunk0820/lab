@@ -19,6 +19,7 @@ type Props = {
   data: CatalogData;
   slug: string;
   owner: StudioOwnerView | null;
+  loginLink: boolean;
   editor: boolean;
   trading: TradingSnapshot | null;
   tradingStale: boolean;
@@ -34,13 +35,14 @@ export const getServerSideProps: GetServerSideProps<Props> = async ({ query, req
   const { group, slug = "" } = query;
   if (!catalogReadEnabled() || typeof slug !== "string" || (group !== "projects" && group !== "blog")) return { notFound: true };
   const { getPublicCatalog } = await import("@/lib/public-catalog-node");
-  const { getOwnerSession, ownerMenuView } = await import("@/lib/access-node");
-  const [snapshot, session] = await Promise.all([getPublicCatalog(), getOwnerSession(req.headers.cookie ?? null)]);
+  const { getOwnerSession, ownerLoginReachable, ownerMenuView } = await import("@/lib/access-node");
+  const [snapshot, session, loginLink] = await Promise.all([getPublicCatalog(), getOwnerSession(req.headers.cookie ?? null),
+    ownerLoginReachable(req.headers.host ?? null)]);
   res.setHeader("Cache-Control", "private, no-store, max-age=0");
   res.setHeader("Vary", "Cookie");
   const props: Props = {
     result: group === "projects" ? (slug ? "project" : "projects") : (slug ? "note" : "blog"),
-    data: empty, slug, owner: ownerMenuView(session), editor: process.env.LAB_CATALOG_EDITOR === "1",
+    data: empty, slug, owner: ownerMenuView(session), loginLink, editor: process.env.LAB_CATALOG_EDITOR === "1",
     trading: null, tradingStale: false, tradingPublication: null, tradingPublicationEnabled: false, kisDesk: null, kisDeskPreview: false,
   };
   if (!snapshot.available) {
@@ -70,14 +72,14 @@ export const getServerSideProps: GetServerSideProps<Props> = async ({ query, req
   return { props };
 };
 
-export default function CatalogDocumentPage({ result, data, slug, owner, editor, trading, tradingStale,
+export default function CatalogDocumentPage({ result, data, slug, owner, loginLink, editor, trading, tradingStale,
   tradingPublication, tradingPublicationEnabled, kisDesk, kisDeskPreview }: Props) {
   const project = result === "project" ? data.projects.find(item => item.slug === slug) : undefined;
   const note = result === "note" ? data.notes.find(item => item.slug === slug) : undefined;
   const title = project?.title ?? note?.title ?? (result === "projects" ? "프로젝트" : result === "blog" ? "최근 작업 기록"
     : result === "missing" ? "페이지를 찾을 수 없습니다" : "카탈로그를 잠시 볼 수 없습니다");
   const description = project?.summary ?? note?.summary;
-  return <StudioLayout owner={owner} catalogEditor={editor} catalogRead>
+  return <StudioLayout owner={owner} loginLink={loginLink} catalogEditor={editor} catalogRead>
     <Head><title>{`${title} · Juhkang Lab`}</title>{description && <meta name="description" content={description} />}</Head>
     {project ? <ProjectView project={project} {...data} trading={trading} tradingStale={tradingStale}
       tradingPublication={tradingPublication} tradingPublicationEnabled={tradingPublicationEnabled}
