@@ -11,6 +11,7 @@ import { localStatusLabels, projectKindLabels } from "@/lib/content-display";
 import { getProjectLinkUrl, projectLinkLabels } from "@/lib/project-links";
 import type { PublicProject } from "@/lib/content";
 import { CONTACT_EMAIL } from "@/lib/studio-shell";
+import { projectTile } from "@/lib/project-tile";
 
 const FEATURED = ["kis-ai-trading", "home-lab", "ai-petdoctor"];
 const STACK = [
@@ -38,7 +39,7 @@ function toFeatured(project: PublicProject): FeaturedProject {
   return {
     slug: project.slug, title: project.title, line: project.cardSummary ?? project.summary, summary: project.summary,
     kind: project.kind ? projectKindLabels[project.kind] : "프로젝트", period: project.period, role: project.role,
-    tags: project.tags, links: linksOf(project),
+    tags: project.tags, links: linksOf(project), tile: projectTile(project.title, project.coverPhoto),
   };
 }
 
