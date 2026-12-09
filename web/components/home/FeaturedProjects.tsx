@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import styles from "./Home.module.css";
+import type { ProjectTile } from "@/lib/project-tile";
 
 export type FeaturedLink = { label: string; url: string };
 export type FeaturedProject = {
@@ -14,7 +15,14 @@ export type FeaturedProject = {
   role?: string;
   tags: string[];
   links: FeaturedLink[];
+  tile: ProjectTile;
 };
+
+/** The project's cover photo when one is published, otherwise the title's first letter. */
+function Tile({ tile }: { tile: ProjectTile }) {
+  if (tile.kind === "letter") return <span className={styles.iconTile} aria-hidden="true">{tile.letter}</span>;
+  return <span className={styles.iconTile} data-photo={tile.wide ? "wide" : "whole"} aria-hidden="true"><img src={tile.src} alt="" width={60} height={60} decoding="async" /></span>;
+}
 
 /** Home cards open a centered summary modal; the full story lives on the detail page. */
 export function FeaturedProjects({ projects }: { projects: FeaturedProject[] }) {
@@ -46,7 +54,7 @@ export function FeaturedProjects({ projects }: { projects: FeaturedProject[] }) 
   return <>
     <div className={styles.featuredGrid}>{projects.map(project => <article className={styles.featured} key={project.slug}>
       <button type="button" className={styles.featuredOpen} aria-haspopup="dialog" onClick={event => { opener.current = event.currentTarget; setOpen(project.slug); }}>
-        <span className={styles.iconTile} aria-hidden="true">{project.title.slice(0, 1)}</span>
+        <Tile tile={project.tile} />
         <span className={styles.featuredTitle}>{project.title}</span>
         <span className={styles.featuredLine}>{project.line}</span>
         <span className="sr-only">요약 보기</span>
@@ -58,7 +66,7 @@ export function FeaturedProjects({ projects }: { projects: FeaturedProject[] }) 
       <div ref={panel} className={styles.sheet} role="dialog" aria-modal="true" aria-labelledby="featured-sheet-title" tabIndex={-1}>
         <div className={styles.sheetBody}>
           <div className={styles.sheetHead}>
-            <span className={styles.iconTile} aria-hidden="true">{current.title.slice(0, 1)}</span>
+            <Tile tile={current.tile} />
             <div className={styles.sheetTitleBox}><p className={styles.sheetKind}>{current.kind}</p><h3 id="featured-sheet-title" className={styles.sheetTitle}>{current.title}</h3></div>
             <button type="button" className={styles.sheetClose} onClick={close}>닫기</button>
           </div>

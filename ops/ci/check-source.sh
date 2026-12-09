@@ -39,5 +39,6 @@ node --test \
   "$context/lib/release-notes.test.mjs" \
   "$context/lib/kis-desk.test.mjs" \
   "$context/lib/kis-showcase.test.mjs" \
+  "$context/lib/project-tile.test.mjs" \
   ops/trading/refresh-performance.test.mjs
 printf '%s\n' 'PASS: application source checks; container checks are a separate planned job.'
