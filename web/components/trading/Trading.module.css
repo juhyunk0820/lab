@@ -110,6 +110,9 @@
 .feature ul { display: grid; gap: 10px; margin: 0; padding-left: 18px; color: var(--body); font-size: 15px; }
 .stack { margin: 0; color: var(--muted); font-size: 14px; }
 
+/* Hidden on wide screens; the phone rules below turn them on, so they must come first. */
+.moreSignals { display: none; justify-content: center; margin-top: 16px; }
+.scrollHint { display: none; margin: 0 0 8px; color: var(--muted); font-size: 13px; }
 @media (max-width: 640px) {
   .page { gap: 44px; }
   .controls { align-items: stretch; }
@@ -120,8 +123,6 @@
   .moreSignals { display: flex; }
   .scrollHint { display: block; }
 }
-.moreSignals { display: none; justify-content: center; margin-top: 16px; }
-.scrollHint { display: none; margin: 0 0 8px; color: var(--muted); font-size: 13px; }
 /* Keep the row label in view while a wide table scrolls sideways. */
 .scoreTable th[scope="row"],.partTable th[scope="row"],.scoreTable thead th:first-child,.partTable thead th:first-child { position: sticky; left: 0; z-index: 1; }
 .scoreTable th[scope="row"],.partTable th[scope="row"] { background: var(--paper); box-shadow: 1px 0 0 var(--edge); }
