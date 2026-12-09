@@ -18,6 +18,7 @@ export function SignalBoard({ signals }: { signals: KisShowcase["signals"] }) {
   const markets = signals.filter(m => m.day !== null || m.items.length > 0);
   const [market, setMarket] = useState<Market>(markets[0]?.market ?? "KR");
   const [filter, setFilter] = useState<Filter>("all");
+  const [expanded, setExpanded] = useState(false);
   const current = markets.find(m => m.market === market) ?? markets[0];
   if (!current) return <p className={styles.empty}>아직 계산한 신호가 없습니다. 일봉이 60거래일 넘게 쌓인 종목부터 계산합니다.</p>;
   const total = current.counts.reduce((sum, c) => sum + c.n, 0);
@@ -31,10 +32,10 @@ export function SignalBoard({ signals }: { signals: KisShowcase["signals"] }) {
     <div className={styles.controls}>
       {markets.length > 1 && <div className={styles.segment} role="group" aria-label="시장">
         {markets.map(m => <button key={m.market} type="button" aria-pressed={m.market === current.market}
-          onClick={() => { setMarket(m.market); setFilter("all"); }}>{marketLabels[m.market]}</button>)}
+          onClick={() => { setMarket(m.market); setFilter("all"); setExpanded(false); }}>{marketLabels[m.market]}</button>)}
       </div>}
       <div className={styles.chips} role="group" aria-label="신호 방향">
-        {filters.map(f => <button key={f.key} type="button" aria-pressed={filter === f.key} onClick={() => setFilter(f.key)}>
+        {filters.map(f => <button key={f.key} type="button" aria-pressed={filter === f.key} onClick={() => { setFilter(f.key); setExpanded(false); }}>
           {f.label}<span>{f.n}</span></button>)}
       </div>
     </div>
@@ -44,7 +45,7 @@ export function SignalBoard({ signals }: { signals: KisShowcase["signals"] }) {
     </ul>
     {items.length === 0
       ? <p className={styles.empty}>이 방향의 신호는 오늘 없습니다.</p>
-      : <ul className={styles.signalGrid}>
+      : <><ul id="signal-list" className={styles.signalGrid} data-collapsed={!expanded && items.length > 6}>
         {items.map(item => <li key={`${item.symbol}-${item.kind}`} className={styles.signal}>
           <div className={styles.signalHead}>
             <span className={styles.sideBadge} data-side={item.side}>{sideLabels[item.side]}</span>
@@ -61,6 +62,9 @@ export function SignalBoard({ signals }: { signals: KisShowcase["signals"] }) {
             })}
           </ul>
         </li>)}
-      </ul>}
+      </ul>
+      {!expanded && items.length > 6 && <p className={styles.moreSignals}>
+        <button type="button" className={styles.secondary} aria-controls="signal-list" aria-expanded={false} onClick={() => setExpanded(true)}>나머지 신호 {items.length - 6}개 더 보기</button>
+      </p>}</>}
   </div>;
 }

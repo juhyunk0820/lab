@@ -57,6 +57,7 @@ function StrategyCard({ strategy }: { strategy: ShowcaseStrategy }) {
     </dl>
     {t && <>
       <Curve test={t} />
+      <p className={styles.scrollHint}>표는 옆으로 밀어서 볼 수 있습니다.</p>
       <div className={styles.tableWrap}>
         <table className={styles.partTable}>
           <thead><tr><th scope="col">구간</th><th scope="col">수익</th><th scope="col">최대 낙폭</th><th scope="col">승률</th><th scope="col">거래</th><th scope="col">보유 수익</th></tr></thead>
@@ -100,6 +101,7 @@ export function Scorecard({ scorecards }: { scorecards: KisShowcase["scorecards"
   return <div className={styles.scorecards}>
     {cards.map(card => <div key={card.market}>
       <p className={styles.boardMeta}>{card.market === "KR" ? "국내" : "미국"} 시장, {dot(card.from)}부터 {dot(card.to)}까지 1년 동안 나온 신호를 채점했습니다.</p>
+      <p className={styles.scrollHint}>표는 옆으로 밀어서 볼 수 있습니다.</p>
       <div className={styles.tableWrap}>
         <table className={styles.scoreTable}>
           <thead><tr><th scope="col">신호</th><th scope="col">건수</th><th scope="col">1일 뒤</th><th scope="col">5일 뒤</th><th scope="col">20일 뒤</th><th scope="col">5일 적중률</th><th scope="col">지수 대비</th><th scope="col" className={styles.verdictHead}>판정</th></tr></thead>
