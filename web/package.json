@@ -10,6 +10,7 @@
     "dev": "next dev --hostname 0.0.0.0 --port 3000",
     "prebuild": "npm run check:content",
     "build": "next build",
+    "check:mobile": "node scripts/check-mobile.mjs",
     "start": "next start --hostname 0.0.0.0 --port 3000",
     "typecheck": "next typegen && tsc --noEmit",
     "check:content": "node scripts/check-content.mjs",

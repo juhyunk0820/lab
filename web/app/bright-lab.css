@@ -85,6 +85,7 @@ dialog::backdrop { background: var(--scrim); }
 .site-footer p { margin-top: 4px; color: var(--foot-ink); font-size: 15px; }
 .footer-name { color: #fff; font-size: 16px; font-weight: 700; }
 .footer-links { gap: 24px; color: #fff; font-size: 15px; }
+.footer-links a { display: inline-flex; align-items: center; min-height: 44px; }
 .footer-links a:hover { text-decoration: underline; }
 
 @media (max-width: 900px) { .cards { grid-template-columns: repeat(2,minmax(0,1fr)); } }
@@ -98,6 +99,7 @@ dialog::backdrop { background: var(--scrim); }
   .note-row time,.note-project { font-size: 13px; }
   .bodycopy { font-size: 16px; }
   .site-footer { padding: 40px 24px; }
+  .footer-links { gap: 0 20px; }
 }
 @media (max-width: 560px) { .cards { grid-template-columns: minmax(0,1fr); } }
 @media (prefers-reduced-motion: reduce) { .primary { transition: none; } }

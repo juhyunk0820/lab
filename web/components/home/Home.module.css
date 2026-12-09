@@ -124,6 +124,13 @@
   .facts dt,.factsWide dt { flex-basis: 96px; }
   .bandInner { padding: 64px 0; }
   .glassTable { padding: 4px 20px; }
+  /* Phones: each service becomes a stacked row instead of a table cut off at the right edge. */
+  .glassTable table { min-width: 0; }
+  .glassTable thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .glassTable tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 16px 0; }
+  .glassTable tbody tr + tr { border-top: 1px solid var(--edge); }
+  .glassTable tbody :where(th,td) { padding: 0; border-top: 0; }
+  .glassTable tbody td:last-child { grid-column: 1 / -1; color: var(--body); font-size: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .featured,.featured::before,.secondary,.chip { transition: none; }

@@ -115,7 +115,17 @@
   .controls { align-items: stretch; }
   .strategy,.feature { padding: 20px; }
   .curveSpan { margin-left: 0; }
+  /* Phones: show the first six signals until the visitor asks for the rest. */
+  .signalGrid[data-collapsed="true"] > li:nth-child(n + 7) { display: none; }
+  .moreSignals { display: flex; }
+  .scrollHint { display: block; }
 }
+.moreSignals { display: none; justify-content: center; margin-top: 16px; }
+.scrollHint { display: none; margin: 0 0 8px; color: var(--muted); font-size: 13px; }
+/* Keep the row label in view while a wide table scrolls sideways. */
+.scoreTable th[scope="row"],.partTable th[scope="row"],.scoreTable thead th:first-child,.partTable thead th:first-child { position: sticky; left: 0; z-index: 1; }
+.scoreTable th[scope="row"],.partTable th[scope="row"] { background: var(--paper); box-shadow: 1px 0 0 var(--edge); }
+.scoreTable thead th:first-child,.partTable thead th:first-child { box-shadow: 1px 0 0 var(--edge); }
 
 /* Grid items default to min-width:auto, so a wide table would stretch the page instead of scrolling in its own box. */
 .page,.section,.board,.scorecards,.strategies,.marketBlock,.strategy,.scorecards > div { grid-template-columns: minmax(0, 1fr); min-width: 0; }
