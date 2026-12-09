@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFile } from "node:fs/promises";
 import { kisShowcaseEnabled, parseKisShowcase, signalCheckShown } from "./kis-showcase.ts";
 import { KIS_SHOWCASE_EXAMPLE } from "./kis-showcase-example.ts";
 
@@ -47,4 +48,15 @@ test("an unmet reference check shows the comparison that is actually true", () =
   assert.deepEqual(signalCheckShown({ ...check, value: 900000 }), { op: "≥", met: true });
   assert.deepEqual(signalCheckShown({ ...check, op: "↗" }), { op: "↗", met: true });
   assert.deepEqual(signalCheckShown({ ...check, value: null }), { op: "≥", met: true });
+});
+
+test("phone-only signal controls are hidden before the phone rules turn them on", async () => {
+  // Same specificity: whichever rule comes later wins, so the base "display: none" must sit above the media block.
+  const css = await readFile(new URL("../components/trading/Trading.module.css", import.meta.url), "utf8");
+  const phone = css.indexOf("@media (max-width: 640px)");
+  assert.ok(phone > 0, "phone media block exists");
+  for (const name of ["moreSignals", "scrollHint"]) {
+    const base = css.search(new RegExp(`^\\.${name} \\{ display: none`, "m"));
+    assert.ok(base >= 0 && base < phone, `.${name} base rule comes before the phone block`);
+  }
 });
