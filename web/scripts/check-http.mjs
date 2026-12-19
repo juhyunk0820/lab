@@ -44,6 +44,16 @@ const projects = await publicPage("/projects");
 const blog = await publicPage("/blog");
 assert(blog.includes('id="development"') && blog.includes('id="stories"'), "story category anchors exist");
 const projectDetails = detailPaths(projects, "projects");
+if (projectDetails.includes("/projects/kis-ai-trading")) {
+  const kis = await publicPage("/projects/kis-ai-trading");
+  assert(kis.includes('href="/projects/kis-portfolio"'), "KIS project links to the deck");
+  const deck = await fetch(new URL("/projects/kis-portfolio", base), { signal: AbortSignal.timeout(15_000), redirect: "manual" });
+  assert.equal(deck.status, 200);
+  assert.match(deck.headers.get("content-security-policy") ?? "", /script-src 'sha256-/);
+  const html = await deck.text();
+  assert.equal((html.match(/<section\b/g) ?? []).length, 16);
+  assert(html.includes("AI 업무 자동화 포트폴리오") && html.includes("2/6 → 6/6"), "expected public portfolio");
+}
 const noteDetails = detailPaths(blog, "blog");
 assert(projectDetails.length > 0 && noteDetails.length > 0, "published project and story navigation must be present");
 for (const path of projectDetails.slice(0, 8)) await publicPage(path);
