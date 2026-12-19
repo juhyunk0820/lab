@@ -2,6 +2,15 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "id": "2026-12-20-kis-ax-workflows",
+      "date": "2026-12-20",
+      "title": "AI 운용 비서 AX의 검색과 자동화 과정",
+      "summary": "KIS AI Trading 포트폴리오에 AI가 운용 기록에서 답을 찾는 과정과 자동화 검증 결과를 담았습니다.",
+      "changes": [
+        { "type": "changed", "text": "키워드와 의미 검색을 결합하는 방식, 수정한 보고서만 다시 처리하는 실험, 작업 카드의 승인 과정을 흐름도와 함께 소개합니다." }
+      ]
+    },
+    {
       "id": "2026-12-20-kis-portfolio",
       "date": "2026-12-20",
       "title": "KIS AI Trading 프로젝트 포트폴리오",
