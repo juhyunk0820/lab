@@ -2,6 +2,15 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "id": "2026-12-25-kis-order-history",
+      "date": "2026-12-25",
+      "title": "KIS AI Trading에서 주문 경위 확인하기",
+      "summary": "포트폴리오에서 시그널부터 체결 일지까지 이어지는 과정을 그림으로 볼 수 있습니다.",
+      "changes": [
+        { "type": "changed", "text": "합성 주문을 예로 들어 판단 시점의 자료와 나중에 들어온 정보를 구분하는 방법을 설명하고 검색과 실행 제어 검증 결과를 갱신했습니다." }
+      ]
+    },
+    {
       "id": "2026-12-20-kis-ax-workflows",
       "date": "2026-12-20",
       "title": "AI 운용 비서 AX의 검색과 자동화 과정",

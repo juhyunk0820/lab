@@ -51,7 +51,8 @@ if (projectDetails.includes("/projects/kis-ai-trading")) {
   assert.equal(deck.status, 200);
   assert.match(deck.headers.get("content-security-policy") ?? "", /script-src 'sha256-/);
   const html = await deck.text();
-  assert.equal((html.match(/<section\b/g) ?? []).length, 16);
+  assert.equal((html.match(/<section\b/g) ?? []).length, 17);
+  assert(kis.includes("슬라이드 17장") && html.includes("order_lineage") && html.includes("decision_replay"), "order history and decision replay");
   assert(html.includes("검색 증강 생성 · RAG") && html.includes("2/6 → 6/6"), "expected public portfolio");
 }
 const noteDetails = detailPaths(blog, "blog");
