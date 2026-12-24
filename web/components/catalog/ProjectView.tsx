@@ -34,7 +34,7 @@ export function ProjectView({ project, projects, notes: catalogNotes, trading = 
         <a className="primary" href="/projects/kis-portfolio" target="_blank" rel="noopener noreferrer">
           포트폴리오 보기 <span aria-hidden="true">↗</span><span className="sr-only"> (새 탭)</span>
         </a>
-        <span>AI 운용 비서 AX의 자료 검색, 주문 승인과 보고서 자동화 과정 · 슬라이드 16장</span>
+        <span>AI 운용 비서 AX의 자료 검색, 주문 경위 조회와 보고서 자동화 과정 · 슬라이드 17장</span>
         <Link href="/projects/kis-signals">시그널·전략 보기</Link>
       </div>
       <KisDeskDemo live={kisDesk} preview={kisDeskPreview} /><KisDeskAccess /><KisChatEvidence />
