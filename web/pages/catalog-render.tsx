@@ -47,7 +47,7 @@ export const getServerSideProps: GetServerSideProps<Props> = async ({ query, req
     result: group === "projects" ? (slug ? "project" : "projects") : (slug ? "note" : "blog"),
     data: empty, slug, owner: ownerMenuView(session), editor: process.env.LAB_CATALOG_EDITOR === "1",
     trading: null, tradingStale: false, tradingPublication: null, tradingPublicationEnabled: false, kisDesk: null, kisDeskPreview: false, bodyHtml: null, services: [],
-    meta: { title: "", description: "", url: null, image: null, type: "website" },
+    meta: { title: "", description: "", url: "", image: null, type: "website" },
   };
   if (!snapshot.available) {
     res.statusCode = 503;
