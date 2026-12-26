@@ -49,6 +49,8 @@ Invoke-SourceCompose @('cp',"db:$containerDump",$dumpPath)
 $containerHashLine = @(Invoke-SourceCompose @('exec','-T','--user','postgres','db','sha256sum',$containerDump))
 $dumpHash = (Get-FileHash -LiteralPath $dumpPath -Algorithm SHA256).Hash.ToLowerInvariant()
 if (($containerHashLine[0] -split ' ')[0] -cne $dumpHash) { throw 'Dump transport checksum differs; files preserved.' }
+# The verified copy is on the host, so a failed restore below leaves no dump inside the source container.
+Invoke-SourceCompose @('exec','-T','--user','postgres','db','rm','--',$containerDump)
 $after = @(Invoke-SourceCompose @('exec','-T','--user','postgres','db','psql','-X','-At','--no-password','-U','postgres','-d','lab','-f','/opt/lab-db/tests/fingerprint.sql'))
 $sourceStable = ($before -join "`n") -ceq ($after -join "`n")
 $restoreVerified = $false
@@ -76,7 +78,6 @@ if ($VerifyRestore) {
     if ($LASTEXITCODE -ne 0 -or $volumeOwner -cne $restoreProject) { throw 'Restore volume ownership check failed; preserved.' }
     Invoke-RestoreCompose @('down','--volumes')
 }
-Invoke-SourceCompose @('exec','-T','--user','postgres','db','rm','--',$containerDump)
 $result = [ordered]@{
     verifiedAtUtc = [DateTimeOffset]::UtcNow.ToString('o')
     environment = $Environment
