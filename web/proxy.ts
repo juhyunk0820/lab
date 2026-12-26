@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { catalogReadEnabled } from "./lib/catalog-mode";
+import { catalogReadEnabled, FIXED_PAGES } from "./lib/catalog-mode";
 
 export function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
@@ -7,7 +7,7 @@ export function proxy(request: NextRequest) {
     return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
   }
   if (!catalogReadEnabled() || !/^\/(?:projects|blog)(?:\/[^/]+)?\/?$/.test(path)
-    || ["/blog/lab-updates", "/blog/lab-release-card", "/projects/kis-signals", "/projects/kis-portfolio"].includes(path.replace(/\/$/, ""))) {
+    || FIXED_PAGES.includes(path.replace(/\/$/, ""))) {
     return NextResponse.next();
   }
   if (!["GET", "HEAD"].includes(request.method)) {
