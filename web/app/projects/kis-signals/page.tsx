@@ -1,16 +1,15 @@
-import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { CatalogLink as Link } from "@/components/CatalogLink";
 import { SignalBoard } from "@/components/trading/SignalBoard";
 import { Scorecard, Strategies } from "@/components/trading/Strategies";
 import styles from "@/components/trading/Trading.module.css";
 import { readKisShowcase } from "@/lib/kis-desk-node";
+import { shareMeta, toMetadata } from "@/lib/page-meta";
 import { countView } from "@/lib/page-views";
 
-export const metadata: Metadata = {
-  title: "시그널·전략",
-  description: "KIS AI 트레이딩이 매일 찾는 시장 신호, 신호 성적표, 매주 검증해 고르는 추천 전략을 보여 줍니다.",
-};
+export const generateMetadata = () => toMetadata(shareMeta("/projects/kis-signals", {
+  title: "시그널·전략", summary: "KIS AI 트레이딩이 매일 찾는 시장 신호, 신호 성적표, 매주 검증해 고르는 추천 전략을 보여 줍니다.",
+}));
 export const dynamic = "force-dynamic";
 
 // What the trading program does, grouped by what it is for. Facts come from the kis-ai-trading code (2026-12-08 analysis).

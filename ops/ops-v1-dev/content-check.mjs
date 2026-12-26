@@ -2,6 +2,7 @@ import { strict as assert } from "node:assert";
 import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { field } from "./fixtures.mjs";
+import { PUBLIC_ORIGIN } from "../../web/lib/site-origin.ts";
 
 /**
  * Notes, services and home content through the owner editor, then the public pages.
@@ -49,10 +50,11 @@ export async function checkContent({ editor, read, post, gateway, editPath, heal
   assert.match(published.text, /<table>/);
   assert.ok(!published.text.includes("leak" + mark), "raw HTML never reaches the public page");
   assert.ok((await read("/blog")).text.includes(title));
-  // The sitemap exists only where a public https origin is registered; the isolated stack has none.
-  const sitemap = await read("/sitemap.xml");
-  if (sitemap.status === 200) assert.ok(sitemap.text.includes("/blog/" + slug));
-  else assert.equal(sitemap.status, 404);
+  // Search engines and share cards get the public address, whichever address the page was opened with.
+  const address = `${PUBLIC_ORIGIN}/blog/${slug}`;
+  assert.ok(published.text.includes(`rel="canonical" href="${address}"`) && published.text.includes(`property="og:url" content="${address}"`));
+  assert.ok((await read("/sitemap.xml")).text.includes(`<loc>${address}</loc>`));
+  assert.ok((await read("/robots.txt")).text.includes(`Sitemap: ${PUBLIC_ORIGIN}/sitemap.xml`));
   const edit = await editor(notePath);
   assert.equal((await post(notePath, { action: "withdraw", confirm: "1", revision: field(edit.text, "revision") })).status, 303);
   assert.equal((await read("/blog/" + slug)).status, 404, "a withdrawn note is private");
@@ -180,7 +182,7 @@ export async function checkInsight({ editor, read, post, gateway, editPath, heal
     await read(views);
   }
   let counted;
-  for (let attempt = 0; attempt < 15 && !counted; attempt++) {
+  for (let attempt = 0; attempt < 15 && counted !== "2"; attempt++) {
     await delay(1000);
     counted = new RegExp(`<th scope="row">${views}</th><td>(\\d+)</td>`).exec((await editor(statsPath)).text)?.[1];
   }

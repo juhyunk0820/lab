@@ -1,5 +1,6 @@
 /** Home content the owner can edit. Until something is saved the site shows these values. */
 export type SiteContent = {
+  /** One slug per home card, in order. An empty one is filled with a recent project. */
   featured: string[];
   stack: { area: string; text: string }[];
   career: { when: string; what: string; detail: string }[];
@@ -31,9 +32,16 @@ const rows = (value: unknown, keys: Record<string, number>) => Array.isArray(val
 export function parseSiteContent(value: unknown): SiteContent | null {
   if (value === null || typeof value !== "object") return null;
   const { featured, stack, career } = value as Row;
-  if (!Array.isArray(featured) || featured.length > 3 || !featured.every(slug => typeof slug === "string" && /^[a-z0-9-]{1,64}$/.test(slug))
+  if (!Array.isArray(featured) || featured.length > 3 || !featured.every(slug => typeof slug === "string" && /^[a-z0-9-]{0,64}$/.test(slug))
     || !rows(stack, { area: 40, text: 600 }) || !rows(career, { when: 60, what: 100, detail: 300 })) return null;
   return { featured, stack, career } as SiteContent;
+}
+
+/** Three home cards. A place that is empty, or whose project is not public, takes the newest project not chosen elsewhere. */
+export function featuredProjects<T extends { slug: string }>(slugs: string[], newestFirst: T[]): T[] {
+  const chosen = [0, 1, 2].map(i => slugs[i] ? newestFirst.find(project => project.slug === slugs[i]) : undefined);
+  const rest = newestFirst.filter(project => !chosen.includes(project));
+  return chosen.flatMap(project => project ?? rest.shift() ?? []);
 }
 
 /** One line per row, fields separated by " | ", so the editor needs no script to add or remove rows. */
@@ -46,5 +54,7 @@ export function parseLines<K extends string>(source: string, keys: readonly K[])
 }
 export const formatLines = <K extends string>(list: Record<K, string>[], keys: readonly K[]) =>
   list.map(row => keys.map(key => row[key]).join(" | ")).join("\n");
+/** Twelve rows at their longest, so whatever was accepted can be saved again unchanged. */
+export const MAX_LINES = 8000;
 export const STACK_KEYS = ["area", "text"] as const;
 export const CAREER_KEYS = ["when", "what", "detail"] as const;

@@ -3,15 +3,14 @@ import { headers } from "next/headers";
 import { StudioLayout } from "@/components/StudioLayout";
 import { getOwnerSession, ownerMenuView } from "@/lib/access";
 import { STUDIO_THEME_INIT, STUDIO_SHELL_CSS } from "@/lib/studio-shell";
-import { shareMeta, SITE_NAME, toMetadata } from "@/lib/page-meta";
+import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/page-meta";
 import { catalogReadEnabled } from "@/lib/catalog-mode";
 import "./pretendard.css";
 import "./silver.css";
 import "./bright-lab.css";
 
-export function generateMetadata(): Metadata {
-  return { ...toMetadata(shareMeta("/")), title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` }, icons: { icon: "/icon.svg" } };
-}
+// The address and share card belong to each page, so only what every page has in common is set here.
+export const metadata: Metadata = { title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` }, description: SITE_DESCRIPTION, icons: { icon: "/icon.svg" } };
 
 const themeInit = STUDIO_THEME_INIT;
 

@@ -2,6 +2,7 @@ import "server-only";
 import { matchesOwnerCsrf, privateHeaders, readSmallForm, requireOwner } from "./access";
 import { editAlert, editNote, editService, editSite, listNotes, listProjectChoices, listServices, readAlertSettings, readNote, readPhotoProjects, readSite,
   readViewStats, recordAlert, removeNote } from "./catalog-editor-db";
+import { FIXED_PAGES } from "./catalog-mode";
 import { checkServices } from "./editor-watch";
 import { parseWebhook, sendAlert } from "./service-alert";
 import { CATALOG_PATH, SLUG, UUID } from "./catalog-editor-form";
@@ -57,7 +58,7 @@ export async function contentRequest(request: Request, { actor, csrf, area, id, 
       result = await removeNote(actor, command, id!, revision!);
     } else if (area === "notes") {
       const slug = action === "create" ? form.get("slug") : null;
-      if (action === "create" && (!slug || slug.length > 64 || !SLUG.test(slug))) return fail(400, "공개 주소 이름을 확인해 주세요.");
+      if (action === "create" && (!slug || slug.length > 64 || !SLUG.test(slug) || FIXED_PAGES.includes("/blog/" + slug))) return fail(400, "공개 주소 이름을 확인해 주세요.");
       let draft = null;
       try { if (action === "create" || action === "save") draft = parseNote(form); }
       catch { return fail(400, "제목, 요약, 본문과 작성일을 확인해 주세요."); }
@@ -70,7 +71,7 @@ export async function contentRequest(request: Request, { actor, csrf, area, id, 
       const settings = await readAlertSettings();
       if (!settings) return fail(400, "먼저 알림 주소를 저장해 주세요.");
       const delivered = await sendAlert(settings.webhook, "[Lab] 시험 알림입니다. 서비스가 응답하지 않으면 이곳으로 알려 드립니다.");
-      await recordAlert(delivered);
+      await recordAlert(settings.webhook, delivered);
       if (!delivered) done = "alertFailed";
       result = { id: "alert", revision: 1 };
     } else if (area === "services") {

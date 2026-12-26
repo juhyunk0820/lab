@@ -3,6 +3,7 @@ import { accessError, matchesOwnerCsrf, matchesOwnerLoopback, ownerMenuView, pri
 import { escapeHtml, ownerHtml } from "./access-html";
 import { configureCatalog, configurePhotos, confirmPhoto, editCatalog, listArchivedCatalog, listCatalog, listPublications, readCatalogItem,
   readCatalogTargets, readEditorPhoto, readEditorPhotos, registerPhoto, restoreCatalog, revertCatalog } from "./catalog-editor-db";
+import { FIXED_PAGES } from "./catalog-mode";
 import { checkReadmes, readmeChanged } from "./editor-watch";
 import { CATALOG_PATH, parseDraft, parseHosting, SLUG, UUID, value, withSections } from "./catalog-editor-form";
 import { renderCatalogArchive, renderCatalogEdit, renderCatalogImport, renderCatalogList, renderCatalogPreview } from "./catalog-editor-view";
@@ -33,6 +34,7 @@ const messages: Record<string, string> = {
   importPartial: "가져온 본문을 저장했습니다. 일부 사진은 복사하지 못해 링크로 남았습니다.",
   revert: "이전 발행본을 초안으로 되돌렸습니다. 공개하려면 발행 미리보기로 이동하세요.",
   checkReadmes: "GitHub의 README를 확인했습니다. 가져온 뒤 바뀐 프로젝트에는 'README 바뀜'이 표시됩니다.",
+  checkReadmesPartial: "GitHub에서 답을 받지 못한 README가 있습니다. 한 시간 안에 다시 확인합니다.",
   uploaded: "사진을 추가했습니다. 아래에서 대표 사진이나 상세 사진으로 선택하세요.",
 };
 const isHtml = (request: Request) => request.headers.get("accept")?.includes("text/html");
@@ -148,8 +150,7 @@ export async function catalogRequest(request: Request, path: string): Promise<Re
         return fail(request, 400, "프로젝트나 확인 항목을 확인해 주세요.");
       }
       if (action === "checkReadmes") {
-        await checkReadmes();
-        return saved("",action);
+        return saved("", await checkReadmes() ? "checkReadmesPartial" : action);
       }
       let result;
       let done = action;
@@ -204,7 +205,7 @@ export async function catalogRequest(request: Request, path: string): Promise<Re
           settings.environment, settings.showHosting, settings.showStatus, JSON.stringify(settings.checks)]);
       } else {
         const slug = action === "create" ? form.get("slug") : null;
-        if (action === "create" && (!slug || slug.length > 64 || !SLUG.test(slug))) return fail(request, 400, "공개 주소 이름을 확인해 주세요.");
+        if (action === "create" && (!slug || slug.length > 64 || !SLUG.test(slug) || FIXED_PAGES.includes("/projects/" + slug))) return fail(request, 400, "공개 주소 이름을 확인해 주세요.");
         let draft = null;
         try { if (action === "create" || action === "save") draft = parseDraft(form); }
         catch { return fail(request, 400, "필수 입력과 본문 길이, 공개 링크를 확인해 주세요."); }

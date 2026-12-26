@@ -192,7 +192,13 @@ export async function listServiceChecks() {
     "SELECT id,health_url AS url FROM content.services WHERE health_url IS NOT NULL ORDER BY id")).rows;
 }
 export async function observeService(id: string, url: string, answered: boolean) {
-  return (await (await getEditor()).query<{ data: ServiceEvent }>("SELECT content.service_observe($1,$2,$3) AS data", [id, url, answered])).rows[0].data;
+  await (await getEditor()).query("SELECT content.service_observe($1,$2,$3)", [id, url, answered]);
+}
+/** Messages that have not been delivered yet. A recovery older than a day is no longer news. */
+export async function listPendingAlerts() {
+  return (await (await getEditor()).query<ServiceEvent & { id: string }>(`SELECT i.id,i.alert AS event,s.name,i.started_at AS since,
+    coalesce(i.ended_at,clock_timestamp()) AS at FROM content.service_incidents i JOIN content.services s ON s.id=i.service_id
+    WHERE i.alert='down' OR (i.alert='up' AND i.ended_at>clock_timestamp()-interval '1 day') ORDER BY i.id LIMIT 20`)).rows;
 }
 export type AlertSettings = { webhook: string; lastSentAt: Date | null; lastOk: boolean | null };
 export async function readAlertSettings() {
@@ -202,8 +208,9 @@ export async function readAlertSettings() {
 export async function editAlert(actor: string, command: string, webhook: string | null) {
   return (await (await getEditor()).query<{ data: Result }>("SELECT content.alert_edit($1,$2,$3) AS data", [actor, command, webhook])).rows[0].data;
 }
-export async function recordAlert(delivered: boolean) {
-  await (await getEditor()).query("SELECT content.alert_result($1)", [delivered]);
+/** Without an incident this is a test message. */
+export async function recordAlert(webhook: string, delivered: boolean, incident: { id: string; event: string } | null = null) {
+  await (await getEditor()).query("SELECT content.alert_result($1,$2,$3,$4)", [webhook, delivered, incident?.id ?? null, incident?.event ?? null]);
 }
 
 export type ViewStats = { days: { day: string; views: number }[]; pages: { path: string; month: number; week: number }[] };

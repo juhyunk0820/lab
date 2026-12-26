@@ -2,7 +2,7 @@ import type { NoteDraft, ServiceInput } from "./catalog-editor-db";
 import { value, withSections } from "./catalog-editor-form";
 import { MAX_MARKDOWN } from "./markdown";
 import { getProjectLinkUrl } from "./project-links";
-import { CAREER_KEYS, parseLines, parseSiteContent, STACK_KEYS, type SiteContent } from "./site-content";
+import { CAREER_KEYS, MAX_LINES, parseLines, parseSiteContent, STACK_KEYS, type SiteContent } from "./site-content";
 
 export function parseNote(form: URLSearchParams): NoteDraft {
   const title = value(form, "title", 200);
@@ -36,8 +36,8 @@ export function parseService(form: URLSearchParams): ServiceInput {
 
 export function parseSite(form: URLSearchParams): SiteContent {
   const site = parseSiteContent({
-    featured: [...new Set([1, 2, 3].map(i => value(form, "featured" + i, 64)).filter(Boolean))],
-    stack: parseLines(value(form, "stack", 6000), STACK_KEYS), career: parseLines(value(form, "career", 6000), CAREER_KEYS),
+    featured: [1, 2, 3].map(i => value(form, "featured" + i, 64)).map((slug, i, all) => all.indexOf(slug) === i ? slug : ""),
+    stack: parseLines(value(form, "stack", MAX_LINES), STACK_KEYS), career: parseLines(value(form, "career", MAX_LINES), CAREER_KEYS),
   });
   if (!site) throw new Error("invalid");
   return site;

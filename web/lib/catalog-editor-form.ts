@@ -9,13 +9,14 @@ export const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const hostingOptions: Record<Hosting, string> = {
   unspecified: "미지정", local: "이 Lab에서 운영", external: "외부 운영", none: "호스팅 없음",
 };
-// Leaves room for JSON spacing under the 130,000-byte database limit.
+// Leaves room under the 130,000-byte database limit for the import record, which is added after this check.
 export const MAX_CONTENT_BYTES = 128_000;
 export const covers = { host: "홈서버", mobile: "모바일", rings: "링", pet: "반려동물", tiles: "타일", prism: "프리즘" } as const;
 
 /** Adds the plain-text copy when it fits; the markdown is what the site shows. */
 export function withSections<T extends { sections: { heading: string; paragraphs: string[] }[]; bodyMarkdown?: string }>(draft: T): T {
-  const size = (item: T) => Buffer.byteLength(JSON.stringify(item));
+  // The database measures its own spelling, with a space after every comma and colon. An indented copy is never shorter than that.
+  const size = (item: T) => Buffer.byteLength(JSON.stringify(item, null, 1));
   const full = { ...draft, sections: markdownToSections(draft.bodyMarkdown ?? "") };
   if (size(full) <= MAX_CONTENT_BYTES) return full;
   const bare = { ...draft, sections: [] };

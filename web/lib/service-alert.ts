@@ -1,6 +1,6 @@
 import { duration } from "./service-status.ts";
 
-export type ServiceEvent = { event?: "down" | "up"; name?: string; since?: string; at?: string };
+export type ServiceEvent = { event: "down" | "up"; name: string; since: string | Date; at: string | Date };
 
 const HOSTS = { "discord.com": /^\/api\/webhooks\/\d+\/[\w-]+$/, "hooks.slack.com": /^\/services\/\w+\/\w+\/\w+$/, "ntfy.sh": /^\/[\w-]{1,64}$/ } as const;
 type Host = keyof typeof HOSTS;
@@ -17,8 +17,7 @@ export const webhookNames: Record<Host, string> = { "discord.com": "Discord", "h
 export const webhookName = (webhook: string) => webhookNames[new URL(webhook).hostname as Host] ?? "알 수 없음";
 
 const KST = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-export function alertText({ event, name, since, at }: ServiceEvent): string | null {
-  if (!event || !name || !since || !at) return null;
+export function alertText({ event, name, since, at }: ServiceEvent): string {
   return event === "down" ? `[Lab] ${name}: 응답이 없습니다. ${KST.format(new Date(since))}부터 상태 확인에 답하지 않습니다.`
     : `[Lab] ${name}: 다시 정상입니다. ${duration(since, at)} 동안 응답이 없었습니다.`;
 }

@@ -32,7 +32,6 @@ test("messages say when it stopped and how long it lasted", () => {
   const since = "2026-12-26T19:00:00Z";
   assert.match(alertText({ event: "down", name: "API", since, at: since }), /API: 응답이 없습니다\. 12월 27일 04:00부터/);
   assert.match(alertText({ event: "up", name: "API", since, at: "2026-12-26T20:05:00Z" }), /1시간 5분 동안/);
-  assert.equal(alertText({}), null);
   assert.equal(duration(since, "2026-12-26T19:00:10Z"), "1분");
   assert.equal(duration(since, "2026-12-29T20:00:00Z"), "3일");
 });

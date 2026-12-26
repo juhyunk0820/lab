@@ -71,7 +71,7 @@ export async function currentFileSha(repository: string, path: string, get: type
 
 /** Splits fenced code out so that rewriting never touches a code sample. */
 function outsideCode(text: string, change: (part: string) => string) {
-  return text.split(/(^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\2[`~]*[ \t]*$)/m)
+  return text.split(/(^[ \t]*(`{3,}|~{3,})[^\n]*\n[\s\S]*?^[ \t]*\2[`~]*[ \t]*$)/m)
     .map((part, i) => i % 3 === 0 ? change(part) : i % 3 === 1 ? part : "").join("");
 }
 
@@ -105,6 +105,26 @@ function applyEdits(text: string, edits: Edit[]) {
   return result;
 }
 
+const imageMarkdown = (alt: string, url: string) =>
+  `![${alt.replace(/\s+/g, " ").replace(/[[\]\\]/g, "\\$&")}](${/[\s()]/.test(url) ? `<${url}>` : url})`;
+
+/** Where a node's address starts. Its text and title may repeat the same characters. */
+function destination(text: string, node: Extract<Nodes, { type: "image" | "link" | "definition" }>) {
+  let from = node.position!.start.offset!;
+  const last = node.type === "link" ? node.children.at(-1) : undefined;
+  if (last) from = last.position!.end.offset!;
+  else if (node.type !== "link") {
+    from = text.indexOf("[", from) + 1;
+    for (let open = 1; open && from < node.position!.end.offset!; from++) {
+      if (text[from] === "\\") from++;
+      else if (text[from] === "[") open++;
+      else if (text[from] === "]") open--;
+    }
+  }
+  const at = text.indexOf(node.url, from);
+  return at >= 0 && at + node.url.length <= node.position!.end.offset! ? at : -1;
+}
+
 const BADGE = /^https:\/\/(?:img\.shields\.io|badge\.fury\.io|badgen\.net|hits\.|komarev\.com|github\.com\/[^/]+\/[^/]+\/(?:actions\/)?workflows\/)/;
 
 /** Turns a README into the body an editor reviews: site-ready links, no badges and no repeated title. */
@@ -126,19 +146,28 @@ export function prepareReadme(file: ReadmeFile, title: string) {
   };
   const edits: Edit[] = [];
   const range = (node: Nodes) => ({ start: node.position!.start.offset!, end: node.position!.end.offset! });
+  const definitions = new Map<string, string>();
+  const collect = (node: Nodes) => {
+    if (node.type === "definition" && !definitions.has(node.identifier)) definitions.set(node.identifier, node.url);
+    if ("children" in node) node.children.forEach(collect);
+  };
+  collect(tree);
+  const imageUrl = (node: Nodes) => {
+    const raw = node.type === "image" ? node.url : node.type === "imageReference" ? definitions.get(node.identifier) : undefined;
+    return raw === undefined ? null : absolute(raw, true);
+  };
+  const isBadge = (node: Nodes) => BADGE.test(imageUrl(node) ?? "");
   const visit = (node: Nodes) => {
+    if (isBadge(node) || ((node.type === "link" || node.type === "linkReference") && node.children.length > 0 && node.children.every(isBadge))) {
+      edits.push({ ...range(node), text: "" });
+      return;
+    }
+    // A reference shares its address with links, so the image gets its own and can be copied like any other.
+    if (node.type === "imageReference" && definitions.has(node.identifier)) edits.push({ ...range(node), text: imageMarkdown(node.alt ?? "", imageUrl(node)!) });
     if (node.type === "image" || node.type === "link" || node.type === "definition") {
       const url = absolute(node.url, node.type === "image");
-      if (node.type === "image" && BADGE.test(url)) { edits.push({ ...range(node), text: "" }); return; }
-      const badgeLink = node.type === "link" && node.children.length > 0
-        && node.children.every(child => child.type === "image" && BADGE.test(absolute(child.url, true)));
-      if (badgeLink) { edits.push({ ...range(node), text: "" }); return; }
-      if (url !== node.url) {
-        const { start, end } = range(node);
-        // The address is the last match: a link's text may repeat it.
-        const at = text.lastIndexOf(node.url, end);
-        if (at >= start) edits.push({ start: at, end: at + node.url.length, text: url });
-      }
+      const at = url === node.url ? -1 : destination(text, node);
+      if (at >= 0) edits.push({ start: at, end: at + node.url.length, text: url });
     }
     if ("children" in node) node.children.forEach(visit);
   };
@@ -147,7 +176,8 @@ export function prepareReadme(file: ReadmeFile, title: string) {
     if (node === first && node.type === "heading" && node.depth === 1) edits.push({ ...range(node), text: "" });
     else visit(node);
   });
-  const body = applyEdits(text, edits).replace(/[ \t]+$/gm, line => line === "  " ? line : "").replace(/\n{3,}/g, "\n\n").trim();
+  const body = outsideCode(applyEdits(text, edits), part =>
+    part.replace(/[ \t]+$/gm, line => line === "  " ? line : "").replace(/\n{3,}/g, "\n\n")).trim();
   if (!body) throw new ImportError(`${title}의 README에 가져올 본문이 없습니다.`);
   if (body.length > MAX_MARKDOWN) throw new ImportError(`README가 ${MAX_MARKDOWN.toLocaleString("ko-KR")}자를 넘습니다. 저장소에 docs/lab.md로 짧은 소개를 만들어 주세요.`);
   return body;
@@ -198,7 +228,7 @@ export function replaceImages(body: string, stored: Map<string, string>) {
   const visit = (node: Nodes) => {
     if (node.type === "image" && stored.has(node.url)) {
       edits.push({ start: node.position!.start.offset!, end: node.position!.end.offset!,
-        text: `![${(node.alt ?? "").replace(/[[\]\\]/g, "\\$&")}](${stored.get(node.url)})` });
+        text: imageMarkdown(node.alt ?? "", stored.get(node.url)!) });
     }
     if ("children" in node) node.children.forEach(visit);
   };

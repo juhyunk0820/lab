@@ -37,8 +37,16 @@ test("anchors match repeated headings and in-page links", () => {
   const html = renderMarkdown("[이동](#기능-목록)\n\n## 기능 목록\n\n## 기능 목록");
   assert.match(html, /href="#md-기능-목록"/);
   assert.match(html, /id="md-기능-목록".*id="md-기능-목록-1"/);
+  const ids = [...renderMarkdown("# a\n\n# a\n\n# a-1\n\n# a").matchAll(/id="([^"]+)"/g)].map(match => match[1]);
+  assert.deepEqual(ids, ["md-a", "md-a-1", "md-a-1-1", "md-a-2"], "no two headings share an address");
 });
 
 test("older sections keep their text", () => {
   assert.equal(sectionsToMarkdown([{ heading: "가", paragraphs: ["나", "다"] }]), "## 가\n\n나\n\n다");
+  const paragraphs = ["Use <Type> here & <b>there</b>.", "snake_case와 C#, 2 * 3 * 4", "**굵지 않은** 별표", "- 목록이 아닌 줄", "1. 순서가 아닌 줄", "https://example.com/a_b_c 와 [대괄호](x)", "첫 줄\n---"];
+  const html = renderMarkdown(sectionsToMarkdown([{ heading: "Types <T> #", paragraphs }]));
+  const shown = html.replace(/<[^>]+>/g, "\n").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/\n+/g, "\n");
+  for (const text of ["Types <T> #", ...paragraphs.filter(text => !text.startsWith("https"))]) assert.ok(shown.includes(text), text);
+  assert.ok(shown.includes("[대괄호](x)") && html.includes('href="https://example.com/a_b_c"'));
+  assert.equal(sectionsToMarkdown([{ heading: "가", paragraphs: ["snake_case는 그대로"] }]), "## 가\n\nsnake_case는 그대로", "nothing is escaped without need");
 });

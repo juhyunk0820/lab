@@ -14,7 +14,9 @@ CREATE TABLE content.service_incidents (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   service_id uuid NOT NULL REFERENCES content.services(id) ON DELETE CASCADE,
   started_at timestamptz NOT NULL,
-  ended_at timestamptz
+  ended_at timestamptz,
+  -- The message still to be sent. It stays until a delivery succeeds, so a webhook outage or a restart loses nothing.
+  alert text CHECK (alert IN ('down','up'))
 );
 CREATE UNIQUE INDEX service_incidents_open ON content.service_incidents (service_id) WHERE ended_at IS NULL;
 CREATE TABLE content.service_days (
@@ -41,7 +43,7 @@ CREATE TABLE content.page_views (
 );
 
 -- Two failures in a row open an incident, so one slow answer does not raise an alert. The first check of an address decides at once.
-CREATE FUNCTION content.service_observe(target uuid, checked_url text, answered boolean) RETURNS jsonb
+CREATE FUNCTION content.service_observe(target uuid, checked_url text, answered boolean) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
   service content.services%ROWTYPE;
@@ -50,11 +52,11 @@ DECLARE
   today date := (seen_at AT TIME ZONE 'Asia/Seoul')::date;
   known boolean;
   now_healthy boolean;
-  since timestamptz;
+  alerts boolean;
 BEGIN
   SELECT * INTO service FROM content.services WHERE id=target FOR UPDATE;
   -- The address may have been edited or removed while the check was running.
-  IF NOT FOUND OR service.health_url IS DISTINCT FROM checked_url OR answered IS NULL THEN RETURN '{}'; END IF;
+  IF NOT FOUND OR service.health_url IS DISTINCT FROM checked_url OR answered IS NULL THEN RETURN; END IF;
   SELECT * INTO previous FROM content.service_states WHERE service_id=target;
   known := FOUND AND previous.health_url=checked_url;
   IF NOT known THEN DELETE FROM content.service_incidents WHERE service_id=target AND ended_at IS NULL; END IF;
@@ -70,16 +72,16 @@ BEGIN
     ON CONFLICT (service_id,day) DO UPDATE SET checks=d.checks+1,healthy=d.healthy+EXCLUDED.healthy;
   DELETE FROM content.service_days WHERE service_id=target AND day<today-400;
   DELETE FROM content.service_incidents WHERE service_id=target AND ended_at<seen_at-interval '400 days';
+  alerts := EXISTS (SELECT 1 FROM content.alert_settings);
   IF now_healthy THEN
-    UPDATE content.service_incidents SET ended_at=seen_at WHERE service_id=target AND ended_at IS NULL RETURNING started_at INTO since;
-    IF FOUND THEN RETURN jsonb_build_object('event','up','name',service.name,'since',since,'at',seen_at); END IF;
+    -- The recovery message also says how long it lasted, so it replaces a stop message that never got out.
+    UPDATE content.service_incidents SET ended_at=seen_at,alert=CASE WHEN alerts THEN 'up' END
+      WHERE service_id=target AND ended_at IS NULL;
   ELSE
-    INSERT INTO content.service_incidents (service_id,started_at)
-      SELECT target,first_failed_at FROM content.service_states WHERE service_id=target
-      ON CONFLICT (service_id) WHERE ended_at IS NULL DO NOTHING RETURNING started_at INTO since;
-    IF FOUND THEN RETURN jsonb_build_object('event','down','name',service.name,'since',since,'at',seen_at); END IF;
+    INSERT INTO content.service_incidents (service_id,started_at,alert)
+      SELECT target,first_failed_at,CASE WHEN alerts THEN 'down' END FROM content.service_states WHERE service_id=target
+      ON CONFLICT (service_id) WHERE ended_at IS NULL DO NOTHING;
   END IF;
-  RETURN '{}';
 END $$;
 
 CREATE FUNCTION content.alert_edit(actor uuid, command uuid, address text) RETURNS jsonb
@@ -94,7 +96,9 @@ BEGIN
     IF previous.request_digest <> fingerprint THEN RETURN '{"error":"conflict"}'; END IF;
     RETURN previous.result;
   END IF;
-  IF address IS NULL THEN DELETE FROM content.alert_settings;
+  IF address IS NULL THEN
+    DELETE FROM content.alert_settings;
+    UPDATE content.service_incidents SET alert=NULL WHERE alert IS NOT NULL;
   ELSE INSERT INTO content.alert_settings (webhook) VALUES (address)
     ON CONFLICT (singleton) DO UPDATE SET webhook=EXCLUDED.webhook,last_sent_at=NULL,last_ok=NULL;
   END IF;
@@ -103,9 +107,11 @@ BEGIN
   RETURN '{"id":"alert","revision":1}';
 EXCEPTION WHEN check_violation THEN RETURN '{"error":"invalid"}';
 END $$;
-CREATE FUNCTION content.alert_result(delivered boolean) RETURNS void
+-- The result belongs to the address that was used: it may have been replaced while the message was on its way.
+CREATE FUNCTION content.alert_result(address text, delivered boolean, incident bigint, sent text) RETURNS void
 LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
-  UPDATE content.alert_settings SET last_sent_at=clock_timestamp(),last_ok=delivered
+  UPDATE content.alert_settings SET last_sent_at=clock_timestamp(),last_ok=delivered WHERE webhook=address;
+  UPDATE content.service_incidents SET alert=NULL WHERE delivered AND id=incident AND alert=sent;
 $$;
 
 -- The public role's only write. It can add to counters of pages that exist and can read nothing back.
@@ -186,9 +192,9 @@ SELECT s.id,s.name,s.description,s.public_url,s.position,p.slug AS project_slug,
 FROM content.services s LEFT JOIN published.catalog_projects p ON p.id=s.project_id
 LEFT JOIN content.service_states t ON t.service_id=s.id AND t.health_url=s.health_url WHERE s.visible;
 
-REVOKE ALL ON FUNCTION content.service_observe(uuid,text,boolean),content.alert_edit(uuid,uuid,text),content.alert_result(boolean),
+REVOKE ALL ON FUNCTION content.service_observe(uuid,text,boolean),content.alert_edit(uuid,uuid,text),content.alert_result(text,boolean,bigint,text),
   published.count_views(jsonb),content.catalog_revert(uuid,uuid,uuid,integer,integer),content.note_remove(uuid,uuid,uuid,integer) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION content.service_observe(uuid,text,boolean),content.alert_edit(uuid,uuid,text),content.alert_result(boolean),
+GRANT EXECUTE ON FUNCTION content.service_observe(uuid,text,boolean),content.alert_edit(uuid,uuid,text),content.alert_result(text,boolean,bigint,text),
   content.catalog_revert(uuid,uuid,uuid,integer,integer),content.note_remove(uuid,uuid,uuid,integer) TO lab_catalog_editor;
 GRANT EXECUTE ON FUNCTION published.count_views(jsonb) TO lab_public;
 GRANT SELECT ON content.service_states,content.service_incidents,content.service_days,content.alert_settings,content.page_views,
