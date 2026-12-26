@@ -171,7 +171,7 @@ export async function requireOwner(request: Request): Promise<OwnerSession | Res
 export async function readSmallForm(request: Request, maxBytes = 4096): Promise<URLSearchParams | null> {
   if (!/^application\/x-www-form-urlencoded(?:;\s*charset=utf-8)?$/i.test(request.headers.get("content-type") ?? "")) return null;
   const length = request.headers.get("content-length");
-  if ((length !== null && (!/^\d{1,5}$/.test(length) || Number(length) > maxBytes
+  if ((length !== null && (!/^\d{1,6}$/.test(length) || Number(length) > maxBytes
     || (maxBytes === 4096 && length.length > 4))) || !request.body) return null;
   const reader = request.body.getReader();
   const chunks: Uint8Array[] = [];

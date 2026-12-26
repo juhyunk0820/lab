@@ -2,6 +2,7 @@ import catalog from "@/content/public.json";
 import type { SilverArtVariant } from "@/components/SilverArt";
 import type { ProjectLink } from "./project-links";
 import type { ProjectPhoto } from "./catalog-media";
+import type { RepositorySource } from "./readme-import";
 
 export type ContentSection = { heading: string; paragraphs: string[] };
 export type ProjectKind = "career" | "personal" | "team";
@@ -18,6 +19,8 @@ export type PublicProject = {
   art: SilverArtVariant;
   updatedAt: string;
   sections: ContentSection[];
+  bodyMarkdown?: string;
+  repository?: RepositorySource;
   role?: string;
   organization?: string;
   engagement?: string;
@@ -43,6 +46,7 @@ export type PublicNote = {
   projectId: string | null;
   category: NoteCategory;
   sections: ContentSection[];
+  bodyMarkdown?: string;
 };
 
 export type ContentCatalog = {

@@ -1,6 +1,6 @@
 import { CatalogLink as Link } from "@/components/CatalogLink";
 import { SilverArt } from "@/components/SilverArt";
-import { ContentSections } from "@/components/ContentSections";
+import { ContentBody } from "@/components/ContentBody";
 import { NoteList } from "@/components/NoteList";
 import { ProjectLinks } from "@/components/ProjectLinks";
 import { PrivateCodeBadge } from "@/components/PrivateCodeBadge";
@@ -20,10 +20,10 @@ import styles from "@/app/projects/projects.module.css";
 import type { PublicProject, PublicNote } from "@/lib/content";
 
 export function ProjectView({ project, projects, notes: catalogNotes, trading = null, tradingStale = false,
-  tradingPublication = null, tradingPublicationEnabled = false, kisDesk = null, kisDeskPreview = false }: {
+  tradingPublication = null, tradingPublicationEnabled = false, kisDesk = null, kisDeskPreview = false, bodyHtml }: {
   project: PublicProject; projects: PublicProject[]; notes: PublicNote[]; trading?: TradingSnapshot | null; tradingStale?: boolean;
   tradingPublication?: TradingPublication | null; tradingPublicationEnabled?: boolean;
-  kisDesk?: KisDesk | null; kisDeskPreview?: boolean;
+  kisDesk?: KisDesk | null; kisDeskPreview?: boolean; bodyHtml?: string;
 }) {
   const notes = catalogNotes.filter((note) => note.projectId === project.id);
   const sourceUrl = getPortfolioSourceUrl(project.sourceUrl);
@@ -48,7 +48,7 @@ export function ProjectView({ project, projects, notes: catalogNotes, trading = 
       <div>
         <div className={`bodycopy ${styles.content}`}>
           {project.role && <section><h2>맡은 역할</h2><p>{project.role}</p></section>}
-          <ContentSections sections={project.sections} />
+          <ContentBody html={bodyHtml} sections={project.sections} />
         </div>
         {Boolean(project.galleryPhotos?.length) && <section className={styles.related} aria-labelledby="project-gallery">
           <h2 id="project-gallery">프로젝트 사진</h2>

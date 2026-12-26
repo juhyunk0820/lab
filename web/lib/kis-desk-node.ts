@@ -9,6 +9,7 @@ const KEEP_MS = 30 * 60_000;
 let checkedAt = 0;
 type Read = { desk: KisDesk | null; showcase: KisShowcase | null };
 let good: { at: number; value: Read } | null = null;
+let lastShowcase: { at: number; value: KisShowcase } | null = null;
 
 async function fetchDesk(): Promise<Read | null> {
   try {
@@ -38,6 +39,7 @@ async function cached(): Promise<Read | null> {
     checkedAt = now;
     const value = await fetchDesk();
     if (value) good = { at: now, value };
+    if (value?.showcase) lastShowcase = { at: now, value: value.showcase };
   }
   // Keep the last good summary through a short trading-server restart, never longer than 30 minutes.
   return good && now - good.at < KEEP_MS ? good.value : null;
@@ -50,8 +52,12 @@ export async function readKisDesk(owner: boolean): Promise<KisDesk | null> {
   return (await cached())?.desk ?? null;
 }
 
-/** Market signals, the signal scorecard and recommended strategies: market data, public unless LAB_KIS_SHOWCASE=off. */
-export async function readKisShowcase(): Promise<KisShowcase | null> {
+/**
+ * Market signals, the signal scorecard and recommended strategies: market data, public unless LAB_KIS_SHOWCASE=off.
+ * While the trading server is away the last values really received stay on the page with the time they arrived.
+ */
+export async function readKisShowcase(): Promise<{ showcase: KisShowcase; receivedAt: string; live: boolean } | null> {
   if (!kisShowcaseEnabled()) return null;
-  return (await cached())?.showcase ?? null;
+  await cached();
+  return lastShowcase && { showcase: lastShowcase.value, receivedAt: new Date(lastShowcase.at).toISOString(), live: Date.now() - lastShowcase.at < TTL_MS * 2 };
 }

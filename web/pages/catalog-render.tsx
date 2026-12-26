@@ -12,6 +12,7 @@ import { PERSONAL_TRADING_SLUG } from "@/lib/trading-dashboard";
 import type { TradingPublication } from "@/lib/trading-publication";
 import { isTradingSnapshotStale, type TradingSnapshot } from "@/lib/trading-snapshot";
 import type { KisDesk } from "@/lib/kis-desk";
+import type { ShareMeta } from "@/lib/page-meta";
 
 type CatalogData = { projects: PublicProject[]; notes: PublicNote[] };
 type Props = {
@@ -26,6 +27,8 @@ type Props = {
   tradingPublicationEnabled: boolean;
   kisDesk: KisDesk | null;
   kisDeskPreview: boolean;
+  bodyHtml: string | null;
+  meta: ShareMeta;
 };
 
 const empty = { projects: [], notes: [] };
@@ -41,7 +44,8 @@ export const getServerSideProps: GetServerSideProps<Props> = async ({ query, req
   const props: Props = {
     result: group === "projects" ? (slug ? "project" : "projects") : (slug ? "note" : "blog"),
     data: empty, slug, owner: ownerMenuView(session), editor: process.env.LAB_CATALOG_EDITOR === "1",
-    trading: null, tradingStale: false, tradingPublication: null, tradingPublicationEnabled: false, kisDesk: null, kisDeskPreview: false,
+    trading: null, tradingStale: false, tradingPublication: null, tradingPublicationEnabled: false, kisDesk: null, kisDeskPreview: false, bodyHtml: null,
+    meta: { title: "", description: "", url: null, image: null, type: "website" },
   };
   if (!snapshot.available) {
     res.statusCode = 503;
@@ -52,7 +56,13 @@ export const getServerSideProps: GetServerSideProps<Props> = async ({ query, req
     props.result = "missing";
   } else {
     // The snapshot contains only published content and approved badge text.
-    props.data = JSON.parse(JSON.stringify({ projects: snapshot.projects, notes: snapshot.notes })) as CatalogData;
+    const item = slug ? (group === "projects" ? snapshot.projects : snapshot.notes).find(entry => entry.slug === slug) : undefined;
+    const { shareMeta } = await import("@/lib/page-meta");
+    props.meta = shareMeta(`/${group}${slug ? "/" + slug : ""}`, item, item?.title ?? (group === "projects" ? "프로젝트" : "최근 작업 기록"));
+    if (item?.bodyMarkdown) props.bodyHtml = (await import("@/lib/markdown")).renderMarkdown(item.bodyMarkdown);
+    // The page receives rendered HTML for the one body it shows, never every project's source text.
+    const bare = <T extends { bodyMarkdown?: string }>({ bodyMarkdown: _, ...rest }: T) => rest;
+    props.data = JSON.parse(JSON.stringify({ projects: snapshot.projects.map(bare), notes: snapshot.notes.map(bare) })) as CatalogData;
     if (props.result === "project" && slug === "kis-ai-trading") {
       const { readKisDesk } = await import("@/lib/kis-desk-node");
       const { kisDeskMode } = await import("@/lib/kis-desk");
@@ -71,17 +81,23 @@ export const getServerSideProps: GetServerSideProps<Props> = async ({ query, req
 };
 
 export default function CatalogDocumentPage({ result, data, slug, owner, editor, trading, tradingStale,
-  tradingPublication, tradingPublicationEnabled, kisDesk, kisDeskPreview }: Props) {
+  tradingPublication, tradingPublicationEnabled, kisDesk, kisDeskPreview, bodyHtml, meta }: Props) {
   const project = result === "project" ? data.projects.find(item => item.slug === slug) : undefined;
   const note = result === "note" ? data.notes.find(item => item.slug === slug) : undefined;
   const title = project?.title ?? note?.title ?? (result === "projects" ? "프로젝트" : result === "blog" ? "최근 작업 기록"
     : result === "missing" ? "페이지를 찾을 수 없습니다" : "카탈로그를 잠시 볼 수 없습니다");
-  const description = project?.summary ?? note?.summary;
+  const description = project?.summary ?? note?.summary ?? (meta.description || undefined);
   return <StudioLayout owner={owner} catalogEditor={editor} catalogRead>
-    <Head><title>{`${title} · Juhkang Lab`}</title>{description && <meta name="description" content={description} />}</Head>
+    <Head><title>{`${title} · Juhkang Lab`}</title>{description && <meta name="description" content={description} />}
+      {meta.title && <><meta property="og:title" content={meta.title} /><meta property="og:description" content={meta.description} />
+        <meta property="og:site_name" content="Juhkang Lab" /><meta property="og:locale" content="ko_KR" /><meta property="og:type" content={meta.type} />
+        <meta name="twitter:card" content={meta.image ? "summary_large_image" : "summary"} /></>}
+      {meta.url && <><link rel="canonical" href={meta.url} /><meta property="og:url" content={meta.url} /></>}
+      {meta.image && <meta property="og:image" content={meta.image} />}</Head>
     {project ? <ProjectView project={project} {...data} trading={trading} tradingStale={tradingStale}
       tradingPublication={tradingPublication} tradingPublicationEnabled={tradingPublicationEnabled}
-      kisDesk={kisDesk} kisDeskPreview={kisDeskPreview} /> : note ? <NoteView note={note} {...data} />
+      kisDesk={kisDesk} kisDeskPreview={kisDeskPreview} bodyHtml={bodyHtml ?? undefined} />
+      : note ? <NoteView note={note} {...data} bodyHtml={bodyHtml ?? undefined} />
       : result === "projects" ? <ProjectsView projects={data.projects} /> : result === "blog" ? <BlogView {...data} />
       : <section className="box" aria-labelledby="catalog-response-title"><h1 id="catalog-response-title">{title}</h1>
         <p>{result === "unavailable" ? "잠시 후 다시 열어 주세요." : "주소를 확인하거나 홈으로 돌아가세요."}</p><a href="/">홈으로</a></section>}

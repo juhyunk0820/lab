@@ -2,7 +2,8 @@ import "server-only";
 import { readFile, stat } from "node:fs/promises";
 import { isAbsolute } from "node:path";
 import { Pool } from "pg";
-import type { PublicProject } from "./content";
+import type { PublicNote, PublicProject } from "./content";
+import type { SiteContent } from "./site-content";
 import type { ProjectPhoto } from "./catalog-media";
 import type { StoredPhoto } from "./catalog-media-store";
 
@@ -113,4 +114,50 @@ export async function confirmPhoto(project: string, asset: string, digest: strin
 export async function configurePhotos(actor: string, command: string, project: string, revision: number, cover: string | null, gallery: string[]) {
   return (await (await getEditor()).query<{ data: Result }>(
     "SELECT content.catalog_configure_media($1,$2,$3,$4,$5,$6::uuid[]) AS data",[actor,command,project,revision,cover,gallery])).rows[0].data;
+}
+
+export type NoteDraft = Omit<PublicNote, "id" | "slug" | "publication">;
+export type NoteItem = { id: string; slug: string; revision: number; published: boolean; draft: NoteDraft };
+// A seeded note that was never edited has no draft row; its publication stands in, as in content.note_edit.
+const noteQuery = `SELECT p.id,p.slug,coalesce(d.revision,1) AS revision,r.catalog_body IS NOT NULL AS published,
+  coalesce(d.body,r.catalog_body - ARRAY['id','slug','publication']) AS draft
+  FROM content.posts p LEFT JOIN content.note_drafts d ON d.post_id=p.id LEFT JOIN content.publications r ON r.post_id=p.id
+  WHERE p.catalog_key IS NOT NULL AND (d.body IS NOT NULL OR r.catalog_body IS NOT NULL)`;
+export async function listNotes() {
+  return (await (await getEditor()).query<NoteItem>(`${noteQuery} ORDER BY p.created_at DESC,p.id LIMIT 100`)).rows;
+}
+export async function readNote(id: string) {
+  return (await (await getEditor()).query<NoteItem>(`${noteQuery} AND p.id=$1`, [id])).rows[0];
+}
+export type ProjectChoice = { key: string; slug: string; title: string; published: boolean };
+export async function listProjectChoices() {
+  return (await (await getEditor()).query<ProjectChoice>(`SELECT p.catalog_key AS key,p.slug,d.body->>'title' AS title,p.is_public AS published
+    FROM content.projects p JOIN content.project_drafts d ON d.project_id=p.id
+    WHERE p.catalog_key IS NOT NULL AND NOT p.catalog_archived ORDER BY title LIMIT 100`)).rows;
+}
+/** Photos in a note belong to projects, so any ready photo may be previewed by its own address. */
+export async function readPhotoProjects(ids: string[]) {
+  const { rows } = await (await getEditor()).query<{ id: string; project: string }>(
+    "SELECT id,project_id AS project FROM content.catalog_assets WHERE ready AND id=ANY($1::uuid[])", [ids]);
+  return new Map(rows.map(row => [row.id, row.project]));
+}
+export async function editNote(params: [string, string, string, string | null, number | null, string | null, NoteDraft | null]) {
+  return (await (await getEditor()).query<{ data: Result }>("SELECT content.note_edit($1,$2,$3,$4,$5,$6,$7) AS data", params)).rows[0].data;
+}
+
+export type ServiceInput = { name: string; description: string; publicUrl: string | null; healthUrl: string | null; projectId: string | null; position: number; visible: boolean };
+export type ServiceItem = ServiceInput & { id: string; revision: number };
+export async function listServices() {
+  return (await (await getEditor()).query<ServiceItem>(`SELECT s.id,s.name,s.description,s.public_url AS "publicUrl",s.health_url AS "healthUrl",
+    p.catalog_key AS "projectId",s.position,s.visible,s.revision FROM content.services s LEFT JOIN content.projects p ON p.id=s.project_id
+    ORDER BY s.position,s.name,s.id`)).rows;
+}
+export async function editService(params: [string, string, string, string | null, number | null, ServiceInput | null]) {
+  return (await (await getEditor()).query<{ data: Result }>("SELECT content.service_edit($1,$2,$3,$4,$5,$6) AS data", params)).rows[0].data;
+}
+export async function readSite() {
+  return (await (await getEditor()).query<{ body: unknown; revision: number }>("SELECT body,revision FROM content.site_settings")).rows[0];
+}
+export async function editSite(actor: string, command: string, revision: number, body: SiteContent) {
+  return (await (await getEditor()).query<{ data: Result }>("SELECT content.site_edit($1,$2,$3,$4) AS data", [actor, command, revision, body])).rows[0].data;
 }
