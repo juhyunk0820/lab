@@ -12,6 +12,8 @@ Windows 샌드박스에서 직접 실행한 Next.js 최적화 빌드는 junction
 - **서버 연결 및 공개**에서 호스팅 분류, 연결할 운영 등록, 호스팅 표기 공개, 상태 공개를 선택한다. 로컬 연결은 선택 사항이다. 운영 상태를 공개하려면 호스팅 표기를 켜고 한 운영 환경의 필수 검사를 고른다. 개발 관측은 상태 공개 범위로 선택할 수 없다. 개발 시험은 격리 DB에 모의 운영 환경을 생성해 검증했다.
 - 공개 역할에는 발행 뷰와 고정 상태 집계 함수만 준다. 편집 역할은 초안과 정해진 변경 명령을 사용한다. 관측 조회가 실패하면 배지만 생략한다. 카탈로그 읽기가 끊기면 홈의 독립 영역은 남고 프로젝트·글을 숨긴다. DB 전환 상태에서 Git 사본으로 대체하지 않는다. [PostgreSQL 함수 권한](https://www.postgresql.org/docs/18/sql-createfunction.html) · [Next.js 요청 경계](https://nextjs.org/docs/app/api-reference/file-conventions/proxy)
 
+**2026-12-27 04시경 KST 재실행 12/12 통과.** 커밋 `14e8d92`, DB `postgres:18.6-bookworm`. 개발용 웹 이미지로 두 번(약 112~114초), `LAB_CATALOG_WEB_TARGET=runner`로 한 번(약 103초) 실행했다. 마이그레이션 [009](../ops/db/catalog/009_catalog_content.sql)까지 적용했고 운영 컨테이너는 전후가 같았다. 이 실행 전의 스크립트는 12월 8일 홈 개편 전의 카드 표식과 11월 15일 이전의 성과 대기 문구를 기대해 첫 검사에서 멈췄다. 브라우저 확인은 이번 실행에 포함하지 않았다.
+
 ## 재현
 
 Docker Desktop `desktop-linux`, Node.js 24, 기존 테스트용 PostgreSQL·Node·nginx 이미지가 있는 Windows PowerShell에서 실행한다. 새 볼륨, 개발 포트, 합성 오너·관측만 사용한다. 앱의 기본 Compose는 현재 동작을 사용하며, 이 실행기가 [별도 오버레이](../ops/ops-v1-dev/compose.catalog.yaml)로 개발 카탈로그를 연다. 기본 실행은 종료할 때 시험 스택을 정리한다.
