@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { createStack, docker, productionFingerprint, root, sqlText, waitHttp } from "./stack.mjs";
+import { checkContent } from "./content-check.mjs";
 import {
   batch, expectOk, field, fixtureConfig, hash, ingestCommand, iso, mutation, ownerLogin, privateReceiver, probeEvent,
   profile, rawReceiver, register, request, restartReceiverWithBindings, runCollector, waitSql, writeCollectorConfig,
@@ -829,6 +830,9 @@ try {
       publication:"snapshot",withdrawal:"404",gateway:true,persistsAfterRecreate:true,archiveRestore:"private draft then republish" };
   });
 
+  await check("N1", () => checkContent({ editor, read, post, editPath, healthUrl: "http://127.0.0.1:3000/health/live",
+    gateway: path => request(stack.gatewayOrigin, path, { cookie: editorCookie }) }));
+
   if (fixturePassword) {
     await observe(other.web,"pass");
     assert.equal((await hosting(first,"local",other,true,[other.web])).status,303);
@@ -845,5 +849,5 @@ try {
   if (!fixturePassword || process.exitCode) await writeReport();
   if (stack) await stack.cleanup();
   assert.deepEqual(await productionFingerprint(),productionBefore);
-  console.log("Acceptance:",Object.values(results).filter(result=>result.status==="pass").length+"/11; production fingerprint unchanged");
+  console.log("Acceptance:",Object.values(results).filter(result=>result.status==="pass").length+"/12; production fingerprint unchanged");
 }
