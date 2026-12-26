@@ -62,6 +62,13 @@ export async function fetchReadme(repository: string, get: typeof fetch = fetch)
   return { repository, branch: info.default_branch, path: file.path, sha: file.sha, text };
 }
 
+/** The current version of a file that was imported before, or null when the public repository no longer has it. */
+export async function currentFileSha(repository: string, path: string, get: typeof fetch = fetch): Promise<string | null> {
+  if (!REPOSITORY.test(repository)) return null;
+  const file = await github(`${repository}/contents/${path.split("/").map(encodeURIComponent).join("/")}`, get);
+  return typeof file?.sha === "string" && /^[a-f0-9]{40}$/.test(file.sha) ? file.sha : null;
+}
+
 /** Splits fenced code out so that rewriting never touches a code sample. */
 function outsideCode(text: string, change: (part: string) => string) {
   return text.split(/(^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\2[`~]*[ \t]*$)/m)

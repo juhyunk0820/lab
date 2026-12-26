@@ -6,43 +6,60 @@ import { kisShowcaseEnabled, parseKisShowcase, type KisShowcase } from "./kis-sh
 // Same read-only token as the owner report page (compose.kis-reports.yaml). Cached so visitors never hit the trading server directly.
 const TTL_MS = 5 * 60_000;
 const KEEP_MS = 30 * 60_000;
-let checkedAt = 0;
+const RETRY_MS = 20_000;
+let nextCheck = 0;
+let reading: Promise<void> | null = null;
+let lastFailure = "";
 type Read = { desk: KisDesk | null; showcase: KisShowcase | null };
 let good: { at: number; value: Read } | null = null;
 let lastShowcase: { at: number; value: KisShowcase } | null = null;
+
+/** One line per new reason, so an outage is explained in the log without filling it. The token and values never appear. */
+function failed(reason: string) {
+  if (reason !== lastFailure) console.warn(`KIS summary unavailable: ${reason}`);
+  lastFailure = reason;
+  return null;
+}
 
 async function fetchDesk(): Promise<Read | null> {
   try {
     const path = process.env.LAB_KIS_REPORT_TOKEN_FILE ?? "/run/secrets/kis_report_reader";
     const token = (await readFile(/* turbopackIgnore: true */ path, "utf8")).trim();
-    if (!/^[a-f0-9]{64}$/i.test(token)) return null;
+    if (!/^[a-f0-9]{64}$/i.test(token)) return failed("token format");
     const url = process.env.LAB_KIS_DESK_URL ?? "http://host.docker.internal:18776/api/lab/desk";
     const result = await fetch(url, {
       headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
       cache: "no-store", redirect: "error", signal: AbortSignal.timeout(5000),
     });
-    if (!result.ok) return null;
+    if (!result.ok) return failed(`status ${result.status}`);
     const body = await result.text();
-    if (body.length > MAX_KIS_DESK_BYTES) return null;
+    if (body.length > MAX_KIS_DESK_BYTES) return failed("answer too large");
     const raw: unknown = JSON.parse(body);
     const desk = parseKisDesk(raw);
     const showcase = raw && typeof raw === "object" ? parseKisShowcase((raw as Record<string, unknown>).showcase) : null;
-    return desk || showcase ? { desk, showcase } : null;
-  } catch {
-    return null;
+    if (!desk && !showcase) return failed("answer shape");
+    lastFailure = "";
+    return { desk, showcase };
+  } catch (error) {
+    const { code, cause, name } = error as { code?: string; cause?: { code?: string }; name?: string };
+    return failed(cause?.code ?? code ?? name ?? "unknown");
   }
 }
 
-async function cached(): Promise<Read | null> {
+async function refresh() {
+  const value = await fetchDesk();
   const now = Date.now();
-  if (now - checkedAt > TTL_MS) {
-    checkedAt = now;
-    const value = await fetchDesk();
-    if (value) good = { at: now, value };
-    if (value?.showcase) lastShowcase = { at: now, value: value.showcase };
-  }
+  if (value) good = { at: now, value };
+  if (value?.showcase) lastShowcase = { at: now, value: value.showcase };
+  // A failed read is tried again soon, so one missed answer does not leave the page without values for minutes.
+  nextCheck = now + (value ? TTL_MS : RETRY_MS);
+}
+
+async function cached(): Promise<Read | null> {
+  // Visitors who arrive during a read wait for the same answer instead of seeing an empty page.
+  if (Date.now() >= nextCheck) await (reading ??= refresh().finally(() => { reading = null; }));
   // Keep the last good summary through a short trading-server restart, never longer than 30 minutes.
-  return good && now - good.at < KEEP_MS ? good.value : null;
+  return good && Date.now() - good.at < KEEP_MS ? good.value : null;
 }
 
 /** Returns live data only when LAB_KIS_DESK allows this viewer: "public" for everyone, "owner" for a signed-in owner. */

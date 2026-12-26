@@ -5,7 +5,7 @@ import { importableRepository, type DiffLine, type ReadmeFile } from "./readme-i
 import { CATALOG_PATH, covers, hostingOptions } from "./catalog-editor-form";
 import { getPortfolioSourceUrl, projectKindLabels } from "./content";
 import { getProjectLinkUrl, projectLinkLabels, type ProjectLinkKind } from "./project-links";
-import type { CatalogItem, EditorPhotos, Target } from "./catalog-editor-db";
+import type { CatalogItem, EditorPhotos, PastPublication, Target } from "./catalog-editor-db";
 import type { ProjectPhoto } from "./catalog-media";
 import { PERSONAL_TRADING_SLUG, renderTradingDashboard } from "./trading-dashboard";
 import type { TradingPublication } from "./trading-publication";
@@ -38,14 +38,31 @@ const publicUrl = (slug: string) => {
   return `${/^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(origin) ? origin : ""}/projects/${encodeURIComponent(slug)}`;
 };
 
-export function renderCatalogList(items: CatalogItem[]) {
+const publicBadge = (item: { published: boolean; pending: boolean }) =>
+  `${item.pending ? '<span class="owner-badge" data-tone="warn">발행 안 한 변경</span> ' : ""}<span class="owner-badge">${item.published ? "공개 중" : "비공개"}</span>`;
+export { publicBadge };
+
+export function renderCatalogList(csrf: string, items: CatalogItem[], changed: (item: CatalogItem) => boolean, message = "") {
   return heading("프로젝트 카탈로그", "홈과 상세에 공개할 프로젝트를 관리합니다.",
     `<div class="owner-actions">${archiveLink}<a class="button primary" href="${CATALOG_PATH}/new">새 프로젝트</a></div>`)
-    + `<nav class="owner-actions catalog-areas" aria-label="편집할 내용"><a class="button" href="${CATALOG_PATH}/notes">작업 기록</a><a class="button" href="${CATALOG_PATH}/services">서버의 서비스</a><a class="button" href="${CATALOG_PATH}/site">홈 구성</a></nav>`
+    + `<nav class="owner-actions catalog-areas" aria-label="편집할 내용"><a class="button" href="${CATALOG_PATH}/notes">작업 기록</a><a class="button" href="${CATALOG_PATH}/services">서버의 서비스</a><a class="button" href="${CATALOG_PATH}/site">홈 구성</a><a class="button" href="${CATALOG_PATH}/stats">방문 통계</a></nav>`
+    + (message ? `<p role="status" class="owner-notice">${esc(message)}</p>` : "")
     + `<section class="owner-card" aria-label="프로젝트 목록"><ul class="owner-registry">${items.map(item =>
       `<li><div><a href="${CATALOG_PATH}/${item.id}"><strong>${esc(item.draft.title)}</strong></a>
       <p>${esc(item.slug)}${item.publishedTitle && item.publishedTitle !== item.draft.title ? ` · 공개 제목: ${esc(item.publishedTitle)}` : ""}</p></div>
-      <span class="owner-badge">${item.published ? "공개 중" : "비공개"}</span></li>`).join("")}</ul></section>`;
+      <span class="catalog-badges">${changed(item) ? `<a class="owner-badge" data-tone="warn" href="${CATALOG_PATH}/${item.id}#catalog-import">README 바뀜</a> ` : ""}${publicBadge(item)}</span></li>`).join("")}</ul>
+      ${items.some(item => item.draft.repository) ? `${formStart(csrf, "checkReadmes")}<div class="owner-actions"><button type="submit">README 변경 확인</button>
+        <span class="owner-caption">가져온 뒤 GitHub에서 바뀐 README를 찾습니다. 12시간마다 자동으로도 확인합니다.</span></div></form>` : ""}</section>`;
+}
+
+/** Earlier publications stay in the database; this only copies one back into the draft. */
+function revertForm(csrf: string, item: CatalogItem, publications: PastPublication[]) {
+  if (!publications.length) return "";
+  return `<details class="owner-card ops-registration"><summary>이전 발행본</summary>
+    <p class="owner-caption">고른 발행본의 글과 설정을 초안으로 되돌립니다. 사진 배치와 지금 공개된 페이지는 그대로이고, 다시 발행해야 바뀝니다.</p>
+    ${formStart(csrf, "revert", item)}${select("publication", "발행본", publications.map(entry =>
+      [String(entry.revision), `${entry.publishedAt} · ${entry.title}${entry.current ? " (공개 중)" : ""}`]), String((publications.find(entry => !entry.current) ?? publications[0]).revision))}
+    ${checkbox("confirm", "지금 초안을 이 발행본의 내용으로 바꿉니다.", false, true)}<button type="submit">초안으로 되돌리기</button></form></details>`;
 }
 
 export function renderCatalogArchive(items: { id: string; slug: string; title: string }[], page: number, hasNext: boolean) {
@@ -118,12 +135,13 @@ const previewPhoto = (item: CatalogItem, photo: ProjectPhoto) =>
 
 const photoMarkdown = (photo: ProjectPhoto) => `![${photo.alt.replace(/[[\]\\]/g, "\\$&")}](/project-media/${photo.id})`;
 
-function importForm(csrf: string, item: CatalogItem) {
+function importForm(csrf: string, item: CatalogItem, changed: boolean) {
   const name = importableRepository(item.draft);
   const saved = item.draft.repository;
   return `<section class="owner-card" aria-labelledby="catalog-import"><h2 id="catalog-import">README 가져오기</h2>
     ${name ? `<p class="owner-caption">공개 저장소 ${esc(name)}의 docs/lab.md를 가져옵니다. 이 파일이 없으면 README를 가져옵니다. 바뀌는 내용을 확인한 뒤 초안에 저장합니다.${saved
       ? ` 마지막으로 ${esc(saved.importedAt.slice(0, 10))}에 ${esc(saved.path)}를 가져왔습니다.` : ""}</p>
+      ${changed ? '<p class="owner-notice">그 뒤로 GitHub의 파일이 바뀌었습니다. 가져와서 바뀐 곳을 확인하세요.</p>' : ""}
       ${formStart(csrf,"import",item)}<div class="owner-actions"><button type="submit">가져와서 비교</button></div></form>`
       : '<p class="owner-caption">GitHub 링크를 저장한 공개 프로젝트에서 쓸 수 있습니다. 비공개와 클라이언트 소유 프로젝트는 가져오지 않습니다.</p>'}</section>`;
 }
@@ -179,7 +197,8 @@ function photosForm(csrf: string, item: CatalogItem, photos: EditorPhotos) {
     </form></section>`;
 }
 
-export function renderCatalogEdit(csrf: string, item?: CatalogItem, targets: Target[] = [], result = "", photos: EditorPhotos | null = null) {
+export function renderCatalogEdit(csrf: string, item?: CatalogItem, targets: Target[] = [], result = "", photos: EditorPhotos | null = null,
+  changed = false, publications: PastPublication[] = []) {
   const title = item ? item.draft.title : "새 프로젝트";
   const status = item?.archived ? "보관됨" : item?.published ? "공개 중" : "초안";
   const message = result ? `<p role="status" class="owner-notice">${esc(result)}</p>` : "";
@@ -190,13 +209,14 @@ export function renderCatalogEdit(csrf: string, item?: CatalogItem, targets: Tar
         ${formStart(csrf,"restore",item)}
         <button type="submit" class="primary">초안으로 복원</button></form></section></div>`;
   }
-  return heading(title, item ? `<span class="owner-badge">${status}</span> · 주소 /projects/${esc(item.slug)}` : "먼저 초안을 저장하고 공개할 내용을 확인하세요.",
+  return heading(title, item ? `<span class="owner-badge">${status}</span>${item.pending ? ' <span class="owner-badge" data-tone="warn">발행 안 한 변경</span>' : ""} · 주소 /projects/${esc(item.slug)}` : "먼저 초안을 저장하고 공개할 내용을 확인하세요.",
     `<div class="owner-actions">${listLink}${item?.published ? `<a class="button" href="${esc(publicUrl(item.slug))}">공개 페이지 보기</a>` : ""}${item ? previewLink(item,true) : ""}</div>`)
     + `<div class="owner-stack">${message}<section class="owner-card"><h2>편집할 내용</h2>
       <p class="owner-caption">초안 저장 뒤에도 기존 공개 페이지는 이전 발행본을 보여줍니다.</p>${editForm(csrf,item)}</section>
-      ${item ? importForm(csrf,item) : ""}
+      ${item ? importForm(csrf,item,changed) : ""}
       ${item && photos ? photosForm(csrf,item,photos) : ""}
       ${item ? hostingForm(csrf,item,targets) : ""}
+      ${item ? revertForm(csrf,item,publications) : ""}
       ${item ? `<details class="owner-card ops-registration"><summary>공개 회수와 보관</summary>
         ${item.published ? formStart(csrf,"withdraw",item) + checkbox("confirm", `프로젝트와 관련 공개 글 ${item.noteCount}편을 비공개로 전환합니다.`,false,true)
           + '<button type="submit">비공개로 전환</button></form>' : ""}

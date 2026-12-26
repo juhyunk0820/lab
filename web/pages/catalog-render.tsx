@@ -13,6 +13,7 @@ import type { TradingPublication } from "@/lib/trading-publication";
 import { isTradingSnapshotStale, type TradingSnapshot } from "@/lib/trading-snapshot";
 import type { KisDesk } from "@/lib/kis-desk";
 import type { ShareMeta } from "@/lib/page-meta";
+import type { PublicService } from "@/lib/service-status";
 
 type CatalogData = { projects: PublicProject[]; notes: PublicNote[] };
 type Props = {
@@ -28,6 +29,7 @@ type Props = {
   kisDesk: KisDesk | null;
   kisDeskPreview: boolean;
   bodyHtml: string | null;
+  services: PublicService[];
   meta: ShareMeta;
 };
 
@@ -44,7 +46,7 @@ export const getServerSideProps: GetServerSideProps<Props> = async ({ query, req
   const props: Props = {
     result: group === "projects" ? (slug ? "project" : "projects") : (slug ? "note" : "blog"),
     data: empty, slug, owner: ownerMenuView(session), editor: process.env.LAB_CATALOG_EDITOR === "1",
-    trading: null, tradingStale: false, tradingPublication: null, tradingPublicationEnabled: false, kisDesk: null, kisDeskPreview: false, bodyHtml: null,
+    trading: null, tradingStale: false, tradingPublication: null, tradingPublicationEnabled: false, kisDesk: null, kisDeskPreview: false, bodyHtml: null, services: [],
     meta: { title: "", description: "", url: null, image: null, type: "website" },
   };
   if (!snapshot.available) {
@@ -59,6 +61,8 @@ export const getServerSideProps: GetServerSideProps<Props> = async ({ query, req
     const item = slug ? (group === "projects" ? snapshot.projects : snapshot.notes).find(entry => entry.slug === slug) : undefined;
     const { shareMeta } = await import("@/lib/page-meta");
     props.meta = shareMeta(`/${group}${slug ? "/" + slug : ""}`, item, item?.title ?? (group === "projects" ? "프로젝트" : "최근 작업 기록"));
+    if (props.result === "project") props.services = snapshot.services.filter(service => service.projectSlug === slug);
+    (await import("@/lib/page-views")).countView(`/${group}${slug ? "/" + slug : ""}`, req.headers["x-lab-visit"]);
     if (item?.bodyMarkdown) props.bodyHtml = (await import("@/lib/markdown")).renderMarkdown(item.bodyMarkdown);
     // The page receives rendered HTML for the one body it shows, never every project's source text.
     const bare = <T extends { bodyMarkdown?: string }>({ bodyMarkdown: _, ...rest }: T) => rest;
@@ -81,7 +85,7 @@ export const getServerSideProps: GetServerSideProps<Props> = async ({ query, req
 };
 
 export default function CatalogDocumentPage({ result, data, slug, owner, editor, trading, tradingStale,
-  tradingPublication, tradingPublicationEnabled, kisDesk, kisDeskPreview, bodyHtml, meta }: Props) {
+  tradingPublication, tradingPublicationEnabled, kisDesk, kisDeskPreview, bodyHtml, services, meta }: Props) {
   const project = result === "project" ? data.projects.find(item => item.slug === slug) : undefined;
   const note = result === "note" ? data.notes.find(item => item.slug === slug) : undefined;
   const title = project?.title ?? note?.title ?? (result === "projects" ? "프로젝트" : result === "blog" ? "최근 작업 기록"
@@ -96,7 +100,7 @@ export default function CatalogDocumentPage({ result, data, slug, owner, editor,
       {meta.image && <meta property="og:image" content={meta.image} />}</Head>
     {project ? <ProjectView project={project} {...data} trading={trading} tradingStale={tradingStale}
       tradingPublication={tradingPublication} tradingPublicationEnabled={tradingPublicationEnabled}
-      kisDesk={kisDesk} kisDeskPreview={kisDeskPreview} bodyHtml={bodyHtml ?? undefined} />
+      kisDesk={kisDesk} kisDeskPreview={kisDeskPreview} bodyHtml={bodyHtml ?? undefined} services={services} />
       : note ? <NoteView note={note} {...data} bodyHtml={bodyHtml ?? undefined} />
       : result === "projects" ? <ProjectsView projects={data.projects} /> : result === "blog" ? <BlogView {...data} />
       : <section className="box" aria-labelledby="catalog-response-title"><h1 id="catalog-response-title">{title}</h1>

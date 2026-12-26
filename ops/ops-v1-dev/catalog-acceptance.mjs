@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { createStack, docker, productionFingerprint, root, sqlText, waitHttp } from "./stack.mjs";
-import { checkContent } from "./content-check.mjs";
+import { checkContent, checkInsight } from "./content-check.mjs";
 import {
   batch, expectOk, field, fixtureConfig, hash, ingestCommand, iso, mutation, ownerLogin, privateReceiver, probeEvent,
   profile, rawReceiver, register, request, restartReceiverWithBindings, runCollector, waitSql, writeCollectorConfig,
@@ -848,6 +848,8 @@ try {
 
   await check("N1", () => checkContent({ editor, read, post, editPath, healthUrl: "http://127.0.0.1:3000/health/live",
     gateway: path => request(stack.gatewayOrigin, path, { cookie: editorCookie }) }));
+  await check("N2", () => checkInsight({ editor, read, post, editPath, healthUrl: "http://127.0.0.1:3000/health/live",
+    gateway: (path, options) => request(stack.gatewayOrigin, path, { cookie: editorCookie, ...options }) }));
 
   if (fixturePassword) {
     await observe(other.web,"pass");
@@ -865,5 +867,5 @@ try {
   if (!fixturePassword || process.exitCode) await writeReport();
   if (stack) await stack.cleanup();
   assert.deepEqual(await productionFingerprint(),productionBefore);
-  console.log("Acceptance:",Object.values(results).filter(result=>result.status==="pass").length+"/12; production fingerprint unchanged");
+  console.log("Acceptance:",Object.values(results).filter(result=>result.status==="pass").length+"/13; production fingerprint unchanged");
 }
