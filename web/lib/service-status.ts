@@ -1,51 +1,30 @@
 export type ServiceState = "healthy" | "stopped" | "unknown";
-export type ServiceCheck = { state: ServiceState; checkedAt: string | null; lastHealthyAt: string | null };
+export type PublicService = {
+  id: string; name: string; description: string; url: string | null; projectSlug: string | null;
+  state: ServiceState; checkedAt: string | null; lastHealthyAt: string | null; uptime: number | null;
+};
+export const serviceLabels = { healthy: "정상", stopped: "응답 없음", unknown: "확인 전" } as const;
 
-const TTL_MS = 60_000;
-const FIRST_WAIT_MS = 1_500;
+/** The editor checks every minute. Past this age a stored answer says nothing about now. */
+export const STALE_AFTER_MS = 5 * 60_000;
 
-/**
- * Asks each registered service itself, at most once a minute however many people visit.
- * Results live in this process only: after a restart a service is "unknown" until its first answer.
- */
-export function createServiceChecker(get: typeof fetch = fetch, now: () => number = Date.now) {
-  type Entry = { state: ServiceState; at: number; healthyAt: number | null; running: Promise<void> | null };
-  const entries = new Map<string, Entry>();
+export function serviceState(healthy: boolean | null, checkedAt: Date | string | null, now = Date.now()): ServiceState {
+  if (healthy === null || !checkedAt || now - new Date(checkedAt).getTime() > STALE_AFTER_MS) return "unknown";
+  return healthy ? "healthy" : "stopped";
+}
 
-  function run(url: string, entry: Entry) {
-    entry.running ??= (async () => {
-      let healthy = false;
-      try {
-        const response = await get(url, { redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(4_000), headers: { "User-Agent": "lab-web-health" } });
-        void response.body?.cancel().catch(() => {});
-        healthy = response.status >= 200 && response.status < 400;
-      } catch {}
-      entry.at = now();
-      entry.state = healthy ? "healthy" : "stopped";
-      if (healthy) entry.healthyAt = entry.at;
-      entry.running = null;
-    })();
-    return entry.running;
-  }
+/** Any answer from 200 to 399 within four seconds counts; the body is never read. */
+export async function answers(url: string, get: typeof fetch = fetch) {
+  try {
+    const response = await get(url, { redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(4_000), headers: { "User-Agent": "lab-service-check" } });
+    void response.body?.cancel().catch(() => {});
+    return response.status >= 200 && response.status < 400;
+  } catch { return false; }
+}
 
-  return async function check(url: string | null): Promise<ServiceCheck> {
-    if (!url) return { state: "unknown", checkedAt: null, lastHealthyAt: null };
-    let entry = entries.get(url);
-    if (!entry) {
-      if (entries.size >= 40) entries.clear();
-      entry = { state: "unknown", at: 0, healthyAt: null, running: null };
-      entries.set(url, entry);
-    }
-    if (!entry.at || now() - entry.at > TTL_MS) {
-      const running = run(url, entry);
-      // Only a first check, or one after a long quiet period, holds the page. Otherwise the last result is shown with its time.
-      if (!entry.at || now() - entry.at > TTL_MS * 5) {
-        let timer: NodeJS.Timeout | undefined;
-        await Promise.race([running, new Promise<void>(done => { timer = setTimeout(done, FIRST_WAIT_MS); })]);
-        clearTimeout(timer);
-      }
-    }
-    return { state: entry.state, checkedAt: entry.at ? new Date(entry.at).toISOString() : null,
-      lastHealthyAt: entry.healthyAt ? new Date(entry.healthyAt).toISOString() : null };
-  };
+export function duration(from: string, to: string | number = Date.now()) {
+  const minutes = Math.max(1, Math.round((new Date(to).getTime() - new Date(from).getTime()) / 60_000));
+  if (minutes < 60) return `${minutes}분`;
+  if (minutes < 48 * 60) return `${Math.floor(minutes / 60)}시간${minutes % 60 ? ` ${minutes % 60}분` : ""}`;
+  return `${Math.floor(minutes / 1440)}일`;
 }

@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { GitHubActivity } from "@/components/GitHubActivity";
 import { GitHubContributions } from "@/components/GitHubContributions";
 import { NoteList } from "@/components/NoteList";
@@ -13,10 +14,11 @@ import { getProjectLinkUrl, projectLinkLabels } from "@/lib/project-links";
 import type { PublicProject } from "@/lib/content";
 import { CONTACT_EMAIL } from "@/lib/studio-shell";
 import { projectTile } from "@/lib/project-tile";
+import { serviceLabels } from "@/lib/service-status";
+import { countView } from "@/lib/page-views";
 
-const KST = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+const KST = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const time = (value: string) => <time dateTime={value}>{KST.format(new Date(value))}</time>;
-const serviceLabels = { healthy: "정상", stopped: "응답 없음", unknown: "확인 전" } as const;
 
 function linksOf(project: PublicProject) {
   return (project.links ?? []).flatMap(link => {
@@ -35,6 +37,7 @@ function toFeatured(project: PublicProject): FeaturedProject {
 
 export default async function HomePage() {
   const [{ projects, notes, available }, { releases }, { site, services }] = await Promise.all([getPublicCatalog(), publishedReleases(), getHomeContent()]);
+  if (available) countView("/", (await headers()).get("x-lab-visit"));
   const featured = [...site.featured.flatMap(slug => projects.filter(project => project.slug === slug)), ...projects.filter(project => !site.featured.includes(project.slug))].slice(0, 3);
   const others = projects.filter(project => !featured.includes(project));
   const local = projects.filter(project => project.hosting === "local");
@@ -57,12 +60,12 @@ export default async function HomePage() {
           <p className={styles.liveTitle}><span className={styles.liveDot} aria-hidden="true" />지금 이 서버에서 돌아가는 것</p>
           <ul className={styles.liveList}>
             {latest && <li>Lab 웹, {latest.version} 운영 중</li>}
-            {services.map(service => <li key={service.id}>{service.name}, {serviceLabels[service.check.state]}</li>)}
+            {services.map(service => <li key={service.id}>{service.name}, {serviceLabels[service.state]}</li>)}
             {local.map(project => <li key={project.id}>{project.title}, {project.status ? localStatusLabels[project.status] : "상태 확인 전"}</li>)}
             {latest && <li>마지막 배포, <time dateTime={latest.releasedAt}>{releaseDate(latest.releasedAt)}</time></li>}
             {!latest && local.length === 0 && <li>지금은 운영 상태를 불러오지 못했습니다.</li>}
           </ul>
-          <p className={styles.liveNote}>배포 기록과, 각 서비스에 직접 물어본 응답을 그대로 보여 줍니다.</p>
+          <p className={styles.liveNote}>배포 기록과, 서버가 각 서비스에서 직접 받은 응답을 그대로 보여 줍니다.</p>
         </div>
       </div>
     </section>
@@ -107,7 +110,7 @@ export default async function HomePage() {
     <section id="server" className={styles.band} aria-labelledby="server-title">
       <div className={styles.bandInner}>
         <h2 id="server-title">이 서버에서 돌아가는 것</h2>
-        <p className={styles.lede}>같은 데스크탑에서 서로 분리된 서비스가 돌아갑니다. 상태는 이 웹 서버가 각 서비스에 1분마다 직접 확인한 값이고, 배포는 main에 병합될 때마다 자동으로 이루어집니다.</p>
+        <p className={styles.lede}>같은 데스크탑에서 서로 분리된 서비스가 돌아갑니다. 상태는 서버 안에서 각 서비스를 1분마다 직접 확인한 값이고, 배포는 main에 병합될 때마다 자동으로 이루어집니다.</p>
         <div className={styles.glassTable}>
           <table>
             <thead><tr><th scope="col">서비스</th><th scope="col">상태</th><th scope="col">최근 기록</th></tr></thead>
@@ -115,9 +118,10 @@ export default async function HomePage() {
               <tr><th scope="row">Lab 웹</th><td><span className={styles.state} data-state={latest ? "healthy" : "unknown"}>{latest ? "운영 중" : "확인 전"}</span></td><td>{latest ? <>{latest.version}, {releaseDate(latest.releasedAt)}</> : "배포 기록을 불러오지 못했습니다"}</td></tr>
               {services.map(service => <tr key={service.id}>
                 <th scope="row">{service.projectSlug ? <Link href={`/projects/${service.projectSlug}`}>{service.name}</Link> : service.name}</th>
-                <td><span className={styles.state} data-state={service.check.state}>{serviceLabels[service.check.state]}</span></td>
+                <td><span className={styles.state} data-state={service.state}>{serviceLabels[service.state]}</span></td>
                 <td>{service.description}{service.description && " "}
-                  {service.check.state === "stopped" && service.check.lastHealthyAt ? <>마지막 정상 응답 {time(service.check.lastHealthyAt)}. </> : service.check.checkedAt ? <>{time(service.check.checkedAt)} 확인. </> : null}
+                  {service.state === "stopped" && service.lastHealthyAt ? <>마지막 정상 응답 {time(service.lastHealthyAt)}. </> : service.checkedAt ? <>{time(service.checkedAt)} 확인. </> : null}
+                  {service.uptime !== null && <>최근 30일 응답률 {service.uptime}%. </>}
                   {service.url && <a className={styles.open} href={service.url} target="_blank" rel="noopener noreferrer">열어보기<span className="sr-only"> ({service.name}, 새 탭)</span></a>}</td>
               </tr>)}
               {local.map(project => <tr key={project.id}><th scope="row"><Link href={`/projects/${project.slug}`}>{project.title}</Link></th><td><span className={styles.state} data-state={project.status ?? "unknown"}>{project.status ? localStatusLabels[project.status] : "확인 전"}</span></td><td>{project.cardSummary ?? project.summary}</td></tr>)}

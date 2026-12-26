@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { CatalogLink as Link } from "@/components/CatalogLink";
 import { SignalBoard } from "@/components/trading/SignalBoard";
 import { Scorecard, Strategies } from "@/components/trading/Strategies";
 import styles from "@/components/trading/Trading.module.css";
 import { readKisShowcase } from "@/lib/kis-desk-node";
+import { countView } from "@/lib/page-views";
 
 export const metadata: Metadata = {
   title: "시그널·전략",
@@ -36,6 +38,7 @@ const FEATURES = [
 ] as const;
 
 export default async function TradingPage() {
+  countView("/projects/kis-signals", (await headers()).get("x-lab-visit"));
   const read = await readKisShowcase();
   const data = read?.showcase ?? { signals: [], scorecards: [], recommended: [] };
   const received = read && new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(read.receivedAt));

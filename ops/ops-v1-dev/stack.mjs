@@ -247,6 +247,7 @@ ALTER ROLE ${username} SET statement_timeout='5s';`;
       await migrate("catalog", "007_catalog_media");
       await migrate("catalog", "008_catalog_restore");
       await migrate("catalog", "009_catalog_content");
+      await migrate("catalog", "010_catalog_insight");
       await psql(`CREATE ROLE lab_catalog_dev LOGIN PASSWORD ${sqlText(catalogPassword)};
         GRANT lab_catalog_editor TO lab_catalog_dev; GRANT CONNECT ON DATABASE lab TO lab_catalog_dev;`, { sensitive: true });
     },
@@ -271,6 +272,7 @@ ALTER ROLE ${username} SET statement_timeout='5s';`;
       await migrate("catalog", "007_catalog_media");
       await migrate("catalog", "008_catalog_restore");
       await migrate("catalog", "009_catalog_content");
+      await migrate("catalog", "010_catalog_insight");
       await compose(["build", "web"], { timeout: 300_000 });
       await compose(["run", "--rm", "--no-deps", "catalog-media-init"]);
       await compose(["up", "-d", "--no-build", "--no-deps", "--force-recreate", "web", "catalog-editor", "ops-receiver"], { timeout: 120_000 });

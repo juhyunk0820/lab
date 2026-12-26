@@ -1,8 +1,9 @@
 import "server-only";
 import { accessError, matchesOwnerCsrf, matchesOwnerLoopback, ownerMenuView, privateHeaders, readSmallForm, requireOwner } from "./access";
 import { escapeHtml, ownerHtml } from "./access-html";
-import { configureCatalog, configurePhotos, confirmPhoto, editCatalog, listArchivedCatalog, listCatalog, readCatalogItem,
-  readCatalogTargets, readEditorPhoto, readEditorPhotos, registerPhoto, restoreCatalog } from "./catalog-editor-db";
+import { configureCatalog, configurePhotos, confirmPhoto, editCatalog, listArchivedCatalog, listCatalog, listPublications, readCatalogItem,
+  readCatalogTargets, readEditorPhoto, readEditorPhotos, registerPhoto, restoreCatalog, revertCatalog } from "./catalog-editor-db";
+import { checkReadmes, readmeChanged } from "./editor-watch";
 import { CATALOG_PATH, parseDraft, parseHosting, SLUG, UUID, value, withSections } from "./catalog-editor-form";
 import { renderCatalogArchive, renderCatalogEdit, renderCatalogImport, renderCatalogList, renderCatalogPreview } from "./catalog-editor-view";
 import { contentRequest, isContentArea } from "./access-content";
@@ -18,7 +19,7 @@ const draftFields = ["title","summary","cardSummary","kind","progress","art","up
   "role","organization","engagement","period","outcome","sourceUrl","sourceVisibility","clientOwnedCode",...Object.keys(projectLinkLabels)];
 const formFields: Record<string, string[]> = {
   create: ["slug",...draftFields], save: draftFields, publish: ["confirm"], withdraw: ["confirm"], archive: ["confirm"],
-  restore: [],
+  restore: [], revert: ["publication","confirm"], checkReadmes: [],
   import: [], importSave: ["path","sha","body","images"],
   hosting: ["hosting","target","showHosting","showStatus","check"],
   media: ["cover",...Array.from({ length:8 },(_,i)=>"gallery"+(i+1))],
@@ -30,12 +31,14 @@ const messages: Record<string, string> = {
   media: "사진 배치를 초안에 저장했습니다. 공개 페이지에 반영하려면 발행 미리보기로 이동하세요.",
   importSave: "가져온 본문을 초안에 저장했습니다. 공개하려면 발행 미리보기로 이동하세요.",
   importPartial: "가져온 본문을 저장했습니다. 일부 사진은 복사하지 못해 링크로 남았습니다.",
+  revert: "이전 발행본을 초안으로 되돌렸습니다. 공개하려면 발행 미리보기로 이동하세요.",
+  checkReadmes: "GitHub의 README를 확인했습니다. 가져온 뒤 바뀐 프로젝트에는 'README 바뀜'이 표시됩니다.",
   uploaded: "사진을 추가했습니다. 아래에서 대표 사진이나 상세 사진으로 선택하세요.",
 };
 const isHtml = (request: Request) => request.headers.get("accept")?.includes("text/html");
 function saved(id: string, result: string) {
   const headers = privateHeaders();
-  headers.set("Location", `${CATALOG_PATH}/${id}?result=${result}${["media","uploaded"].includes(result) ? "#catalog-photos" : ""}`);
+  headers.set("Location", `${CATALOG_PATH}${id ? "/" + id : ""}?result=${result}${["media","uploaded"].includes(result) ? "#catalog-photos" : ""}`);
   return new Response(null, { status: 303, headers });
 }
 
@@ -85,7 +88,7 @@ export async function catalogRequest(request: Request, path: string): Promise<Re
       if (answer instanceof Response) return answer;
       if ((await requireOwner(request)) instanceof Response) return fail(request, 404, "오너 로그인을 다시 해 주세요.");
       return ownerHtml("콘텐츠 편집", answer, request.method, path, 200, ownerMenuView(session), false, true);
-    } catch { return fail(request, 503, "콘텐츠 편집을 잠시 열 수 없습니다. DB에 009 마이그레이션이 적용됐는지 확인해 주세요."); }
+    } catch { return fail(request, 503, "콘텐츠 편집을 잠시 열 수 없습니다. DB에 010 마이그레이션까지 적용됐는지 확인해 주세요."); }
   }
   if (suffix && suffix !== "new" && suffix !== "archive" && !UUID.test(suffix)) return fail(request, 404, "프로젝트를 찾을 수 없습니다.");
   const query = requested;
@@ -140,9 +143,13 @@ export async function catalogRequest(request: Request, path: string): Promise<Re
       if (!matchesOwnerCsrf(form.get("csrf") ?? "", current)) return fail(request, 403, "편집 화면을 다시 열고 시도해 주세요.");
       const rawRevision = form.get("revision") ?? "";
       const revision = /^\d{1,9}$/.test(rawRevision) ? Number(rawRevision) : 0;
-      if ((action === "create") !== (suffix === "") || (suffix && !revision)
-        || (["publish","withdraw","archive"].includes(action) && form.get("confirm") !== "1")) {
+      if (["create","checkReadmes"].includes(action) !== (suffix === "") || (suffix && !revision)
+        || (["publish","withdraw","archive","revert"].includes(action) && form.get("confirm") !== "1")) {
         return fail(request, 400, "프로젝트나 확인 항목을 확인해 주세요.");
+      }
+      if (action === "checkReadmes") {
+        await checkReadmes();
+        return saved("",action);
       }
       let result;
       let done = action;
@@ -176,6 +183,10 @@ export async function catalogRequest(request: Request, path: string): Promise<Re
         result = await editCatalog([actor, command, "save", suffix, revision, null, draft]);
       } else if (action === "restore") {
         result = await restoreCatalog(actor,command,suffix,revision);
+      } else if (action === "revert") {
+        const publication = form.get("publication") ?? "";
+        if (!/^[1-9]\d{0,8}$/.test(publication)) return fail(request, 400, "되돌릴 발행본을 선택해 주세요.");
+        result = await revertCatalog(actor,command,suffix,revision,Number(publication));
       } else if (action === "media") {
         if (!catalogPhotosEnabled()) return fail(request,404,"사진 설정을 사용할 수 없습니다.");
         const cover = form.get("cover") || null;
@@ -225,7 +236,7 @@ export async function catalogRequest(request: Request, path: string): Promise<Re
       if (query.size > 1 || (query.size === 1 && query.get("view") !== "preview" && !Object.hasOwn(messages, query.get("result") ?? ""))) {
         return fail(request, 400, "조회 주소를 확인해 주세요.");
       }
-      if (!suffix) body = renderCatalogList(await listCatalog());
+      if (!suffix) body = renderCatalogList(session.csrf, await listCatalog(), item => readmeChanged(item.id, item.draft.repository), messages[query.get("result") ?? ""]);
       else if (suffix === "new") body = renderCatalogEdit(session.csrf);
       else {
         const item = await readCatalogItem(suffix);
@@ -241,7 +252,8 @@ export async function catalogRequest(request: Request, path: string): Promise<Re
           return new Response(request.method === "HEAD" ? null : JSON.stringify(publication), { headers });
         }
         body = query.has("view") ? renderCatalogPreview(session.csrf, item, photos, trading, publication)
-          : renderCatalogEdit(session.csrf, item, item.archived ? [] : await readCatalogTargets(), messages[query.get("result") ?? ""], photos);
+          : renderCatalogEdit(session.csrf, item, item.archived ? [] : await readCatalogTargets(), messages[query.get("result") ?? ""], photos,
+            readmeChanged(item.id, item.draft.repository), item.archived ? [] : await listPublications(item.id));
       }
     }
     if ((await requireOwner(request)) instanceof Response) return fail(request, 404, "오너 로그인을 다시 해 주세요.");
