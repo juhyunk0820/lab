@@ -57,6 +57,8 @@ if ($VerifyRestore) {
     Invoke-RestoreCompose @('up','-d','--wait','db')
     Invoke-RestoreCompose @('exec','-T','--user','postgres','db','sh','/opt/lab-db/apply.sh','--roles-only')
     Invoke-RestoreCompose @('cp',$dumpPath,'db:/tmp/lab-backup-restore.dump')
+    # The catalog and operations roles come from migrations, so roles-only does not create them.
+    Invoke-RestoreCompose @('exec','-T','--user','postgres','db','sh','/opt/lab-db/restore-roles.sh','/tmp/lab-backup-restore.dump')
     # Restore failures can quote data rows. Keep diagnostics in the protected folder.
     $restoreDiagnostics = @(& docker compose --env-file $restoreEnvPath -p $restoreProject -f $layerPath exec -T --user postgres db pg_restore --no-password -U postgres -d lab --exit-on-error --single-transaction /tmp/lab-backup-restore.dump 2>&1)
     if ($LASTEXITCODE -ne 0) {
