@@ -77,7 +77,7 @@ export default async function HomePage() {
 
     {others.length > 0 && <section className={styles.block} aria-labelledby="others-title">
       <h2 id="others-title">다른 프로젝트</h2>
-      <ul className={styles.rows}>{others.map(project => <li key={project.id}>
+      <ul className={styles.rows}>{others.map(project => <li key={project.id} data-project-row={project.slug}>
         <Link className={styles.rowTitle} href={`/projects/${project.slug}`}>{project.title}</Link>
         <span className={styles.rowLine}>{project.cardSummary ?? project.summary}</span>
         <span className={styles.rowMeta}>{project.kind ? projectKindLabels[project.kind] : "프로젝트"}{project.period ? `, ${project.period}` : ""}</span>
