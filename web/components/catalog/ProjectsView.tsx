@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CatalogPage } from "@/components/CatalogPage";
 import { ProjectCards } from "@/components/ProjectCards";
@@ -10,13 +11,14 @@ import styles from "@/components/CatalogPage.module.css";
 
 export function ProjectsView({ projects }: { projects: PublicProject[] }) {
   const [tag, setTag] = useState("");
+  const query = useSearchParams();
   // The gateway does not forward queries, so the address is read in the browser. The server always sends every project.
   useEffect(() => {
     const read = () => setTag(new URLSearchParams(location.search).get("tag")?.slice(0, 80) ?? "");
     read();
     addEventListener("popstate", read);
     return () => removeEventListener("popstate", read);
-  }, []);
+  }, [query]);
   const tags = sharedTags(projects, tag);
   const active = tags.find(item => sameTag(item.name, tag));
   const shown = active ? withTag(projects, active.name) : projects;

@@ -58,10 +58,10 @@ const homeProjects = html => ({
   featured: [...html.matchAll(/data-project="([^"]+)"/g)].map(match => match[1]),
   others: [...html.matchAll(/data-project-row="([^"]+)"/g)].map(match => match[1]),
 });
-// The home shows three cards: the pinned projects that are public, then the newest of the rest. Every other project is listed below.
+// The home shows three cards, one per place; a place without a public project takes the newest of the rest. Every other project is listed below.
 function expectedHome(newestFirst) {
-  const pinned = DEFAULT_SITE.featured.filter(slug => newestFirst.includes(slug));
-  const featured = [...pinned, ...newestFirst.filter(slug => !pinned.includes(slug))].slice(0, 3);
+  const rest = newestFirst.filter(slug => !DEFAULT_SITE.featured.includes(slug));
+  const featured = DEFAULT_SITE.featured.flatMap(slug => newestFirst.includes(slug) ? slug : rest.shift() ?? []);
   return { featured, others: newestFirst.filter(slug => !featured.includes(slug)) };
 }
 
@@ -784,7 +784,7 @@ try {
     const home = await read("/");
     const list = await read("/projects");
     const detail = await read(detailPath);
-    assert.equal(homeProjects(home.text).featured.at(-1), "catalog-photos", "the newest project takes the open home card");
+    assert.ok(homeProjects(home.text).featured.includes("catalog-photos"), "the newest project takes the open home card");
     assert.ok(home.text.includes(publicUrl(cover)) && list.text.includes(publicUrl(cover)));
     assert.equal(detail.status,200);
     assert.ok(detail.text.indexOf(publicUrl(gallery1)) >= 0 && detail.text.indexOf(publicUrl(gallery1)) < detail.text.indexOf(publicUrl(gallery2)));

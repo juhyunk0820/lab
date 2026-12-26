@@ -49,6 +49,24 @@ test("prepares links, images, badges and common HTML", () => {
   assert.deepEqual(repositoryImages(body, repository).map(item => item.alt), ["첫 화면", "둘"]);
 });
 
+test("only the address of a link changes, and code keeps its blank lines", () => {
+  const code = "```py\na = \"\"\"x\n\n\ny  \"\"\"   \n```";
+  const body = prepareReadme(file(["글", '[docs/guide.md](docs/guide.md "docs/guide.md")', '![docs/a.png](docs/a.png "docs/a.png")', "줄   \n\n\n\n끝", code, "- 목록\n\n  ```sh\n  a\n\n\n  b\n  ```"].join("\n\n")), "앱");
+  assert.ok(body.includes('[docs/guide.md](https://github.com/owner/app/blob/main/docs/guide.md "docs/guide.md")'), body);
+  assert.ok(body.includes('![docs/a.png](https://raw.githubusercontent.com/owner/app/main/docs/a.png "docs/a.png")'), body);
+  assert.ok(body.includes(code) && body.includes("  a\n\n\n  b"), body);
+  assert.ok(body.includes("줄\n\n끝"));
+});
+
+test("reference-style images are copied and reference-style badges are dropped", () => {
+  const body = prepareReadme(file("글 ![첫 [화면]][Shot]\n\n[![빌드][badge]][ci] ![없는][none]\n\n[원본][shot]\n\n[shot]: docs/a(1).png\n[badge]: https://img.shields.io/x.svg\n[ci]: https://ci.example"), "앱");
+  const own = "https://raw.githubusercontent.com/owner/app/main/docs/a(1).png";
+  assert.deepEqual(repositoryImages(body, repository), [{ url: own, alt: "첫 [화면]" }]);
+  const html = renderMarkdown(body);
+  assert.ok(!html.includes("빌드") && html.includes('href="https://github.com/owner/app/blob/main/docs/a(1).png"'), html);
+  assert.match(renderMarkdown(replaceImages(body, new Map([[own, "/project-media/11111111-2222-3333-4444-555555555555"]]))), /<img src="\/project-media\/[^"]+" alt="첫 \[화면\]"/);
+});
+
 test("copies only this repository's images and replaces image addresses alone", async () => {
   const own = "https://raw.githubusercontent.com/owner/app/main/a.png";
   assert.equal(copyableImage(own, repository), true);

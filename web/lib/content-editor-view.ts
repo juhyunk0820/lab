@@ -6,7 +6,7 @@ import { noteCategoryLabels } from "./content";
 import { MAX_MARKDOWN, renderMarkdown, sectionsToMarkdown } from "./markdown";
 import { webhookName } from "./service-alert";
 import { duration, serviceLabels, serviceState } from "./service-status";
-import { CAREER_KEYS, formatLines, STACK_KEYS, type SiteContent } from "./site-content";
+import { CAREER_KEYS, formatLines, MAX_LINES, STACK_KEYS, type SiteContent } from "./site-content";
 
 export const NOTES_PATH = CATALOG_PATH + "/notes";
 export const SERVICES_PATH = CATALOG_PATH + "/services";
@@ -87,7 +87,7 @@ function serviceHistory(item: ServiceItem) {
 
 function alertForm(csrf: string, settings?: AlertSettings) {
   return `<section class="owner-card" aria-labelledby="service-alert"><h2 id="service-alert">중단 알림</h2>
-    <p class="owner-caption">서비스가 두 번 이어서 응답하지 않을 때와 다시 정상이 됐을 때 메시지를 보냅니다. 서비스 이름과 시각만 보냅니다. 데스크탑이 꺼지거나 인터넷이 끊기면 알림도 보낼 수 없습니다.</p>
+    <p class="owner-caption">서비스가 두 번 이어서 응답하지 않을 때와 다시 정상이 됐을 때 메시지를 보냅니다. 서비스 이름과 시각만 보냅니다. 보내지 못한 메시지는 5분마다 다시 보냅니다. 데스크탑이 꺼져 있는 동안에는 보낼 수 없습니다.</p>
     ${settings ? `<p>${esc(webhookName(settings.webhook))}로 보냅니다.${settings.lastSentAt ? ` 마지막 알림: ${esc(when(settings.lastSentAt))}, ${settings.lastOk ? "보냄" : "보내지 못함"}` : ""}</p>
       <div class="owner-actions">${start(SERVICES_PATH, csrf, "alertTest")}<button type="submit">시험 알림 보내기</button></form></div>` : ""}
     ${start(SERVICES_PATH, csrf, "alert")}${input("webhook", "웹훅 주소 (Discord, Slack, ntfy.sh)", "", 512, "url", true)}
@@ -114,8 +114,8 @@ export function renderSiteEdit(csrf: string, site: SiteContent, revision: number
     + `<div class="owner-stack">${notice(message)}<section class="owner-card">${start(SITE_PATH, csrf, "save", revision)}
       <h2>대표 프로젝트</h2><p class="owner-caption">비어 있거나 비공개인 자리는 최근 프로젝트로 채웁니다.</p>
       <div class="ops-fields">${[0, 1, 2].map(i => select("featured" + (i + 1), i + 1 + "번째", options, site.featured[i] ?? "")).join("")}</div>
-      ${textarea("stack", "기술 (한 줄에 하나, 분야 | 설명)", formatLines(site.stack, STACK_KEYS), 6000, 8, true)}
-      ${textarea("career", "걸어온 길 (한 줄에 하나, 기간 | 이름 | 설명)", formatLines(site.career, CAREER_KEYS), 6000, 6, true)}
+      ${textarea("stack", "기술 (한 줄에 하나, 분야 | 설명)", formatLines(site.stack, STACK_KEYS), MAX_LINES, 8, true)}
+      ${textarea("career", "걸어온 길 (한 줄에 하나, 기간 | 이름 | 설명)", formatLines(site.career, CAREER_KEYS), MAX_LINES, 6, true)}
       <div class="owner-actions"><button type="submit" class="primary">홈에 반영</button></div></form></section></div>`;
 }
 

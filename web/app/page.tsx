@@ -16,6 +16,10 @@ import { CONTACT_EMAIL } from "@/lib/studio-shell";
 import { projectTile } from "@/lib/project-tile";
 import { serviceLabels } from "@/lib/service-status";
 import { countView } from "@/lib/page-views";
+import { shareMeta, toMetadata } from "@/lib/page-meta";
+import { featuredProjects } from "@/lib/site-content";
+
+export const generateMetadata = () => toMetadata(shareMeta("/"));
 
 const KST = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const time = (value: string) => <time dateTime={value}>{KST.format(new Date(value))}</time>;
@@ -38,7 +42,7 @@ function toFeatured(project: PublicProject): FeaturedProject {
 export default async function HomePage() {
   const [{ projects, notes, available }, { releases }, { site, services }] = await Promise.all([getPublicCatalog(), publishedReleases(), getHomeContent()]);
   if (available) countView("/", (await headers()).get("x-lab-visit"));
-  const featured = [...site.featured.flatMap(slug => projects.filter(project => project.slug === slug)), ...projects.filter(project => !site.featured.includes(project.slug))].slice(0, 3);
+  const featured = featuredProjects(site.featured, projects);
   const others = projects.filter(project => !featured.includes(project));
   const local = projects.filter(project => project.hosting === "local");
   const latest = releases[0];
@@ -63,7 +67,7 @@ export default async function HomePage() {
             {services.map(service => <li key={service.id}>{service.name}, {serviceLabels[service.state]}</li>)}
             {local.map(project => <li key={project.id}>{project.title}, {project.status ? localStatusLabels[project.status] : "상태 확인 전"}</li>)}
             {latest && <li>마지막 배포, <time dateTime={latest.releasedAt}>{releaseDate(latest.releasedAt)}</time></li>}
-            {!latest && local.length === 0 && <li>지금은 운영 상태를 불러오지 못했습니다.</li>}
+            {!latest && services.length === 0 && local.length === 0 && <li>지금은 운영 상태를 불러오지 못했습니다.</li>}
           </ul>
           <p className={styles.liveNote}>배포 기록과, 서버가 각 서비스에서 직접 받은 응답을 그대로 보여 줍니다.</p>
         </div>

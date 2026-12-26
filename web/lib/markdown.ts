@@ -46,6 +46,16 @@ export function renderMarkdown(source: string, photo: (id: string) => string = i
   };
   collect(tree);
   const anchors = new Map<string, number>();
+  const uniqueAnchor = (base: string) => {
+    let id = base;
+    while (anchors.has(id)) {
+      const next = anchors.get(base)! + 1;
+      anchors.set(base, next);
+      id = `${base}-${next}`;
+    }
+    anchors.set(id, 0);
+    return id;
+  };
   const cited: string[] = [];
 
   const link = (raw: string, body: string) => {
@@ -71,11 +81,8 @@ export function renderMarkdown(source: string, photo: (id: string) => string = i
       case "text": return escape(node.value);
       case "paragraph": { const body = all(node.children); return body.trim() ? `<p>${body}</p>` : ""; }
       case "heading": {
-        const base = anchor(plainText(node));
-        const seen = anchors.get(base) ?? 0;
-        anchors.set(base, seen + 1);
         const depth = Math.max(2, node.depth);
-        return `<h${depth} id="${escape("md-" + base + (seen ? "-" + seen : ""))}">${all(node.children)}</h${depth}>`;
+        return `<h${depth} id="${escape("md-" + uniqueAnchor(anchor(plainText(node))))}">${all(node.children)}</h${depth}>`;
       }
       case "strong": return `<strong>${all(node.children)}</strong>`;
       case "emphasis": return `<em>${all(node.children)}</em>`;
@@ -148,7 +155,16 @@ export function markdownToSections(source: string, firstHeading = "소개") {
   return sections.filter(section => section.paragraphs.length);
 }
 
-/** Older publications store headings and paragraphs; the editor shows them as markdown. */
+const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
+/** Escapes plain text only when markdown would read it differently. Addresses keep their characters. */
+function literal(text: string, mark = "") {
+  const nodes = parseMarkdown(mark + text.trim()).children;
+  if (nodes.length === 1 && nodes[0].type === (mark ? "heading" : "paragraph") && oneLine(plainText(nodes[0])) === oneLine(text)) return mark + text.trim();
+  return mark + text.trim().split(/(https?:\/\/[^\s<>]+)/).map((part, i) => i % 2 ? part
+    : part.replace(/[\\`*_[\]<>#|~&]/g, "\\$&").replace(/^([ \t]*)([-+=])/gm, "$1\\$2").replace(/^([ \t]*\d+)([.)])/gm, "$1\\$2")).join("");
+}
+
+/** Older publications store plain headings and paragraphs; the editor shows them as markdown with the same words. */
 export function sectionsToMarkdown(sections: { heading: string; paragraphs: string[] }[]) {
-  return sections.map(section => `## ${section.heading}\n\n${section.paragraphs.join("\n\n")}`).join("\n\n");
+  return sections.map(section => [literal(oneLine(section.heading), "## "), ...section.paragraphs.map(text => literal(text))].join("\n\n")).join("\n\n");
 }

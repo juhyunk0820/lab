@@ -180,7 +180,7 @@ export async function checkInsight({ editor, read, post, gateway, editPath, heal
     await read(views);
   }
   let counted;
-  for (let attempt = 0; attempt < 15 && !counted; attempt++) {
+  for (let attempt = 0; attempt < 15 && counted !== "2"; attempt++) {
     await delay(1000);
     counted = new RegExp(`<th scope="row">${views}</th><td>(\\d+)</td>`).exec((await editor(statsPath)).text)?.[1];
   }

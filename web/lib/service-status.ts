@@ -22,7 +22,7 @@ export async function answers(url: string, get: typeof fetch = fetch) {
   } catch { return false; }
 }
 
-export function duration(from: string, to: string | number = Date.now()) {
+export function duration(from: string | Date, to: string | Date | number = Date.now()) {
   const minutes = Math.max(1, Math.round((new Date(to).getTime() - new Date(from).getTime()) / 60_000));
   if (minutes < 60) return `${minutes}분`;
   if (minutes < 48 * 60) return `${Math.floor(minutes / 60)}시간${minutes % 60 ? ` ${minutes % 60}분` : ""}`;
