@@ -4,13 +4,19 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { pathToFileURL } from "node:url";
 import { createStack, docker, productionFingerprint, root, sqlText, waitHttp } from "./stack.mjs";
+import { checkContent } from "./content-check.mjs";
 import {
   batch, expectOk, field, fixtureConfig, hash, ingestCommand, iso, mutation, ownerLogin, privateReceiver, probeEvent,
   profile, rawReceiver, register, request, restartReceiverWithBindings, runCollector, waitSql, writeCollectorConfig,
 } from "./fixtures.mjs";
 
+const { DEFAULT_SITE } = await import(pathToFileURL(join(root, "web/lib/site-content.ts")).href);
 const source = JSON.parse(await readFile(join(root, "web/content/public.json"), "utf8"));
+const seedSlugs = source.projects.map(project => project.slug);
+// Diagnostic mode: run every check even after one fails. The run still counts as failed.
+const keepGoing = process.env.LAB_CATALOG_ACCEPTANCE_CONTINUE === "1";
 const fixturePassword = process.env.LAB_CATALOG_REVIEW_PASSWORD;
 delete process.env.LAB_CATALOG_REVIEW_PASSWORD;
 if (fixturePassword && !/^[A-Za-z0-9_-]{24,32}$/.test(fixturePassword)) throw new Error("Use a new development-only password");
@@ -38,7 +44,8 @@ async function check(id, test) {
   } catch (error) {
     results[id] = { status: "fail", ms: Date.now() - at, error: String(error.message).slice(0, 500) };
     console.error(id + " FAIL", results[id].error);
-    throw error;
+    process.exitCode = 1;
+    if (!keepGoing) throw error;
   }
 }
 
@@ -47,6 +54,16 @@ function draft(title) {
     updatedAt: "2026-11-10", tags: "Docker, PostgreSQL", body: "## 프로젝트 소개\n공개할 상세 문단입니다." };
 }
 const pathFor = id => editPath + "/" + id;
+const homeProjects = html => ({
+  featured: [...html.matchAll(/data-project="([^"]+)"/g)].map(match => match[1]),
+  others: [...html.matchAll(/data-project-row="([^"]+)"/g)].map(match => match[1]),
+});
+// The home shows three cards: the pinned projects that are public, then the newest of the rest. Every other project is listed below.
+function expectedHome(newestFirst) {
+  const pinned = DEFAULT_SITE.featured.filter(slug => newestFirst.includes(slug));
+  const featured = [...pinned, ...newestFirst.filter(slug => !pinned.includes(slug))].slice(0, 3);
+  return { featured, others: newestFirst.filter(slug => !featured.includes(slug)) };
+}
 
 async function revision(id) {
   const page = await editor(pathFor(id));
@@ -212,9 +229,8 @@ try {
     await stack.startCatalog();
     const home = await read("/");
     assert.equal(home.status, 200);
-    const cardOrder = html => [...html.matchAll(/data-project="([^"]+)"/g)].slice(0, 3).map(match => match[1]);
-    assert.deepEqual(cardOrder(home.text), cardOrder(prior.text));
-    assert.deepEqual(cardOrder(home.text), source.projects.slice(0, 3).map(p => p.slug));
+    assert.deepEqual(homeProjects(home.text), homeProjects(prior.text));
+    assert.deepEqual(homeProjects(home.text), expectedHome(seedSlugs));
     const list = await read("/projects");
     assert.match(list.text, /id="collaboration"/);
     for (const project of source.projects) {
@@ -254,8 +270,7 @@ try {
     const at = Date.now();
     assert.equal((await publish(first)).status, 303);
     const home = await read("/");
-    assert.match(home.text, /data-project="catalog-first"/);
-    assert.equal([...home.text.matchAll(/data-project="([^"]+)"/g)][0][1], "catalog-first");
+    assert.deepEqual(homeProjects(home.text), expectedHome(["catalog-first", ...seedSlugs]));
     assert.match((await read("/projects")).text, /catalog-first/);
     const detail = await read("/projects/catalog-first");
     assert.match(detail.text, /<title(?:\s[^>]*)?>카탈로그 첫 발행/);
@@ -269,7 +284,7 @@ try {
     assert.doesNotMatch((await read("/projects/catalog-first")).text, new RegExp(unpublished));
     assert.equal((await publish(first)).status, 303);
     assert.match((await read("/projects/catalog-first")).text, new RegExp(unpublished));
-    assert.equal([...((await read("/")).text).matchAll(/data-project="([^"]+)"/g)][0][1], "catalog-second");
+    assert.deepEqual(homeProjects((await read("/")).text), expectedHome(["catalog-second", "catalog-first", ...seedSlugs]), "republishing keeps the order");
     return { publishToHomeAndDetailMs: visibleMs, imageUnchanged: true };
   });
 
@@ -291,7 +306,7 @@ try {
     assert.equal((await publish(id)).status, 303);
     const published = await request(stack.gatewayOrigin, detailPath);
     assert.equal(published.status, 200);
-    assert.match(published.text, /성과 자료 검증 중/);
+    assert.match(published.text, /검증이 끝난 성과를 기다리고 있습니다/);
     assert.doesNotMatch(published.text, /T-020|가상 데이터|\+5\.8%/);
 
     const now = Date.now();
@@ -304,7 +319,7 @@ try {
     await writeFile(snapshotPath, JSON.stringify({ ...trading, accountNumber: "fixture-secret-field" }));
     const rejected = await request(stack.gatewayOrigin, detailPath);
     assert.equal(rejected.status, 200);
-    assert.match(rejected.text, /성과 자료 검증 중/);
+    assert.match(rejected.text, /검증이 끝난 성과를 기다리고 있습니다/);
     assert.doesNotMatch(rejected.text, /fixture-secret-field|37\.26|8\.43/);
 
     await writeFile(snapshotPath, JSON.stringify(trading));
@@ -767,8 +782,10 @@ try {
     assert.equal(ownerHead.text,"");
     assert.equal((await publish(project)).status,303);
     const home = await read("/");
+    const list = await read("/projects");
     const detail = await read(detailPath);
-    assert.ok(home.text.includes(publicUrl(cover)));
+    assert.equal(homeProjects(home.text).featured.at(-1), "catalog-photos", "the newest project takes the open home card");
+    assert.ok(home.text.includes(publicUrl(cover)) && list.text.includes(publicUrl(cover)));
     assert.equal(detail.status,200);
     assert.ok(detail.text.indexOf(publicUrl(gallery1)) >= 0 && detail.text.indexOf(publicUrl(gallery1)) < detail.text.indexOf(publicUrl(gallery2)));
     assert.ok(detail.text.includes("갤러리 첫 번째"));
@@ -829,6 +846,9 @@ try {
       publication:"snapshot",withdrawal:"404",gateway:true,persistsAfterRecreate:true,archiveRestore:"private draft then republish" };
   });
 
+  await check("N1", () => checkContent({ editor, read, post, editPath, healthUrl: "http://127.0.0.1:3000/health/live",
+    gateway: path => request(stack.gatewayOrigin, path, { cookie: editorCookie }) }));
+
   if (fixturePassword) {
     await observe(other.web,"pass");
     assert.equal((await hosting(first,"local",other,true,[other.web])).status,303);
@@ -845,5 +865,5 @@ try {
   if (!fixturePassword || process.exitCode) await writeReport();
   if (stack) await stack.cleanup();
   assert.deepEqual(await productionFingerprint(),productionBefore);
-  console.log("Acceptance:",Object.values(results).filter(result=>result.status==="pass").length+"/11; production fingerprint unchanged");
+  console.log("Acceptance:",Object.values(results).filter(result=>result.status==="pass").length+"/12; production fingerprint unchanged");
 }
