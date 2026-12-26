@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getPublicCatalog } from "@/lib/public-catalog";
+import { renderMarkdown } from "@/lib/markdown";
+import { shareMeta, toMetadata } from "@/lib/page-meta";
 import { ProjectView } from "@/components/catalog/ProjectView";
 import { PERSONAL_TRADING_SLUG } from "@/lib/trading-dashboard";
 import { isTradingSnapshotStale } from "@/lib/trading-snapshot";
@@ -14,7 +16,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const project = (await getPublicCatalog()).projects.find(item => item.slug === slug);
-  return project ? { title: project.title, description: project.summary } : { title: "프로젝트를 찾을 수 없습니다" };
+  return project ? toMetadata(shareMeta(`/projects/${slug}`, project)) : { title: "프로젝트를 찾을 수 없습니다" };
 }
 
 export default async function ProjectPage({ params }: Props) {
@@ -29,5 +31,6 @@ export default async function ProjectPage({ params }: Props) {
   // This route has no owner session, so only LAB_KIS_DESK=public shows live data here.
   const kisDesk = project.slug === "kis-ai-trading" ? await readKisDesk(false) : null;
   return <ProjectView project={project} projects={projects} notes={catalogNotes} trading={trading} tradingStale={isTradingSnapshotStale(trading)}
-    tradingPublication={tradingPublication} tradingPublicationEnabled={tradingPublicationEnabled} kisDesk={kisDesk} />;
+    tradingPublication={tradingPublication} tradingPublicationEnabled={tradingPublicationEnabled} kisDesk={kisDesk}
+    bodyHtml={project.bodyMarkdown ? renderMarkdown(project.bodyMarkdown) : undefined} />;
 }
