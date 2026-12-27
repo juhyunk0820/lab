@@ -3,7 +3,9 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import facts from "@/content/graph-facts.json";
 import { buildGraph, nodeText, pickable, retrieve, type AskResult, type GraphFact, type LabGraph } from "./lab-graph";
+import { vectorIndex } from "./lab-graph-index";
 import { layoutGraph, type GraphMap } from "./lab-graph-layout";
+import { shownSections } from "./lab-graph-text";
 import { getOwnerSession, requireOwner } from "./access";
 import { answer, embed, pickStarts } from "./lab-graph-openai";
 import { AskBudget } from "./lab-graph-budget";
@@ -20,7 +22,7 @@ export async function refuseAsk(request: Request): Promise<Response | null> {
   return owner instanceof Response ? owner : null;
 }
 
-/** The gateway gives up after 20 seconds, so a whole question has to finish before that. */
+/** The gateway gives up after 20 seconds, so a whole question has to finish before that, counted from when the request arrived. */
 const DEADLINE_MS = 18_000;
 /** Picking starting points is a help, not a must: past this the question goes on without it. */
 const PICK_MS = 5_000;
@@ -30,7 +32,10 @@ const hash = (text: string) => createHash("sha256").update(text).digest("base64u
 export async function graphInput() {
   const { projects, notes, services, available } = await getPublicCatalog();
   if (!available) return null;
-  return { projects, notes, services, releases: sourceReleases(), facts: facts.facts as GraphFact[] };
+  // A markdown body is read the way its page shows it; older publications have sections only.
+  const shown = <T extends { sections: { heading: string; paragraphs: string[] }[]; bodyMarkdown?: string }>({ bodyMarkdown, ...item }: T) =>
+    ({ ...item, sections: bodyMarkdown ? shownSections(bodyMarkdown) : item.sections });
+  return { projects: projects.map(shown), notes: notes.map(shown), services, releases: sourceReleases(), facts: facts.facts as GraphFact[] };
 }
 
 let built: { version: string; graph: LabGraph; map: GraphMap } | null = null;
@@ -50,21 +55,11 @@ async function apiKey(): Promise<string | null> {
 }
 export const answersEnabled = async () => await apiKey() !== null;
 
-// Vectors live in memory only and are looked up by the text they were made from. After a publication
-// only the changed texts are sent again; after a restart all of them, which costs well under a cent.
-const vectors = new Map<string, Float32Array>();
-let indexing: Promise<void> | null = null;
+const vectorsOf = vectorIndex(embed);
 async function indexGraph(graph: LabGraph, key: string, signal: AbortSignal) {
-  const texts = new Map([...graph.nodes.values()].map(node => { const text = nodeText(node); return [hash(text), text]; }));
-  const missing = [...texts].filter(([id]) => !vectors.has(id));
-  if (missing.length) await (indexing ??= (async () => {
-    for (let at = 0; at < missing.length; at += 200) {
-      const part = missing.slice(at, at + 200);
-      (await embed(part.map(([, text]) => text), { key, signal })).forEach((vector, i) => vectors.set(part[i][0], Float32Array.from(vector)));
-    }
-    for (const id of vectors.keys()) if (!texts.has(id)) vectors.delete(id);
-  })().finally(() => { indexing = null; }));
-  return new Map([...graph.nodes.values()].flatMap(node => { const vector = vectors.get(hash(nodeText(node))); return vector ? [[node.id, vector] as const] : []; }));
+  const ids = new Map([...graph.nodes.values()].map(node => [node.id, hash(nodeText(node))]));
+  const vectors = await vectorsOf(new Map([...graph.nodes.values()].map(node => [ids.get(node.id)!, nodeText(node)])), { key, signal });
+  return new Map([...ids].map(([node, text]) => [node, vectors.get(text)!]));
 }
 
 const budget = new AskBudget();
@@ -79,7 +74,7 @@ function failed(step: string, error: unknown) {
 }
 
 /** Without a key, over the limit or during an outage a visitor still gets what the graph itself finds. */
-export async function askLab(question: string): Promise<AskResult | null> {
+export async function askLab(question: string, external = true, arrivedAt = Date.now()): Promise<AskResult | null> {
   const current = await currentGraph();
   if (!current) return null;
   const { graph, version } = current;
@@ -88,14 +83,17 @@ export async function askLab(question: string): Promise<AskResult | null> {
   if (before) return before;
   const found = (notice: string, trail = retrieve(graph, question), byMeaning = false): AskResult => ({ ...trail, sentences: [], answered: false, byMeaning, notice });
 
-  const key = await apiKey();
+  // The form says whether the question goes to OpenAI. One opened while GPT was off keeps that promise.
+  const key = external ? await apiKey() : null;
   if (!key) return found("지금은 GPT 답변이 꺼져 있어 그래프에서 찾은 근거만 보여 드립니다.");
   const release = budget.enter();
   if (!release) return found("지금은 질문이 많아 GPT 답변을 쉬고 있습니다. 그래프에서 찾은 근거만 보여 드립니다.");
   try {
-    const signal = AbortSignal.timeout(DEADLINE_MS);
+    // Reading the catalog and waiting for a turn came out of the same 18 seconds.
+    const left = Math.max(1, DEADLINE_MS - (Date.now() - arrivedAt));
+    const signal = AbortSignal.timeout(left);
     const model = process.env.LAB_GRAPH_MODEL || undefined;
-    const picking = pickStarts(question, pickable(graph), { key, signal: AbortSignal.timeout(PICK_MS) }, model).catch(error => { failed("starts", error); return []; });
+    const picking = pickStarts(question, pickable(graph), { key, signal: AbortSignal.timeout(Math.min(PICK_MS, left)) }, model).catch(error => { failed("starts", error); return []; });
     let trail = null;
     try {
       const [nodes, [query]] = await Promise.all([indexGraph(graph, key, signal), embed([question], { key, signal })]);

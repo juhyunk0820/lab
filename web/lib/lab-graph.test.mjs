@@ -3,7 +3,9 @@ import test from "node:test";
 import { readFile } from "node:fs/promises";
 import { buildGraph, cleanQuestion, factHolds, passages, RELATIONS, retrieve, sourceText } from "./lab-graph.ts";
 import { AskBudget } from "./lab-graph-budget.ts";
+import { vectorIndex } from "./lab-graph-index.ts";
 import { layoutGraph, roomForNames, MAP_HEIGHT, MAP_WIDTH } from "./lab-graph-layout.ts";
+import { shownSections } from "./lab-graph-text.ts";
 import { answer, checkedSentences, embed, pickStarts } from "./lab-graph-openai.ts";
 
 const load = async path => JSON.parse(await readFile(new URL(path, import.meta.url), "utf8"));
@@ -63,6 +65,10 @@ test("two named technologies are intersected by the graph, not by GPT", () => {
   const none = retrieve(graph, "LightGBM과 Expo를 함께 쓴 프로젝트는?");
   assert.ok(none.sources.some(source => source.text.includes("모두와 이어진 것 0개")));
   assert.ok(!retrieve(graph, "React Native로 만든 프로젝트는?").sources.some(source => source.text.includes("모두와 이어진 것")));
+  assert.deepEqual(retrieve(graph, "React Native로 만든 프로젝트는?").starts.filter(start => start.by === "name").map(start => start.name), ["React Native"], "the shorter name inside it is not a second name");
+  const apart = retrieve(graph, "React와 React Native를 모두 쓴 프로젝트는?");
+  assert.deepEqual(apart.starts.filter(start => start.by === "name").map(start => start.name).sort(), ["React", "React Native"], "written apart, both count");
+  assert.ok(apart.sources.some(source => source.text.includes("React Native, React 모두와 이어진 것") || source.text.includes("React, React Native 모두와 이어진 것")));
 });
 
 test("every project is in view, and the added ones are marked", () => {
@@ -103,10 +109,32 @@ test("the committed facts file is valid", async () => {
 });
 
 test("markdown bodies become plain passages under their headings", () => {
-  const parts = passages({ sections: [], bodyMarkdown: "머리말 **굵게**\n\n## 구조\n- [링크](https://a.example) 글\n\n```sh\nsecret command\n```\n![그림](/project-media/x)\n" + "긴 문장입니다. ".repeat(200) });
+  const parts = passages({ sections: shownSections("머리말 **굵게**\n\n## 구조\n- [링크](https://a.example) 글\n\n```sh\nsecret command\n```\n![그림](/project-media/x)\n" + "긴 문장입니다. ".repeat(200)) });
   assert.deepEqual(parts[0], { heading: "소개", text: "머리말 굵게" });
   assert.ok(parts[1].text.startsWith("링크 글") && parts.slice(1).every(part => part.heading === "구조" && part.text.length <= 900));
-  assert.ok(!JSON.stringify(parts).includes("secret command"));
+  assert.ok(!JSON.stringify(parts).includes("secret command") && !JSON.stringify(parts).includes("그림"));
+});
+
+test("what a page does not show is no evidence", () => {
+  const quote = "연결된 기기의 시간을 기준으로 타이머를 표시했습니다";
+  const project = body => ({ id: "p", slug: "p", title: "P", summary: "요약", tags: [], sections: shownSections(body) });
+  const held = { project: "p", relation: "decided", name: "기준", summary: "", technologies: [], quote };
+  assert.equal(factHolds(held, project(`## 결정\n${quote}.`)), true);
+  assert.equal(factHolds(held, project(`## 결정\n<!--\n${quote}.\n-->\n다른 문장입니다.`)), false, "a comment over several lines");
+  assert.equal(factHolds(held, project(`## 결정\n앞 문장 <!-- ${quote}. --> 뒤 문장`)), false, "a comment inside a line");
+  assert.equal(factHolds(held, project(`<details>\n<summary>접힌 글</summary>\n${quote}.\n</details>`)), false, "a block of raw HTML is dropped by the page");
+  const table = shownSections("| 이름 | 값 |\n| --- | --- |\n| 가 | 나 |\n\n> 인용한 말\n\n1. 첫째\n   - 속 항목");
+  assert.deepEqual(table, [{ heading: "소개", paragraphs: ["이름 값", "가 나", "인용한 말", "첫째", "속 항목"] }]);
+});
+
+test("the same fact name in two projects keeps each project's own words", () => {
+  const second = content.projects.find(item => item.id !== "healing-sound");
+  const other = { ...fact, project: second.id, summary: "다른 프로젝트의 설명입니다.", technologies: [], quote: second.summary.slice(0, 12) };
+  assert.ok(factHolds(other, second));
+  const both = buildGraph(input({ facts: [fact, other] }));
+  const topics = [...both.nodes.values()].filter(node => node.type === "topic");
+  assert.deepEqual(topics.map(node => [node.name, node.text, node.href]), [[fact.name, fact.summary, "/projects/healing-sound"], [fact.name, other.summary, `/projects/${second.slug}`]]);
+  assert.deepEqual(both.edges.filter(edge => edge.type === "appliedTo").map(edge => edge.to), [topics[0].id], "a technology is tied to its own project's fact only");
 });
 
 test("a long relation list says how many names are missing", () => {
@@ -180,6 +208,23 @@ test("refusals, unfinished answers and errors never become an answer", async () 
   await assert.rejects(answer("q", sources, call(reply({ status: "completed", output: [{ type: "message", content: [{ type: "refusal", refusal: "no" }] }] }))), /OpenAI refusal/);
   await assert.rejects(answer("q", sources, call(reply({ status: "incomplete" }))), /incomplete/);
   await assert.rejects(answer("q", sources, call(reply({ error: { message: "sk-secret" } }, 401))), error => error.message === "OpenAI status 401");
+});
+
+test("a publication during indexing still gets all of its vectors", async () => {
+  const sent = [];
+  let release;
+  const held = new Promise(resolve => { release = resolve; });
+  const vectorsOf = vectorIndex(async texts => { sent.push(texts); if (sent.length === 1) await held; return texts.map(text => [text.length, 1]); });
+  const before = vectorsOf(new Map([["a", "가"], ["b", "나다"]]), null);
+  const after = vectorsOf(new Map([["b", "나다"], ["c", "라마바"]]), null);
+  release();
+  assert.deepEqual([...(await before).keys()], ["a", "b"]);
+  assert.deepEqual([...await after].map(([id, vector]) => [id, vector[0]]), [["b", 2], ["c", 3]], "the text the earlier run did not know is indexed afterwards");
+  assert.deepEqual(sent, [["가", "나다"], ["라마바"]], "what the earlier run embedded is not sent twice");
+  assert.deepEqual([...(await vectorsOf(new Map([["c", "라마바"]]), null)).keys()], ["c"]);
+  assert.equal(sent.length, 2);
+  const failing = vectorIndex(async () => { throw new Error("OpenAI 500"); });
+  await assert.rejects(failing(new Map([["a", "가"]]), null), /OpenAI 500/);
 });
 
 test("embeddings keep the order of the texts", async () => {

@@ -27,11 +27,11 @@ export type GraphNode = { id: string; type: NodeType; name: string; text: string
 export type GraphEdge = { from: string; to: string; type: RelationType };
 export type LabGraph = { nodes: Map<string, GraphNode>; edges: GraphEdge[]; links: Map<string, GraphEdge[]> };
 
-type Section = { heading: string; paragraphs: string[] };
+export type Section = { heading: string; paragraphs: string[] };
 export type GraphInput = {
-  projects: { id: string; slug: string; title: string; summary: string; tags: string[]; sections: Section[]; bodyMarkdown?: string;
+  projects: { id: string; slug: string; title: string; summary: string; tags: string[]; sections: Section[];
     role?: string; organization?: string; engagement?: string; period?: string; outcome?: string; progress?: string }[];
-  notes: { id: string; slug: string; title: string; summary: string; publishedAt: string; projectId: string | null; sections: Section[]; bodyMarkdown?: string }[];
+  notes: { id: string; slug: string; title: string; summary: string; publishedAt: string; projectId: string | null; sections: Section[] }[];
   services: { id: string; name: string; description: string; projectSlug: string | null }[];
   releases: { id: string; date: string; title: string; summary: string; changes: { text: string }[] }[];
   facts: GraphFact[];
@@ -45,27 +45,11 @@ const squash = (value: string) => value.replace(/\s+/g, " ").trim();
 /** Letters and digits only, so "React Native로" still contains "react native". */
 const plain = (value: string) => value.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}+#]+/gu, "");
 
-/** Keeps the words of a markdown line and drops its marks, images and link addresses. */
-function lineText(line: string) {
-  return line.replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/<[^>]*>/g, "")
-    .replace(/^\s*(?:[-*+>]\s+|\d+\.\s+)+/, "").replace(/\|/g, " ").replace(/[*`]+/g, "").replace(/^[\s:-]+$/, "");
-}
-
-/** Sections become passages of at most MAX_PASSAGE characters, cut between paragraphs where possible. */
-export function passages(item: { sections: Section[]; bodyMarkdown?: string }): { heading: string; text: string }[] {
-  const sections: Section[] = [];
-  if (item.bodyMarkdown) {
-    let current: Section = { heading: "소개", paragraphs: [] };
-    let fenced = false;
-    for (const line of item.bodyMarkdown.split(/\r?\n/)) {
-      if (/^\s*(?:```|~~~)/.test(line)) { fenced = !fenced; continue; }
-      if (fenced) continue;
-      const heading = /^#{1,6}\s+(.+?)\s*#*$/.exec(line);
-      if (heading) { sections.push(current); current = { heading: squash(lineText(heading[1])), paragraphs: [] }; }
-      else { const text = squash(lineText(line)); if (text) current.paragraphs.push(text); }
-    }
-    sections.push(current);
-  } else sections.push(...item.sections);
+/**
+ * Sections become passages of at most MAX_PASSAGE characters, cut between paragraphs where possible.
+ * A markdown body is turned into sections first, by shownSections() in lab-graph-text.ts.
+ */
+export function passages({ sections }: { sections: Section[] }): { heading: string; text: string }[] {
   const result: { heading: string; text: string }[] = [];
   for (const { heading, paragraphs } of sections) {
     let text = "";
@@ -106,7 +90,7 @@ export function buildGraph(input: GraphInput): LabGraph {
     graph.links.get(to)!.push(edge);
   };
   const technology = (name: string) => add({ id: `technology:${plain(name)}`, type: "technology", name: squash(name), text: "" });
-  const attach = (owner: string, name: string, href: string, item: { sections: Section[]; bodyMarkdown?: string }) =>
+  const attach = (owner: string, name: string, href: string, item: { sections: Section[] }) =>
     passages(item).forEach((part, index) => connect(add({ id: `passage:${owner}:${index}`, type: "passage", name: `${name}, ${part.heading}`, text: part.text, href }), "partOf", owner));
 
   const projectIds = new Map<string, string>();
@@ -126,7 +110,8 @@ export function buildGraph(input: GraphInput): LabGraph {
   for (const fact of input.facts) {
     const project = byId.get(fact.project);
     if (!project || !factHolds(fact, project)) continue;
-    const topic = add({ id: `topic:${plain(fact.name)}`, type: "topic", name: fact.name, text: fact.summary, href: `/projects/${project.slug}` });
+    // One node for each project's fact: two projects may both have a "로그인" that was built differently.
+    const topic = add({ id: `topic:${project.id}:${plain(fact.name)}`, type: "topic", name: fact.name, text: fact.summary, href: `/projects/${project.slug}` });
     connect(projectIds.get(project.id)!, fact.relation, topic);
     for (const name of fact.technologies) if (project.tags.some(tag => plain(tag) === plain(name))) connect(technology(name), "appliedTo", topic);
   }
@@ -188,9 +173,16 @@ export type Trail = {
 export function retrieve(graph: LabGraph, question: string, vectors?: { query: ArrayLike<number>; nodes: Map<string, ArrayLike<number>> }, picked: string[] = []): Trail {
   const all = [...graph.nodes.values()];
   const asked = plain(question);
-  let named = all.filter(node => node.type !== "passage" && plain(node.name).length >= 2 && asked.includes(plain(node.name)));
-  // "React Native" also contains "React"; keep the longer name only.
-  named = named.filter(node => !named.some(other => other !== node && plain(other.name).length > plain(node.name).length && plain(other.name).includes(plain(node.name))));
+  const mentioned = all.filter(node => node.type !== "passage" && plain(node.name).length >= 2 && asked.includes(plain(node.name)));
+  // "React Native" also contains "React": a shorter name counts only where it is written apart from the longer ones.
+  let rest = asked;
+  const apart = new Set<string>();
+  for (const name of [...new Set(mentioned.map(node => plain(node.name)))].sort((a, b) => b.length - a.length)) {
+    if (!rest.includes(name)) continue;
+    apart.add(name);
+    rest = rest.split(name).join("\n");
+  }
+  const named = mentioned.filter(node => apart.has(plain(node.name)));
 
   // Pairs of letters found in many nodes ("프로", "젝트") say little; weigh each pair by how rare it is.
   const words = bigrams(question);
