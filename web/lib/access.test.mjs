@@ -88,6 +88,12 @@ test("single-owner credentials, server sessions, request boundaries and log scop
       const withOneTimeToken = () => submit.POST(new Request(`${origin}/login/submit`, { method: "POST", headers: { Origin: origin, "Content-Type": "application/x-www-form-urlencoded" }, body: oneTimeForm }));
       assert.equal((await withOneTimeToken()).status, 303);
       assert.equal((await withOneTimeToken()).status, 403);
+      const staleInBrowser = await submit.POST(new Request(`${origin}/login/submit`, { method: "POST", headers: { Origin: origin, Accept: "text/html", "Content-Type": "application/x-www-form-urlencoded" }, body: oneTimeForm }));
+      assert.equal(staleInBrowser.status, 403);
+      assert.ok(!staleInBrowser.headers.has("Set-Cookie"));
+      assert.match(staleInBrowser.headers.get("Content-Type"), /text\/html/);
+      const stalePage = await staleInBrowser.text();
+      assert.ok(stalePage.includes('href="/login">로그인 화면 새로 열기</a>') && !stalePage.includes(username) && !stalePage.includes(password));
       const response = await signIn();
       assert.equal(response.status, 303);
       assert.equal(response.headers.get("Location"), "/");

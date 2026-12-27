@@ -11,7 +11,8 @@ function readPrivatePipe() {
       process.stdin.off("data", onData); process.stdin.off("end", onEnd); process.stdin.off("error", onError);
       process.stdin.pause();
       if (error) reject(error);
-      else { try { accept(JSON.parse(data)); } catch { reject(new OwnerSetupError("INVALID_INPUT")); } }
+      // Windows PowerShell 5.1 prepends a byte order mark when its console input is UTF-8.
+      else { try { accept(JSON.parse(data.replace(/^\uFEFF+/, ""))); } catch { reject(new OwnerSetupError("INVALID_INPUT")); } }
       data = "";
     }
     function onData(chunk) { bytes += Buffer.byteLength(chunk); if (bytes > 8192) finish(new OwnerSetupError("INPUT_TOO_LARGE")); else data += chunk; }
