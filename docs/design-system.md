@@ -37,7 +37,7 @@ Juhkang Lab의 공개 화면은 모두 이 문서의 토큰과 컴포넌트로 �
 
 | 종류 | 값 |
 |---|---|
-| 글꼴 | Pretendard 가변 글꼴(OFL)을 `web/public/fonts/pretendard`에 직접 둡니다. 공개 주소에서는 게이트웨이가 `/fonts/`를 막아 아직 시스템 글꼴로 보입니다(게이트웨이 수동 릴리스 필요). |
+| 글꼴 | Pretendard 가변 글꼴(OFL)과 그 CSS(`pretendard.css`)를 `web/public/fonts/pretendard`에 직접 둡니다. 공개 화면과 오너 화면(`/login`, `/admin`)이 같은 CSS를 읽습니다. 게이트웨이 설정은 이 폴더의 `woff2`와 `pretendard.css`만 통과시키며, 실행 중인 게이트웨이에는 수동 릴리스로 반영해야 합니다. |
 | 글자 크기 | 큰 제목 34~48px 800, 섹션 제목 24~32px 800, 카드 제목 19px 700, 본문 16px(줄 간격 1.8) |
 | 모서리 | `--radius-xl` 24, `--radius-lg` 16, `--radius-md` 12, 알약 999 |
 | 그림자 | `--shadow-card` 하나(다크에서는 없음), 떠 있는 창은 `--shadow-pop` |
