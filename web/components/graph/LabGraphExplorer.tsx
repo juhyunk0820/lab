@@ -30,7 +30,7 @@ export function LabGraphExplorer({ map, answers, canAsk }: { map: GraphMap; answ
     const turn = ++latest.current;
     setQuestion(value); setAsked(value); setPending(true); setError(""); setResult(null); setPicked(null); setCited(null);
     try {
-      const response = await fetch("/projects/lab-graph/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: value }), signal: AbortSignal.timeout(25_000) });
+      const response = await fetch("/projects/lab-graph/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: value, external: answers }), signal: AbortSignal.timeout(25_000) });
       const body = await response.json().catch(() => null) as (AskResult & { message?: string }) | null;
       if (turn !== latest.current) return;
       if (response.ok && body?.sources) setResult(body);

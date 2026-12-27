@@ -16,6 +16,14 @@ test("public proxy exposes bounded owner reads and two explicit form writes", as
   assert.ok(config.includes("client_max_body_size 4k;") && config.includes("large_client_header_buffers 2 4k;") && config.includes("limit_req_status 429;"));
 });
 
+test("the Funnel ingress passes the Host and the cookie on for one exact host only", async () => {
+  const config = await readFile(new URL("../../ops/funnel/nginx.conf", import.meta.url), "utf8");
+  assert.equal(config.match(/owner\.example\.invalid/g)?.length, 3);
+  assert.ok(config.includes('default "lab-funnel.invalid";') && /map \$http_host \$lab_cookie \{\s+default "";/.test(config));
+  assert.ok(config.includes("proxy_set_header Host $lab_host;") && config.includes("proxy_set_header Cookie $lab_cookie;") && config.includes('proxy_set_header Authorization "";'));
+  assert.ok(!/[*~]/.test(config.match(/map \$http_host[\s\S]*?server \{/)[0]), "no wildcard or pattern hosts");
+});
+
 test("the graph question passes on the owner session and nothing else about the visitor", async () => {
   const config = await readFile(new URL("../../ops/public-preview.conf", import.meta.url), "utf8");
   const block = config.match(/location = \/projects\/lab-graph\/ask \{[\s\S]*?\n        \}/)?.[0] ?? "";
