@@ -56,6 +56,9 @@ test("the owner home names the account, the state at a glance and each owner pag
   assert.ok(!html.includes('href="/admin/projects"'));
   assert.ok(home({ showOps: true }).includes('<a class="oh-card" href="/admin/projects">'));
   assert.match(html, /오늘 질문 4개 · 추정 \$0\.0027/);
+  // A link to the same address with only a fragment would not ask the server again, so the address changes with each view.
+  assert.ok(html.includes(`href="/admin?at=${now.toString(36)}#server-status">다시 조회</a>`));
+  assert.doesNotThrow(() => parseOwnerConsoleFilters(new URL(`http://localhost/admin?at=${now.toString(36)}`), now));
   assert.match(html, /<span>하루 한도<\/span><strong>16<small>\/ 200개<\/small><\/strong><span class="oh-meter" role="meter"[^>]*aria-valuenow="16"><span class="p8">/);
   assert.match(html, /<span>프로젝트<\/span><strong>11<small>개/);
   assert.match(html, /<span>운영 중인 버전<\/span><strong>v0\.9\.0/);
@@ -83,6 +86,12 @@ test("the home still opens and says so when the summaries cannot be read", () =>
   assert.match(html, /<dt>GPT 답변<\/dt><dd><span class="oh-dot" data-state="unknown"><\/span>읽지 못함/);
   assert.ok(!html.includes('id="owner-ai"') && !html.includes('id="owner-site"'));
   assert.match(html, /웹 생존 상태<\/span><strong>최근 정상 확인/);
+  // Counts that are only this process's own come with a notice, and are not offered as today's total on the card.
+  assert.match(home(), /오늘 질문 4개 · 추정 \$0\.0027/);
+  const counted = home({ extras: { ask, usage: usage("memory", "unavailable"), site } });
+  assert.match(counted, /<h2 id="owner-ai">AI 사용량<\/h2>.*?<div class="oh-notice" role="status"><strong>지금은 DB에서 기록을 읽지 못했습니다\.<\/strong>이 서버가 켜진 뒤\(12월 28일 06:05 KST\) 직접 센 것만/s);
+  assert.ok(!counted.includes("오늘 질문 4개") && counted.includes("사용량 보기"));
+  assert.ok(!home().includes("직접 센 것만"));
   const offline = home({ extras: { ask, usage: usage(), site: { ...site, available: false } } });
   assert.match(offline, /<dt>등록한 서비스<\/dt><dd><span class="oh-dot" data-state="unknown"><\/span>읽지 못함/);
   assert.match(offline, /DB에서 공개 내용을 읽지 못했습니다/);

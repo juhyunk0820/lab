@@ -39,13 +39,20 @@ export const getServerSideProps: GetServerSideProps<Props> = async ({ query, req
   const { group, slug = "" } = query;
   if (!catalogReadEnabled() || typeof slug !== "string" || (group !== "projects" && group !== "blog")) return { notFound: true };
   const { getPublicCatalog } = await import("@/lib/public-catalog-node");
-  const { getOwnerSession, ownerMenuView } = await import("@/lib/access-node");
+  const { getOwnerSession, matchesOwnerLoopback, ownerMenuView } = await import("@/lib/access-node");
   const [snapshot, session] = await Promise.all([getPublicCatalog(), getOwnerSession(req.headers.cookie ?? null)]);
+  // As in the App Router layout: through the public address the menu leaves out the pages that answer only on this computer.
+  const sent = new Headers();
+  for (const name of ["host", "origin", "forwarded", "x-forwarded-host", "x-forwarded-proto"]) {
+    const value = req.headers[name];
+    if (value !== undefined) sent.set(name, String(value));
+  }
+  const away = session !== null && !await matchesOwnerLoopback(new Request("http://lab.invalid/", { headers: sent }));
   res.setHeader("Cache-Control", "private, no-store, max-age=0");
   res.setHeader("Vary", "Cookie");
   const props: Props = {
     result: group === "projects" ? (slug ? "project" : "projects") : (slug ? "note" : "blog"),
-    data: empty, slug, owner: ownerMenuView(session), editor: process.env.LAB_CATALOG_EDITOR === "1",
+    data: empty, slug, owner: ownerMenuView(session, away), editor: process.env.LAB_CATALOG_EDITOR === "1",
     trading: null, tradingStale: false, tradingPublication: null, tradingPublicationEnabled: false, kisDesk: null, kisDeskPreview: false, bodyHtml: null, services: [],
     meta: { title: "", description: "", url: "", image: null, type: "website" },
   };

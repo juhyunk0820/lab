@@ -3,7 +3,7 @@ import { escapeHtml } from "./access-html";
 import { dollars } from "./lab-usage";
 import type { UsageReport } from "./lab-usage-node";
 import type { OwnerConsoleData } from "./owner-console-data";
-import { count, periodTile, share, type AskStatus } from "./owner-usage-view";
+import { count, periodTile, share, sourceNotice, type AskStatus } from "./owner-usage-view";
 import { STUDIO_GRAPH_PATH } from "./studio-shell";
 
 /** What the public site shows now, as numbers only. `available` is false when the catalog could not be read. */
@@ -59,7 +59,8 @@ function glance({ console: data, extras, editor }: OwnerHome): string {
 
 function tools(home: OwnerHome): string {
   const { local, editor, editorUrl, showOps, extras, console: data } = home;
-  const today = extras?.usage.summary.today;
+  // Counts that are only this process's own are left off the card; the section below shows them with a notice.
+  const today = extras?.usage.source === "database" ? extras.usage.summary.today : null;
   const onlyHere = "이 컴퓨터(데스크탑)에서만 열림";
   const cards: Card[] = [
     { icon: "graph", title: "지식 그래프에 질문", href: STUDIO_GRAPH_PATH, foot: !extras || extras.ask.enabled ? "질문하러 가기" : "그래프 열기 · GPT 답변은 꺼져 있음",
@@ -83,7 +84,7 @@ function ai({ ask, usage }: OwnerExtras, editor: boolean): string {
   const { summary } = usage;
   // The editing server takes no questions, so its own limit counter would always read zero.
   const last = editor ? periodTile("전체", summary.all) : `<li class="oh-tile"><span>하루 한도</span><strong>${count(ask.day)}<small>/ ${count(ask.limits.perDay)}개</small></strong><span class="oh-meter" role="meter" aria-label="최근 24시간에 쓴 한도" aria-valuemin="0" aria-valuemax="${ask.limits.perDay}" aria-valuenow="${Math.min(ask.day, ask.limits.perDay)}"><span class="p${share(ask.day, ask.limits.perDay)}"></span></span><p>최근 24시간 동안 GPT가 받은 질문</p></li>`;
-  return `<section class="oh-section" aria-labelledby="owner-ai"><div class="oh-head"><div><h2 id="owner-ai">AI 사용량</h2><p>지식 그래프 질문에 쓴 GPT 호출입니다. 비용은 토큰 수로 계산한 추정치입니다.</p></div><a class="oh-more" href="/admin/ai">자세히 보기</a></div><ul class="oh-tiles">${periodTile("오늘", summary.today)}${periodTile("최근 7일", summary.week)}${periodTile("이번 달", summary.month)}${last}</ul></section>`;
+  return `<section class="oh-section" aria-labelledby="owner-ai"><div class="oh-head"><div><h2 id="owner-ai">AI 사용량</h2><p>지식 그래프 질문에 쓴 GPT 호출입니다. 비용은 토큰 수로 계산한 추정치입니다.</p></div><a class="oh-more" href="/admin/ai">자세히 보기</a></div>${sourceNotice(usage)}<ul class="oh-tiles">${periodTile("오늘", summary.today)}${periodTile("최근 7일", summary.week)}${periodTile("이번 달", summary.month)}${last}</ul></section>`;
 }
 
 function site({ site: glance }: OwnerExtras): string {

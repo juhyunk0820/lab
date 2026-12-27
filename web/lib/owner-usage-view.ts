@@ -63,13 +63,14 @@ export function limits(ask: AskStatus): string {
 
 function prices(): string {
   const rows = Object.entries(PRICES).map(([model, price]) => `<tr><th scope="row">${escapeHtml(model)}</th><td>$${price.input}</td><td>$${price.cached}</td><td>${price.output ? `$${price.output}` : "없음"}</td></tr>`).join("");
-  return `<div class="oh-panel"><h3>비용을 계산한 방법</h3><p>OpenAI가 응답마다 알려 준 토큰 수에 아래 가격을 곱했습니다. 가격은 ${PRICES_CHECKED}에 OpenAI 모델 안내 페이지에서 확인한 값이며, 토큰 100만 개당 달러입니다.</p><div class="oh-scroll"><table class="oh-table"><caption>모델별 토큰 가격</caption><thead><tr><th scope="col">모델</th><th scope="col">입력</th><th scope="col">캐시된 입력</th><th scope="col">출력</th></tr></thead><tbody>${rows}</tbody></table></div><ul class="oh-notes"><li>이 화면의 비용은 추정치이고 청구서가 아닙니다. 실제 청구액과 남은 크레딧은 <a href="https://platform.openai.com/usage" rel="noopener noreferrer">OpenAI 사용량 화면</a>에서 확인합니다.</li><li>OpenAI가 가격을 바꾸면 이 표를 고치기 전까지 추정치가 어긋납니다.</li><li>저장하는 것은 날짜별 횟수와 토큰 수뿐입니다. 질문과 답의 내용, 누가 물었는지는 저장하지 않습니다.</li><li>날짜는 한국 시각 기준이고, 400일이 지난 기록은 지웁니다.</li></ul></div>`;
+  return `<div class="oh-panel"><h3>비용을 계산한 방법</h3><p>OpenAI가 응답마다 알려 준 토큰 수에 아래 가격을 곱했습니다. 가격은 ${PRICES_CHECKED}에 OpenAI 모델 안내 페이지에서 확인한 값이며, 토큰 100만 개당 달러입니다.</p><div class="oh-scroll"><table class="oh-table"><caption>모델별 토큰 가격</caption><thead><tr><th scope="col">모델</th><th scope="col">입력</th><th scope="col">캐시된 입력</th><th scope="col">출력</th></tr></thead><tbody>${rows}</tbody></table></div><ul class="oh-notes"><li>이 화면의 비용은 추정치이고 청구서가 아닙니다. 실제 청구액과 남은 크레딧은 <a href="https://platform.openai.com/usage" rel="noopener noreferrer">OpenAI 사용량 화면</a>에서 확인합니다.</li><li>OpenAI가 가격을 바꾸면 이 표를 고치기 전까지 추정치가 어긋납니다.</li><li>저장하는 것은 날짜별 횟수와 토큰 수뿐입니다. 질문과 답의 내용, 누가 물었는지는 저장하지 않습니다.</li><li>날짜는 한국 시각 기준이고, 400일이 지난 기록은 새 기록을 저장할 때 지웁니다.</li></ul></div>`;
 }
 
-function sourceNotice(usage: UsageReport): string {
+/** Says so when the numbers are only what this process counted, so missing history is not read as no usage. */
+export function sourceNotice(usage: UsageReport): string {
   if (usage.source === "database") return "";
   const since = `${seoulTime.format(new Date(usage.since))} KST`;
-  return `<div class="oh-notice" role="status"><strong>${usage.reason === "not-configured" ? "DB가 연결되지 않아 저장된 기록을 읽지 못했습니다." : "지금은 DB에서 기록을 읽지 못했습니다."}</strong>이 서버가 켜진 뒤(${since}) 직접 센 것만 보여 드립니다. 서버를 다시 켜면 이 숫자는 사라집니다.</div>`;
+  return `<div class="oh-notice" role="status"><strong>${usage.reason === "not-configured" ? "DB가 연결되지 않아 저장된 기록을 읽지 못했습니다." : "지금은 DB에서 기록을 읽지 못했습니다."}</strong>이 서버가 켜진 뒤(${since}) 직접 센 것만 보여 드립니다. ${usage.reason === "not-configured" ? "서버를 다시 켜면 이 숫자는 사라집니다." : "아직 저장하지 못한 것은 DB가 돌아오면 저장합니다."}</div>`;
 }
 
 /** Shown with a 503 when the counters or the question status could not be read at all. */
