@@ -1,5 +1,6 @@
 /** Shared UI contracts only. Runtime identity belongs in markup, never static scripts. */
-export type StudioOwnerView = { id: string; csrf: string };
+/** `away` is set when the owner came through the public address: pages that answer only on the server's own computer are left out of the menu. */
+export type StudioOwnerView = { id: string; csrf: string; away?: boolean };
 export const STUDIO_NAME = "Juhkang Lab";
 // Public contact address the owner chose to publish (2026-12-08).
 export const CONTACT_EMAIL = "kjh002899@gmail.com";
@@ -21,10 +22,13 @@ export const STUDIO_ACTIVITY_NAV = [
 export const STUDIO_NAV = [...STUDIO_PRIMARY_NAV, ...STUDIO_ACTIVITY_NAV] as const;
 export const STUDIO_MANAGEMENT_LABEL = "관리";
 export const STUDIO_MANAGEMENT_NAV = [
-  { key: "admin", href: "/admin", label: "관리 개요" },
+  { key: "admin", href: "/admin", label: "오너 홈" },
+  { key: "ai", href: "/admin/ai", label: "AI 사용량" },
   { key: "logs", href: "/admin/logs", label: "서버 로그" },
-  { key: "kis-reports", href: "/admin/kis-reports", label: "KIS 모의투자 보고서" },
+  { key: "kis-reports", href: "/admin/kis-reports", label: "KIS 모의투자 보고서", local: true },
 ] as const;
+/** The owner's menu for where they signed in. */
+export const managementNav = (owner: StudioOwnerView) => STUDIO_MANAGEMENT_NAV.filter(item => !(owner.away && "local" in item));
 
 export const STUDIO_MARK = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="32" height="32" aria-hidden="true" focusable="false"><defs><linearGradient id="lab-mark-wv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#f1f2fb"/></linearGradient><linearGradient id="lab-mark-gv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5868f0"/><stop offset="1" stop-color="#8a5fe6"/></linearGradient></defs><rect x="4" y="8" width="56" height="53" rx="16" fill="#d7dbef"/><rect x="4" y="4" width="56" height="53" rx="16" fill="url(#lab-mark-wv)" stroke="#e3e6f3"/><g stroke="#c7cbf3" stroke-width="3.2" stroke-linecap="round"><path d="M32 32L18 20M32 32L46 20M32 32V48M32 32L49 42"/></g><circle cx="32" cy="33.5" r="8" fill="#3f36a8" fill-opacity=".25"/><circle cx="32" cy="32" r="8" fill="url(#lab-mark-gv)"/><circle cx="29.5" cy="29.5" r="2.4" fill="#fff" fill-opacity=".55"/><circle cx="18" cy="21.2" r="5" fill="#3f36a8" fill-opacity=".2"/><circle cx="18" cy="20" r="5" fill="#7c86f5"/><circle cx="16.5" cy="18.5" r="1.4" fill="#fff" fill-opacity=".6"/><circle cx="46" cy="21.2" r="5" fill="#3f36a8" fill-opacity=".2"/><circle cx="46" cy="20" r="5" fill="#7c86f5"/><circle cx="44.5" cy="18.5" r="1.4" fill="#fff" fill-opacity=".6"/><circle cx="32" cy="49.2" r="5" fill="#3f36a8" fill-opacity=".2"/><circle cx="32" cy="48" r="5" fill="#7c86f5"/><circle cx="30.5" cy="46.5" r="1.4" fill="#fff" fill-opacity=".6"/><circle cx="49" cy="42" r="4.2" fill="#22b07d" stroke="#fff" stroke-width="2"/></svg>`;
 export const STUDIO_THEME_ICON = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><g class="studio-sun"><circle cx="12" cy="12" r="3.8"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g><path class="studio-moon" d="M20.4 14a8.5 8.5 0 0 1-10.4-10.4A8.5 8.5 0 1 0 20.4 14Z"/></svg>`;
@@ -40,6 +44,7 @@ export function activeStudioItem(path: string, hash = "") {
   if (path === "/projects" || path.startsWith("/projects/")) return "projects";
   if (path === "/blog" || path.startsWith("/blog/")) return "blog";
   if (path === "/admin") return "admin";
+  if (path === "/admin/ai") return "ai";
   if (path === "/admin/logs") return "logs";
   if (path === "/admin/kis-reports") return "kis-reports";
   if (path === "/admin/projects" || path.startsWith("/admin/projects/")) return "operations";
@@ -113,7 +118,7 @@ export function installStudioControls(): () => void {
         : href === "/projects" ? (path === "/projects" || path.startsWith("/projects/")) && path !== "/projects/kis-signals" && path !== "/projects/lab-graph"
         : href === "/blog" ? path === "/blog" || path.startsWith("/blog/")
         : href === "/admin" ? path === "/admin"
-        : href === "/admin/logs" || href === "/admin/kis-reports" ? path === href
+        : href === "/admin/ai" || href === "/admin/logs" || href === "/admin/kis-reports" ? path === href
         : href === "/login" && path === "/login";
       if (active) link.setAttribute("aria-current", href?.includes("#") ? "location" : "page");
       else link.removeAttribute("aria-current");
@@ -234,7 +239,7 @@ export function studioHeaderHtml(page: string, isOwner: boolean, owner: StudioOw
   const active = activeStudioItem(page);
   const renderLink = (item: { href: string; key: string; label: string }) => `<a href="${item.href}"${item.key === active ? ' aria-current="page"' : ""}>${item.label}</a>`;
   const links = STUDIO_PRIMARY_NAV.map(renderLink).join("") + `<details id="studio-activity" class="studio-activity-group" aria-labelledby="studio-activity-title"><summary id="studio-activity-title" class="studio-activity-label">${STUDIO_ACTIVITY_LABEL}<span class="studio-activity-chevron">${STUDIO_ACTIVITY_ICON}</span></summary><div class="studio-activity-children">${STUDIO_ACTIVITY_NAV.map(renderLink).join("")}</div></details>`;
-  const management = accountOwner ? `<details id="studio-management" class="studio-activity-group" aria-labelledby="studio-management-title"><summary id="studio-management-title" class="studio-activity-label">${STUDIO_MANAGEMENT_LABEL}<span class="studio-activity-chevron">${STUDIO_ACTIVITY_ICON}</span></summary><div class="studio-activity-children">${STUDIO_MANAGEMENT_NAV.map(renderLink).join("")}${showOps ? renderLink({ key: "operations", href: "/admin/projects", label: "프로젝트 운영" }) : ""}${showCatalog ? `<a href="/admin/catalog"${page.startsWith("/admin/catalog") ? ' aria-current="page"' : ""}>콘텐츠 편집</a>` : ""}</div></details>` : "";
+  const management = accountOwner ? `<details id="studio-management" class="studio-activity-group" aria-labelledby="studio-management-title"><summary id="studio-management-title" class="studio-activity-label">${STUDIO_MANAGEMENT_LABEL}<span class="studio-activity-chevron">${STUDIO_ACTIVITY_ICON}</span></summary><div class="studio-activity-children">${managementNav(accountOwner).map(renderLink).join("")}${showOps ? renderLink({ key: "operations", href: "/admin/projects", label: "프로젝트 운영" }) : ""}${showCatalog ? `<a href="/admin/catalog"${page.startsWith("/admin/catalog") ? ' aria-current="page"' : ""}>콘텐츠 편집</a>` : ""}</div></details>` : "";
   const accountIcon = `<span>${STUDIO_ACCOUNT_ICON}</span>`;
   const account = accountOwner ? `<div class="studio-account-identity">${accountIcon}<div><span class="studio-account-id">${escapeStudioText(accountOwner.id)}</span><span class="studio-account-role">오너</span></div></div><form method="post" action="/logout"><input type="hidden" name="csrf" value="${escapeStudioText(accountOwner.csrf)}"><button class="studio-account-logout" type="submit">로그아웃</button></form>` : `<a id="studio-login" class="studio-account-link" href="/login"${page === "/login" ? ' aria-current="page"' : ""}>${accountIcon}로그인하기</a>`;
   return `<header class="site-header"><div id="studio-header-inner" class="studio-header-inner"><a id="studio-brand" class="studio-brand" href="/" aria-label="Juhkang Lab 홈">${STUDIO_MARK}<span>${STUDIO_NAME}</span></a><div class="studio-actions"><button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false" aria-label="다크 테마" title="다크로 보기" hidden>${STUDIO_THEME_ICON}<span id="theme-label" class="studio-control-label">다크로 보기</span></button><button id="studio-menu-toggle" class="studio-menu-toggle" type="button" aria-label="탐색 메뉴" aria-expanded="false" aria-controls="studio-navigation" title="메뉴 열기" hidden>${STUDIO_MENU_ICON}</button></div><div id="studio-navigation" class="studio-menu" hidden><nav class="site-nav" aria-label="사이트 탐색">${links}${management}</nav><div class="studio-menu-account">${account}</div></div></div></header>`;

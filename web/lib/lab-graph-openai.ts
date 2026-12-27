@@ -1,11 +1,13 @@
 import type { GraphNode, Sentence, Source } from "./lab-graph.ts";
 import { MAX_PICKED, NODE_TYPES } from "./lab-graph.ts";
+import { spentOf, type Spent } from "./lab-usage.ts";
 
 const API = "https://api.openai.com/v1";
 export const ANSWER_MODEL = "gpt-6-luna";
 export const EMBEDDING_MODEL = "text-embedding-3-small";
 const DIMENSIONS = 512;
-type Call = { key: string; signal: AbortSignal; get?: typeof fetch };
+/** `spent` is told the tokens the provider reports, also for a reply that turns out to be unusable. */
+export type Call = { key: string; signal: AbortSignal; get?: typeof fetch; spent?: (spent: Spent) => void };
 
 async function post(path: string, body: unknown, { key, signal, get = fetch }: Call): Promise<unknown> {
   const response = await get(`${API}${path}`, { method: "POST", signal, cache: "no-store", redirect: "error",
@@ -16,7 +18,8 @@ async function post(path: string, body: unknown, { key, signal, get = fetch }: C
 }
 
 export async function embed(texts: string[], call: Call): Promise<number[][]> {
-  const reply = await post("/embeddings", { model: EMBEDDING_MODEL, dimensions: DIMENSIONS, input: texts }, call) as { data?: { index: number; embedding: number[] }[] };
+  const reply = await post("/embeddings", { model: EMBEDDING_MODEL, dimensions: DIMENSIONS, input: texts }, call) as { data?: { index: number; embedding: number[] }[]; usage?: unknown };
+  call.spent?.(spentOf(EMBEDDING_MODEL, reply.usage));
   const vectors = [...reply.data ?? []].sort((a, b) => a.index - b.index).map(item => item.embedding);
   if (vectors.length !== texts.length || vectors.some(vector => vector.length !== DIMENSIONS)) throw new Error("OpenAI embedding shape");
   return vectors;
@@ -28,7 +31,8 @@ export async function structured(call: Call, request: { model?: string; rules: s
     model: request.model ?? ANSWER_MODEL, store: false, reasoning: { effort: request.effort ?? "low" }, max_output_tokens: request.maxTokens ?? 3000,
     input: [{ role: "developer", content: request.rules }, { role: "user", content: request.input }],
     text: { format: { type: "json_schema", name: request.name, strict: true, schema: request.schema } },
-  }, call) as { status?: string; output?: { type: string; content?: { type: string; text?: string }[] }[] };
+  }, call) as { status?: string; usage?: unknown; output?: { type: string; content?: { type: string; text?: string }[] }[] };
+  call.spent?.(spentOf(request.model ?? ANSWER_MODEL, reply.usage));
   if (reply.status !== "completed") throw new Error(`OpenAI response ${reply.status ?? "unknown"}`);
   const text = (reply.output ?? []).filter(item => item.type === "message").flatMap(item => item.content ?? []).filter(part => part.type === "output_text").map(part => part.text ?? "").join("");
   if (!text) throw new Error("OpenAI refusal or empty answer");

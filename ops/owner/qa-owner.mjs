@@ -68,7 +68,7 @@ function checkAccountMenu(html, owner) {
   check(Boolean(management) === owner && !/\bopen(?:=|[\s>])/.test(management), "only the verified owner gets a collapsed management group");
   if (owner) {
     const links = [...management.matchAll(/href="([^"]+)"/g)].map(match => match[1]);
-    assert.deepEqual(links, ["/admin", "/admin/logs", "/admin/kis-reports"]);
+    assert.deepEqual(links, ["/admin", "/admin/ai", "/admin/logs", "/admin/kis-reports"]);
     check(header.includes(`class="studio-account-id">${username}</span>`) && header.includes("오너") && (header.match(/action="\/logout"/g) ?? []).length === 1 && header.includes('name="csrf"'), "account footer shows verified identity and one CSRF logout form");
   } else check(header.includes('href="/login"') && !header.includes(username) && !header.includes('action="/logout"'), "anonymous account footer offers login without owner identity");
 }
@@ -107,7 +107,7 @@ try {
     check(Boolean(nativePattern) && fields[0].includes('maxlength="64"'), "login allows the full 32 Unicode code points as UTF-16 input");
     const accepts = value => new RegExp(`^(?:${nativePattern})$`, "v").test(value);
     check(!accepts("😀".repeat(9)) && accepts("😀".repeat(10)) && accepts("😀".repeat(32)) && !accepts("😀".repeat(33)), "HTML enforces the Unicode 10–32 policy boundaries");
-    check(configuredText.includes("오너 로그인") && configuredText.includes("로그인 후 홈으로 돌아가며"), "owner login describes returning to the common home");
+    check(configuredText.includes("오너 로그인") && configuredText.includes("로그인하면 오너 홈이 열립니다."), "owner login says that it opens the owner home");
   }
   check((await fetchLocal("/admin")).status === 401, "configured anonymous denied");
   check((await fetchLocal("/admin/logs", { headers: { "X-Role": "owner", Cookie: "lab_owner_session=forged" } })).status === 401, "forged identity denied");
@@ -116,7 +116,9 @@ try {
   check(wrong.headers.get("Location") === "/login?error=invalid" && !wrong.headers.has("Set-Cookie"), "wrong password creates no session");
   const login = await signIn();
   const rawCookie = login.headers.get("Set-Cookie");
-  check(login.status === 303 && login.headers.get("Location") === "/", "valid login redirects to common home");
+  // The older build that --minimum-policy targets still returned to the public home.
+  const landing = minimumPolicy ? "/" : "/admin";
+  check(login.status === 303 && login.headers.get("Location") === landing, "valid login opens the owner home");
   check(Boolean(rawCookie?.includes("HttpOnly") && rawCookie.includes("SameSite=Strict") && !rawCookie.includes("Secure")), "loopback cookie attributes");
   const cookie = rawCookie.split(";")[0];
   const home = await fetchLocal("/", { headers: { Cookie: cookie } });
@@ -129,14 +131,14 @@ try {
   const forgedHome = await fetchLocal("/?role=owner", { headers: { Cookie: "lab_owner_session=forged", "X-Role": "owner", Authorization: "Bearer forged" } });
   checkHome(forgedHome, await forgedHome.text(), false);
   const alreadySignedIn = await fetchLocal("/login", { headers: { Cookie: cookie } });
-  check(alreadySignedIn.status === 303 && alreadySignedIn.headers.get("Location") === "/", "signed-in login URL also returns home");
+  check(alreadySignedIn.status === 303 && alreadySignedIn.headers.get("Location") === landing, "signed-in login URL also opens the owner home");
   const [anonymousFlight, ownerFlight] = await Promise.all([fetchLocal("/", { headers: { RSC: "1" }, redirect: "follow" }), fetchLocal("/", { headers: { RSC: "1", Cookie: cookie }, redirect: "follow" })]);
   const publicFlightText = await anonymousFlight.text();
   const ownerFlightText = await ownerFlight.text();
   check(publicFlightText.includes('"isOwner":false') && ownerFlightText.includes('"isOwner":true'), `Flight rendering does not mix owner state across requests (${anonymousFlight.status}/${ownerFlight.status})`);
   const admin = await fetchLocal("/admin", { headers: { Cookie: cookie } });
   const adminText = await admin.text();
-  check(admin.status === 200 && (minimumPolicy ? adminText.includes("오너 로그인됨") : ["관리 개요", "웹 생존 상태", "DB 준비 상태", "상태 이벤트 수집", "오너 전용 · 조회 전용"].every(text => adminText.includes(text))), "real session opens the owner-only overview");
+  check(admin.status === 200 && (minimumPolicy ? adminText.includes("오너 로그인됨") : ["오너 홈", "오너 전용 기능", "웹 생존 상태", "DB 준비 상태", "상태 이벤트 수집", `<strong>${username}</strong> 계정으로 로그인했습니다`].every(text => adminText.includes(text))), "real session opens the owner home");
   checkTheme(admin, adminText);
   if (!minimumPolicy) {
     checkAccountMenu(adminText, true);
@@ -146,6 +148,26 @@ try {
     const main = adminText.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1] ?? "";
     check(!main.includes('class="owner-nav"') && !main.includes('action="/logout"') && !main.includes(">홈으로</a>"), "admin content has no duplicate toolbar, home shortcut or logout");
     check(adminText.includes("DB 읽기 연결을 설정하지 않았습니다.") || adminText.includes("미설정"), "an isolated unconfigured DB is distinct from a failed live database");
+    // The owner home: what answers only on this computer is linked here, and the summaries were read.
+    check(adminText.includes('<a class="oh-card" href="/admin/kis-reports">') && adminText.includes('<a class="oh-card" href="/admin/ai">') && adminText.includes('id="owner-ai"') && adminText.includes('id="owner-site"') && !adminText.includes("요약을 지금 불러오지 못했습니다"), "owner home lists the owner pages with the usage and site summaries");
+    check(!/\sstyle=/.test(main) && admin.headers.get("Content-Security-Policy")?.includes("font-src 'self'") && adminText.includes('<link rel="stylesheet" href="/fonts/pretendard/pretendard.css" nonce="'), "owner pages load the site font under the nonce policy and carry no style attribute");
+    const fontCss = await fetchLocal("/fonts/pretendard/pretendard.css");
+    check(fontCss.status === 200 && fontCss.headers.get("Content-Type")?.includes("text/css") && (await fontCss.text()).includes("/fonts/pretendard/PretendardVariable.subset."), "the font stylesheet the owner pages name is served");
+    // AI usage: counts only. A question asked without GPT is counted and shows up at once.
+    check((await fetchLocal("/admin/ai")).status === 401, "AI usage requires an owner session");
+    const usageBefore = await (await fetchLocal("/admin/ai", { headers: { Cookie: cookie } })).text();
+    check(usageBefore.includes("<h1 id=\"usage-title\">AI 사용량</h1>") && usageBefore.includes("<span>오늘</span><strong>0<small>개 질문") && usageBefore.includes("DB가 연결되지 않아 저장된 기록을 읽지 못했습니다.") && usageBefore.includes("청구서가 아닙니다"), "AI usage opens empty and says it has no saved record without a database");
+    const question = "QA 전용 질문 문장입니다";
+    const asked = await fetchLocal("/projects/lab-graph/ask", { method: "POST", headers: { Cookie: cookie, "Content-Type": "application/json" }, body: JSON.stringify({ question, external: false }) });
+    check(asked.status === 200, `the owner can ask the graph (${asked.status})`);
+    const usageResponse = await fetchLocal("/admin/ai?period=today", { headers: { Cookie: cookie } });
+    const usageText = await usageResponse.text();
+    check(usageResponse.status === 200 && usageText.includes("<span>오늘</span><strong>1<small>개 질문") && /<li><span>GPT 꺼짐<\/span>[\s\S]*?<b>1개<\/b><\/li>/.test(usageText) && usageText.includes('<a href="/admin/ai?period=today#detail" aria-current="true">오늘</a>'), "the question is counted for today under how it ended");
+    check(!usageText.includes(question) && !usageText.includes(cookie.split("=")[1]) && !/\sstyle=/.test(usageText.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1] ?? " style="), "the usage page holds counts only: no question text, no session value, no style attribute");
+    checkTheme(usageResponse, usageText);
+    checkAccountMenu(usageText, true);
+    const otherPeriod = await (await fetchLocal("/admin/ai?period=__proto__", { headers: { Cookie: cookie } })).text();
+    check(otherPeriod.includes('<a href="/admin/ai?period=month#detail" aria-current="true">이번 달</a>'), "an unknown period falls back to this month");
   }
   check(admin.headers.get("Cache-Control")?.includes("no-store") && admin.headers.get("Content-Security-Policy")?.includes("frame-ancestors 'none'"), "private no-store and frame boundary");
   const disconnectedResponse = await fetchLocal("/admin/logs", { headers: { Cookie: cookie } });
@@ -192,7 +214,7 @@ try {
   const logoutCsrf = adminText.match(/name="csrf" value="([A-Za-z0-9_-]+)"/)?.[1];
   const logout = await fetchLocal("/logout", { method: "POST", headers: { Origin: origin, Cookie: cookie, "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ csrf: logoutCsrf }) });
   check(logout.status === 303 && logout.headers.get("Set-Cookie")?.includes("Max-Age=0"), "logout clears cookie");
-  check(logout.headers.get("Location") === "/", "logout returns to common home");
+  check(logout.headers.get("Location") === "/", "logout returns to the public home");
   check((await fetchLocal("/admin", { headers: { Cookie: cookie } })).status === 401, "logout revokes old server session");
   if (!minimumPolicy) {
     const expired = await fetchLocal("/admin/logs", { headers: { Cookie: cookie, Accept: "text/html" } });

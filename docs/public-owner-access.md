@@ -17,8 +17,8 @@
 | 요청 | 정확한 공개 Host | 다른 Host |
 |---|---|---|
 | 공개 홈·프로젝트·작업 기록 GET/HEAD | 공개, 필요한 오너 세션 Cookie 하나만 전달 | 공개, Cookie 제거 |
-| `/login` GET/HEAD | 실제 로그인 화면, 로그인된 오너는 홈으로 303 | 404 |
-| `/admin`, `/admin/logs` GET/HEAD | 서버 세션 검사, 익명 401·오너 200 | 404 |
+| `/login` GET/HEAD | 실제 로그인 화면, 로그인된 오너는 오너 홈(`/admin`)으로 303 | 404 |
+| `/admin`, `/admin/logs`, `/admin/ai` GET/HEAD | 서버 세션 검사, 익명 401·오너 200 | 404 |
 | `/login/submit`, `/logout` POST | 정확한 Origin·폼·CSRF 검사 후 처리 | 404 |
 | 위 POST 경로의 GET, 관리 화면의 POST 등 | 405 | 관리 경로는 404 |
 | `/api`와 하위 경로, `/health/live`, `/health/ready`, 임의 관리 경로 | 404 | 404 |

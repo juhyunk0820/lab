@@ -197,10 +197,12 @@ test("synthetic owner flow retains home redirect, HTML expiry and JSON status bo
     assert.match(failedLogin, /role="alert" id="login-error"/);
     assert.match(failedLogin, /aria-invalid="true"/); assert.match(failedLogin, /10~32자/);
     const signedIn = await access.loginOwner(new Request(`${origin}/login/submit`, { method: "POST", headers: { Origin: origin, "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ username: "ui-test-owner", password, csrf: await access.createLoginFormToken() }) }));
-    assert.equal(signedIn.status, 303); assert.equal(signedIn.headers.get("Location"), "/");
+    assert.equal(signedIn.status, 303); assert.equal(signedIn.headers.get("Location"), "/admin");
     let cookie = signedIn.headers.get("Set-Cookie").split(";")[0];
-    const request = (path, method = "GET", html = true) => new Request(`${origin}${path}`, { method, headers: { Cookie: cookie, ...(html ? { Accept: "text/html" } : {}) } });
-    assert.equal((await login.GET(request("/login"))).headers.get("Location"), "/");
+    const host = new URL(origin).host;
+    // A real request always names its host; on the server's own address the menu lists the pages that answer only there.
+    const request = (path, method = "GET", html = true, headers = { Host: host }) => new Request(`${origin}${path}`, { method, headers: { Cookie: cookie, ...headers, ...(html ? { Accept: "text/html" } : {}) } });
+    assert.equal((await login.GET(request("/login"))).headers.get("Location"), "/admin");
     const current = await adminRead(request("/admin/logs"));
     const currentHtml = await current.text();
     assert.equal(current.status, 200); assert.match(currentHtml, /class="log-entry"/);
@@ -212,7 +214,6 @@ test("synthetic owner flow retains home redirect, HTML expiry and JSON status bo
     const session = await access.getOwnerSession(cookie);
     const view = access.ownerMenuView(session);
     const reportPath = "/admin/kis-reports";
-    const host = new URL(origin).host;
     const reportRequest = (headers = {}) => new Request(`${origin}${reportPath}`, { headers: { Cookie: cookie, Host: host, ...headers } });
     let fetchCount = 0;
     const token = randomBytes(32).toString("hex");
@@ -232,6 +233,9 @@ test("synthetic owner flow retains home redirect, HTML expiry and JSON status bo
     assert.equal((await adminRead(reportRequest({ "X-Forwarded-Host": "public.example" }))).status, 404);
     assert.equal(fetchCount, 0);
     assert.ok(currentHtml.includes(`href="${reportPath}"`));
+    const awayHtml = await (await adminRead(request("/admin/logs", "GET", true, { Host: "public.example" }))).text();
+    assert.match(awayHtml, /id="studio-management"/);
+    assert.ok(awayHtml.includes('href="/admin/ai"') && !awayHtml.includes(`href="${reportPath}"`), "through another address the menu leaves out the page that answers only on the server's computer");
     const emptyReports = await adminRead(reportRequest());
     assert.equal(emptyReports.status, 200);
     assert.match(await emptyReports.text(), /아직 발행된 보고서가 없습니다/);
