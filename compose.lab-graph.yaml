@@ -1,0 +1,8 @@
+# GPT answers for the knowledge graph (/projects/lab-graph). Without this file the page still searches the graph.
+# Production keeps the key in %USERPROFILE%/.lab-server/lab-prod/openai-key. Never put it in Git. See docs/graphrag.md.
+services:
+  web:
+    secrets: [openai_key]
+secrets:
+  openai_key:
+    file: "${LAB_OPENAI_KEY_SOURCE:?Set LAB_OPENAI_KEY_SOURCE to the private API key file}"

@@ -71,7 +71,7 @@ function Get-LabReleaseChangeKinds {
   $paths = @($Paths)
   $schema = @($paths | Where-Object { $_ -match '^ops/db/((?:migrations|catalog|operations)/|roles\.sql$|metadata\.sql$|migration-(start|end)\.sql$|apply\.sh$)' })
   $hostFiles = @($paths | Where-Object { $_ -match '^compose(?:\.db|\.db-web|\.logs|\.owner|\.preview|\.catalog-prod|\.catalog-editor|\.trading-performance|\.trading-editor)?\.yaml$|^ops/public-preview\.conf$' })
-  $hostFiles += @($paths | Where-Object { $_ -ceq 'compose.kis-reports.yaml' })
+  $hostFiles += @($paths | Where-Object { $_ -cin @('compose.kis-reports.yaml','compose.lab-graph.yaml') })
   # Delivery/monitor/backup tooling updates are reported, not mislabelled as SQL migrations.
   $tools = @($paths | Where-Object { $_ -like 'ops/*' -and $_ -notin $schema -and $_ -notin $hostFiles })
   return @{ paths = $paths; schema = $schema; host = $hostFiles; tools = $tools }
@@ -298,7 +298,7 @@ function Get-DeliveryStack {
   $names = @($web.Config.Labels['com.docker.compose.project.config_files'] -split ',' | ForEach-Object { [IO.Path]::GetFileName($_) })
   $required = @('compose.yaml','compose.db.yaml','compose.db-web.yaml','compose.logs.yaml')
   $allowed = $required + @('compose.owner.yaml','compose.preview.yaml','compose.catalog-prod.yaml','compose.trading-performance.yaml')
-  $allowed += 'compose.kis-reports.yaml'
+  $allowed += @('compose.kis-reports.yaml','compose.lab-graph.yaml')
   if (@($names | Where-Object { $_ -notin $allowed }).Count -or @($required | Where-Object { $_ -notin $names }).Count -or $names.Count -ne @($names | Select-Object -Unique).Count) { throw 'Unrecognized production Compose stack.' }
   $null = Invoke-DeliveryGit $Repository (@('ls-files','--error-unmatch','--') + $names)
   $standardRoot = [IO.Path]::GetFullPath((Join-Path $env:USERPROFILE '.lab-server/lab-prod'))
@@ -329,6 +329,16 @@ function Get-DeliveryStack {
     }
     $environment.LAB_KIS_REPORT_READER_FILE = $reportFile
     $preservedFiles[$reportFile] = Get-DeliveryHash $reportFile
+  }
+  if ('compose.lab-graph.yaml' -in $names) {
+    $keyFile = [IO.Path]::GetFullPath((Join-Path $RuntimeRoot 'openai-key'))
+    $mount = @($web.Mounts | Where-Object { $_.Destination -ceq '/run/secrets/openai_key' })
+    if ($mount.Count -ne 1 -or $mount[0].Type -cne 'bind' -or $mount[0].RW -or
+        [IO.Path]::GetFullPath($mount[0].Source) -ine $keyFile -or -not (Test-Path -LiteralPath $keyFile -PathType Leaf)) {
+      throw 'The knowledge graph requires its private read-only API key file in the registered runtime.'
+    }
+    $environment.LAB_OPENAI_KEY_SOURCE = $keyFile
+    $preservedFiles[$keyFile] = Get-DeliveryHash $keyFile
   }
   if ('compose.owner.yaml' -in $names) {
     $environment.LAB_OWNER_FILE = Join-Path $RuntimeRoot 'owner.json'
