@@ -16,7 +16,7 @@ try {
   const projects = (await links("/projects", "/projects/")).slice(0, 4);
   const notes = (await links("/blog", "/blog/")).slice(0, 3);
   await seed.close();
-  const paths = [...new Set(["/", "/projects", "/blog", "/projects/kis-signals", "/blog/lab-updates", ...projects, ...notes])];
+  const paths = [...new Set(["/", "/projects", "/blog", "/projects/kis-signals", "/projects/lab-graph", "/blog/lab-updates", ...projects, ...notes])];
   for (const width of [375, 768]) for (const path of paths) {
     const page = await browser.newPage({ viewport: { width, height: 800 }, isMobile: width < 768, hasTouch: true });
     const response = await page.goto(new URL(path, base).href, { waitUntil: "networkidle" });

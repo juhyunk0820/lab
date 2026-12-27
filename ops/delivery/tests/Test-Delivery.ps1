@@ -151,6 +151,8 @@ Assert-DeliveryTest ($changes.host.Count -eq 2 -and $changes.schema.Count -eq 0)
 
 $changes = Get-LabReleaseChangeKinds @('compose.kis-reports.yaml')
 Assert-DeliveryTest ($changes.host.Count -eq 1 -and $changes.schema.Count -eq 0) 'private KIS report token mount requires a manual infrastructure release'
+$changes = Get-LabReleaseChangeKinds @('compose.lab-graph.yaml')
+Assert-DeliveryTest ($changes.host.Count -eq 1 -and $changes.schema.Count -eq 0) 'knowledge graph API key mount requires a manual infrastructure release'
 $publicOwner = & $module { Get-DeliveryPublicOwnerOrigin 'https://owner.qa.test,http://127.0.0.1:13180' }
 Assert-DeliveryTest ($publicOwner.Authority -ceq 'owner.qa.test') 'public owner probes use the exact configured HTTPS authority with an explicit loopback fallback'
 $localOwner = & $module { Get-DeliveryPublicOwnerOrigin 'http://127.0.0.1:13180' }
