@@ -69,13 +69,14 @@ export async function pickStarts(question: string, nodes: GraphNode[], call: Cal
   return numbers.flatMap(n => { const node = Number.isInteger(n) ? nodes[n as number - 1] : undefined; return node ? [node.id] : []; }).slice(0, MAX_PICKED);
 }
 
-/** Sentences without a real source are dropped: an answer nobody can check is not shown. */
+/** Sentences without a real source are dropped: an answer nobody can check is not shown. Numbers written
+ *  into the sentence go too, because the page puts its own buttons after it. */
 export function checkedSentences(value: unknown, sources: Source[]): Sentence[] {
   const raw = value as { found?: unknown; sentences?: unknown };
   if (raw?.found !== true || !Array.isArray(raw.sentences)) return [];
   const known = new Set(sources.map(source => source.n));
   return raw.sentences.slice(0, 8).flatMap((item): Sentence[] => {
-    const text = typeof item?.text === "string" ? item.text.trim().slice(0, 500) : "";
+    const text = typeof item?.text === "string" ? item.text.replace(/\s*\[\d+(?:\s*,\s*\d+)*\]/g, "").trim().slice(0, 500) : "";
     const cited: number[] = Array.isArray(item?.sources) ? [...new Set<number>(item.sources)].filter(n => known.has(n)) : [];
     return text && cited.length ? [{ text, sources: cited }] : [];
   });

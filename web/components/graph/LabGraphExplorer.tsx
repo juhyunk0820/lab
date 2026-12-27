@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState, type FormEvent } from "react";
 import { MAX_QUESTION, NODE_TYPES, type AskResult, type FoundBy, type NodeType } from "@/lib/lab-graph";
-import { MAP_HEIGHT, MAP_WIDTH, type GraphMap } from "@/lib/lab-graph-layout";
+import { MAP_HEIGHT, MAP_WIDTH, roomForNames, shortName, type GraphMap } from "@/lib/lab-graph-layout";
 import styles from "./LabGraph.module.css";
 
 const EXAMPLES = ["React Native로 만든 프로젝트는 무엇인가요?", "집 데스크탑에는 새 버전을 어떻게 배포하나요?", "대모산개발단과 어떤 일을 했나요?"];
@@ -53,7 +53,7 @@ export function LabGraphExplorer({ map, answers }: { map: GraphMap; answers: boo
   const walked = new Set(result?.steps.map(step => [step.from, step.to].sort().join(" ")));
   const current = picked ? byId.get(picked) : undefined;
   const near = new Set(current?.relations.flatMap(group => group.items.map(item => item.id)));
-  const lit = (id: string) => current ? id === current.id || near.has(id) : result ? found.has(id) : true;
+  const lit = (id: string) => current ? id === current.id || near.has(id) : result ? found.has(id) || starts.has(id) : true;
   const edgeLit = (from: string, to: string) => current ? from === current.id || to === current.id : walked.has([from, to].sort().join(" "));
   const sources = result ? [...result.sources].sort((a, b) => Number(used.has(b.n)) - Number(used.has(a.n)) || a.n - b.n) : [];
   // Every source the answer cites stays in view; the rest is folded away.
@@ -62,6 +62,9 @@ export function LabGraphExplorer({ map, answers }: { map: GraphMap; answers: boo
     <div className={styles.sourceHead}><span className={styles.number}>{source.n}</span><Badge type={source.type} />{source.href ? <a href={source.href}>{source.name}</a> : <strong>{source.name}</strong>}</div>
     {source.text && <p>{source.text}</p>}
   </li>;
+  const always = (node: GraphMap["nodes"][number]) => node.type === "project" || node.id === picked || starts.has(node.id);
+  const named = roomForNames(map.nodes.filter(node => always(node) || ((current || result) && lit(node.id)))
+    .map(node => ({ ...node, always: always(node) })).sort((a, b) => Number(b.always) - Number(a.always) || b.r - a.r));
   const types = [...new Set(map.nodes.map(node => node.type))];
   const choose = (id: string) => setPicked(old => old === id ? null : id);
 
@@ -100,10 +103,10 @@ export function LabGraphExplorer({ map, answers }: { map: GraphMap; answers: boo
           <svg className={styles.map} viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`} role="group" aria-label={`항목 ${map.nodes.length}개와 관계 ${map.edges.length}개`} data-focus={Boolean(current || result)}>
             <g>{map.edges.map(edge => { const a = byId.get(edge.from)!, b = byId.get(edge.to)!; return <line key={`${edge.from} ${edge.to}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} data-lit={edgeLit(edge.from, edge.to)} />; })}</g>
             {map.nodes.map(node => <g key={node.id} className={styles.node} data-type={node.type} data-lit={lit(node.id)} data-start={starts.has(node.id)} data-picked={picked === node.id}
-              data-named={node.type === "project" || ((current || result) ? lit(node.id) : false)} transform={`translate(${node.x} ${node.y})`}
+              data-named={named.has(node.id)} transform={`translate(${node.x} ${node.y})`}
               role="button" tabIndex={0} aria-pressed={picked === node.id} aria-label={`${NODE_TYPES[node.type]} ${node.name}`}
               onClick={() => choose(node.id)} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); choose(node.id); } }}>
-              <circle className={styles.target} r="22" /><circle className={styles.dot} r={node.r} /><text y={node.r + 18}>{node.name.length > 16 ? `${node.name.slice(0, 15)}…` : node.name}</text>
+              <circle className={styles.target} r="22" /><circle className={styles.dot} r={node.r} /><text y={node.r + 18}>{shortName(node.name)}</text>
             </g>)}
           </svg>
           <div className={styles.detail} aria-live="polite">{current ? <>

@@ -5,6 +5,21 @@ export const MAP_HEIGHT = 640;
 export type MapNode = { id: string; type: NodeType; name: string; text: string; href?: string; x: number; y: number; r: number; relations: { label: string; items: { id: string; name: string }[] }[] };
 export type GraphMap = { nodes: MapNode[]; edges: { from: string; to: string }[] };
 
+/** Which names can be written without covering each other. Nodes come in order of importance; `always` ones are never left out. */
+export function roomForNames(nodes: { id: string; name: string; x: number; y: number; r: number; always: boolean }[]): Set<string> {
+  const placed: { x: number; y: number; half: number }[] = [];
+  const fits = new Set<string>();
+  for (const { id, name, x, y, r, always } of nodes) {
+    const half = [...shortName(name)].reduce((sum, letter) => sum + (letter.charCodeAt(0) < 0x1100 ? 8 : 14), 0) / 2;
+    const line = y + r + 18;
+    if (!always && placed.some(other => Math.abs(other.x - x) < other.half + half + 4 && Math.abs(other.y - line) < 18)) continue;
+    placed.push({ x, y: line, half });
+    fits.add(id);
+  }
+  return fits;
+}
+export const shortName = (name: string) => name.length > 16 ? `${name.slice(0, 15)}…` : name;
+
 /** Connected nodes pull together, all nodes push apart. No randomness: the same content always gives the same picture. */
 export function layoutGraph(graph: LabGraph): GraphMap {
   const nodes = [...graph.nodes.values()].filter(node => node.type !== "passage");

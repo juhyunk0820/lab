@@ -3,7 +3,7 @@ import test from "node:test";
 import { readFile } from "node:fs/promises";
 import { buildGraph, cleanQuestion, factHolds, passages, RELATIONS, retrieve, sourceText } from "./lab-graph.ts";
 import { AskBudget } from "./lab-graph-budget.ts";
-import { layoutGraph, MAP_HEIGHT, MAP_WIDTH } from "./lab-graph-layout.ts";
+import { layoutGraph, roomForNames, MAP_HEIGHT, MAP_WIDTH } from "./lab-graph-layout.ts";
 import { answer, checkedSentences, embed, pickStarts } from "./lab-graph-openai.ts";
 
 const load = async path => JSON.parse(await readFile(new URL(path, import.meta.url), "utf8"));
@@ -122,6 +122,11 @@ test("the picture is the same every time and stays inside its frame", () => {
   assert.ok(!map.nodes.some(node => node.type === "passage"));
 });
 
+test("names that would cover each other are left out, the important ones never", () => {
+  const at = (id, x, y, always = false) => ({ id, name: "운영 버전 적용", x, y, r: 8, always });
+  assert.deepEqual([...roomForNames([at("a", 100, 100, true), at("b", 120, 105, true), at("c", 130, 100), at("d", 130, 200)])], ["a", "b", "d"]);
+});
+
 test("questions are trimmed and bounded", () => {
   assert.equal(cleanQuestion("  무엇을\n만들었나요? "), "무엇을 만들었나요?");
   for (const bad of [null, 3, "", "a", "가".repeat(201)]) assert.equal(cleanQuestion(bad), null);
@@ -144,8 +149,8 @@ const reply = (body, status = 200) => async () => Response.json(body, { status }
 const call = get => ({ key: "sk-test", signal: AbortSignal.timeout(1000), get });
 
 test("a sentence without a real source is dropped", () => {
-  const sentences = [{ text: "맞는 문장", sources: [2, 2, 9] }, { text: "근거 없는 문장", sources: [] }, { text: "없는 번호", sources: [7] }];
-  assert.deepEqual(checkedSentences({ found: true, sentences }, sources), [{ text: "맞는 문장", sources: [2] }]);
+  const sentences = [{ text: "맞는 문장", sources: [2, 2, 9] }, { text: "번호가 섞인 문장입니다. [1][2, 3]", sources: [1] }, { text: "근거 없는 문장", sources: [] }, { text: "없는 번호", sources: [7] }];
+  assert.deepEqual(checkedSentences({ found: true, sentences }, sources), [{ text: "맞는 문장", sources: [2] }, { text: "번호가 섞인 문장입니다.", sources: [1] }]);
   assert.deepEqual(checkedSentences({ found: false, sentences }, sources), []);
   assert.deepEqual(checkedSentences(null, sources), []);
 });
