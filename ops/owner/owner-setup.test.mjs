@@ -30,6 +30,14 @@ async function register(path, input = values) {
   return { ...result, reply: JSON.parse(result.stdout) };
 }
 
+test("a byte order mark before the piped form does not reject a valid registration", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "lab-owner-bom-test-"));
+  try {
+    const result = await childResult(process.execPath, [worker, "--stdin-json", join(directory, "owner.json")], `\uFEFF${JSON.stringify(values)}`);
+    assert.equal(JSON.parse(result.stdout).code, "CREATED");
+  } finally { await rm(directory, { recursive: true, force: true }); }
+});
+
 test("registration uses a private pipe, protects files and returns safe actionable errors", async (t) => {
   const directory = await mkdtemp(join(tmpdir(), "lab-owner-install-test-"));
   const destination = join(directory, "new-parent", "owner.json");
