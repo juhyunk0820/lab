@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { costOf, countCall, countQuestion, dollars, seoulDay, spentOf, summarize, USAGE_ITEM } from "./lab-usage.ts";
+import { costOf, countCall, countQuestion, dollars, seoulDay, spentOf, summarize, UsageOutbox, USAGE_ITEM } from "./lab-usage.ts";
 
 test("a call costs its tokens at the listed price, and an unknown model has no price", () => {
   // 1,000 fresh input + 500 cached input + 200 output of gpt-6-luna: 100 + 5 + 100 millionths of a dollar.
@@ -71,4 +71,39 @@ test("rows are summed for today, seven days, the month and everything, and bad r
 test("a day begins at midnight in Korea", () => {
   assert.equal(seoulDay(Date.parse("2026-12-27T14:59:59Z")), "2026-12-27");
   assert.equal(seoulDay(Date.parse("2026-12-27T15:00:00Z")), "2026-12-28");
+});
+
+test("a batch whose write failed is sent again unchanged, and what came after waits in a batch of its own", async () => {
+  const outbox = new UsageOutbox();
+  let made = 0;
+  const newId = () => `batch-${++made}`;
+  const sent = [];
+  outbox.add("2026-12-28", { "ask.answered": 1 });
+  // The write fails after the database may have committed it: the outbox cannot know which.
+  await assert.rejects(outbox.drain(async batch => { sent.push(structuredClone(batch)); throw new Error("no acknowledgement"); }, newId));
+  outbox.add("2026-12-28", { "ask.answered": 2, "ask.off": 1 });
+  assert.deepEqual(outbox.rows(), [{ day: "2026-12-28", item: "ask.answered", amount: 2 }, { day: "2026-12-28", item: "ask.off", amount: 1 }, { day: "2026-12-28", item: "ask.answered", amount: 1 }]);
+  await outbox.drain(async batch => { sent.push(structuredClone(batch)); }, newId);
+  assert.deepEqual(sent, [
+    { id: "batch-1", day: "2026-12-28", counts: { "ask.answered": 1 } },
+    { id: "batch-1", day: "2026-12-28", counts: { "ask.answered": 1 } },
+    { id: "batch-2", day: "2026-12-28", counts: { "ask.answered": 2, "ask.off": 1 } },
+  ]);
+  assert.deepEqual([outbox.rows(), outbox.sending, outbox.pending.size], [[], null, 0]);
+});
+
+test("counts keep the day they happened on, and the oldest day is written first", async () => {
+  const outbox = new UsageOutbox();
+  outbox.add("2026-12-29", { "ask.off": 1 });
+  outbox.add("2026-12-28", { "ask.off": 4 });
+  outbox.add("2026-12-29", { "ask.off": 2 });
+  const sent = [];
+  let made = 0;
+  await outbox.drain(async batch => { sent.push([batch.id, batch.day, batch.counts["ask.off"]]); }, () => `id-${++made}`);
+  assert.deepEqual(sent, [["id-1", "2026-12-28", 4], ["id-2", "2026-12-29", 3]]);
+  // A failure on the first day leaves the second untouched for the next call.
+  outbox.add("2026-12-30", { "ask.off": 1 });
+  outbox.add("2026-12-31", { "ask.off": 1 });
+  await assert.rejects(outbox.drain(async () => { throw new Error("down"); }, () => `id-${++made}`));
+  assert.deepEqual([outbox.sending.id, outbox.sending.day, [...outbox.pending.keys()]], ["id-3", "2026-12-30", ["2026-12-31"]]);
 });

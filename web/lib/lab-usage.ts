@@ -58,6 +58,46 @@ export function countQuestion(counts: Counts, outcome: Outcome, ms?: number) {
 }
 
 export type UsageRow = { day: string; item: string; amount: number };
+
+/** One write to the database: the counts of one day under an id of its own. */
+export type UsageBatch = { id: string; day: string; counts: Counts };
+
+/**
+ * Counts that are not in the database yet, kept by the day they happened. A batch that was handed to the
+ * database keeps its id and its counts until it is known to be saved: whether a failed write was committed
+ * is not always known, and the database counts an id once, so the same batch can be sent again safely.
+ */
+export class UsageOutbox {
+  readonly pending = new Map<string, Counts>();
+  sending: UsageBatch | null = null;
+
+  add(day: string, counts: Counts) {
+    const kept = this.pending.get(day) ?? {};
+    for (const [item, amount] of Object.entries(counts)) kept[item] = (kept[item] ?? 0) + amount;
+    this.pending.set(day, kept);
+  }
+
+  /** Writes what waits, the oldest day first. On a failure the batch stays for the next call and the error is thrown. */
+  async drain(save: (batch: UsageBatch) => Promise<void>, newId: () => string) {
+    for (;;) {
+      if (!this.sending) {
+        const day = [...this.pending.keys()].sort()[0];
+        if (day === undefined) return;
+        this.sending = { id: newId(), day, counts: this.pending.get(day)! };
+        this.pending.delete(day);
+      }
+      await save(this.sending);
+      this.sending = null;
+    }
+  }
+
+  /** Everything that waits, as rows. A batch whose write failed is here too, although the database may hold it. */
+  rows(): UsageRow[] {
+    const all = [...this.pending].map(([day, counts]) => ({ day, counts }));
+    if (this.sending) all.push(this.sending);
+    return all.flatMap(({ day, counts }) => Object.entries(counts).map(([item, amount]) => ({ day, item, amount })));
+  }
+}
 export type UsageTotal = {
   questions: number; paid: number; outcomes: Record<Outcome, number>;
   calls: Record<CallKind, { n: number; failed: number; input: number; cached: number; output: number; cost: number; unpriced: number }>;
