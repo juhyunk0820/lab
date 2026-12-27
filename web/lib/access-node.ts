@@ -16,7 +16,9 @@ type OwnerSession = { owner: string; fingerprint: string; expiresAt: number; idl
 export function ownerMenuView(session: OwnerSession | null): StudioOwnerView | null {
   return session ? { id: session.owner, csrf: session.csrf } : null;
 }
-type AuthStore = { sessions: Map<string, OwnerSession>; forms: Map<string, number>; attempts: number[]; hashing: boolean };
+/** Attempts are counted for each configured origin, so guesses from the public address cannot lock the desktop out.
+ * The public gateway replaces Origin with its own, so a request through it cannot spend the loopback budget. */
+type AuthStore = { sessions: Map<string, OwnerSession>; forms: Map<string, number>; attempts: { at: number; origin: string }[]; hashing: boolean };
 const storeKey = Symbol.for("lab.owner.auth.v1");
 const host = globalThis as typeof globalThis & { [storeKey]?: AuthStore };
 const store: AuthStore = host[storeKey] ??= { sessions: new Map(), forms: new Map(), attempts: [], hashing: false };
@@ -34,7 +36,7 @@ function prune(now = Date.now()) {
     if (value.expiresAt <= now || value.idleUntil <= now) store.sessions.delete(key);
   }
   for (const [key, until] of store.forms) if (until <= now) store.forms.delete(key);
-  store.attempts = store.attempts.filter((at) => at > now - ATTEMPT_WINDOW);
+  store.attempts = store.attempts.filter(({ at }) => at > now - ATTEMPT_WINDOW);
 }
 
 async function loadConfig(): Promise<OwnerConfig | null> {
@@ -217,7 +219,7 @@ export async function loginOwner(request: Request): Promise<Response> {
   const formKey = digest(csrf);
   if (!/^[A-Za-z0-9_-]{43}$/.test(csrf) || !store.forms.has(formKey)) return accessError(request, 403, "CSRF_REJECTED", "로그인 화면을 새로 열어 주세요.");
   store.forms.delete(formKey);
-  if (store.hashing || store.attempts.length >= 5) {
+  if (store.hashing || store.attempts.filter(attempt => attempt.origin === origin).length >= 5) {
     const response = accessError(request, 429, "LOGIN_RATE_LIMITED", "로그인 시도가 많습니다. 잠시 후 다시 시도해 주세요.");
     response.headers.set("Retry-After", "900");
     return response;
@@ -226,7 +228,7 @@ export async function loginOwner(request: Request): Promise<Response> {
   const password = form.get("password")!;
   const passwordLength = [...password].length;
   if (username.length > 64 || passwordLength < 10 || passwordLength > config.passwordMaxCodePoints || Buffer.byteLength(password) > 512) return accessError(request, 400, "INVALID_FORM", "비밀번호 길이와 로그인 입력을 확인해 주세요.");
-  store.attempts.push(Date.now());
+  store.attempts.push({ at: Date.now(), origin });
   store.hashing = true;
   try {
     const derived = await new Promise<Buffer>((resolve, reject) => {
@@ -243,7 +245,7 @@ export async function loginOwner(request: Request): Promise<Response> {
     const token = randomBytes(32).toString("base64url");
     const now = Date.now();
     store.sessions.set(digest(token), { owner: config.username, fingerprint: config.fingerprint, expiresAt: now + ABSOLUTE_TTL, idleUntil: now + IDLE_TTL, csrf: randomBytes(32).toString("base64url") });
-    store.attempts = [];
+    store.attempts = store.attempts.filter(attempt => attempt.origin !== origin);
     return redirectResponse("/", sessionCookie(token, origin.startsWith("https:")));
   } catch { return accessError(request, 503, "LOGIN_UNAVAILABLE", "로그인을 일시적으로 사용할 수 없습니다."); }
   finally { store.hashing = false; }

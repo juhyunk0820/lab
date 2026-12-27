@@ -85,10 +85,11 @@ test("exact public plus explicit loopback origins keep form and session boundari
       duplicate.append("password", password);
       assert.equal((await access.loginOwner(new Request(`${localOrigin}/login/submit`, { method: "POST", headers: { Origin: publicOrigin, "Content-Type": "application/x-www-form-urlencoded" }, body: duplicate }))).status, 400);
     });
-    await t.test("one owner's global attempt budget cannot be bypassed with forged client IP headers", async () => {
+    await t.test("an origin's attempt budget ignores forged client IP headers, and the public one cannot lock the desktop out", async () => {
       for (let i = 0; i < 5; i++) await signIn(publicOrigin, { "CF-Connecting-IP": `192.0.2.${i}`, "X-Forwarded-For": `198.51.100.${i}` }, { password: "wrong-password" });
-      assert.equal((await signIn(localOrigin)).status, 429);
       assert.equal((await signIn(publicOrigin, { "CF-Connecting-IP": "203.0.113.1" })).status, 429);
+      assert.equal((await signIn(localOrigin)).status, 303);
+      assert.equal((await signIn(publicOrigin)).status, 429, "a sign-in at the desktop does not reset the public budget");
     });
   } finally {
     state.sessions.clear(); state.forms.clear(); state.attempts = [];
