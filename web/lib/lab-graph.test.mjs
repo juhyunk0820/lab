@@ -79,6 +79,7 @@ test("an extracted fact stays only while its quote is published", () => {
   const topics = [...buildGraph(input({ facts: [fact, { ...fact, name: "없는 말", quote: "본문에 없는 문장을 지어냈습니다" }] })).nodes.values()].filter(node => node.type === "topic");
   assert.deepEqual(topics.map(node => node.name), [fact.name]);
   const extended = buildGraph(input({ facts: [fact] }));
+  assert.ok(sourceText(extended, extended.nodes.get("project:healing-sound")).includes(`내린 결정 1개: ${fact.name}(${fact.summary})`), "a project explains its decisions");
   assert.deepEqual(extended.edges.filter(edge => edge.type === "appliedTo").map(edge => edge.from), ["technology:ble"], "a technology the project does not list is ignored");
 });
 

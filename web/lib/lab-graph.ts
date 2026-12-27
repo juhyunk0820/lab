@@ -270,11 +270,17 @@ export function retrieve(graph: LabGraph, question: string, vectors?: { query: A
 /** The names GPT may pick starting points from. Releases and passages are left to the vectors. */
 export const pickable = (graph: LabGraph) => [...graph.nodes.values()].filter(node => node.type !== "passage" && node.type !== "release").slice(0, 300);
 
+/** A project's own problems, decisions and features carry their sentence, or GPT would see only a short name. */
+function described(graph: LabGraph, node: GraphNode, item: { id: string; name: string }) {
+  const other = graph.nodes.get(item.id)!;
+  return node.type === "project" && other.type === "topic" ? `${item.name}(${other.text})` : item.name;
+}
+
 /** What a node says, together with its relations written as words. A list is complete or says how many are missing. */
 export function sourceText(graph: LabGraph, node: GraphNode) {
   if (node.type === "passage") return node.text;
   return [node.text, ...relationsOf(graph, node.id).map(({ label, items }) =>
-    `${label} ${items.length}개: ${items.slice(0, 20).map(item => item.name).join(", ")}${items.length > 20 ? ` 외 ${items.length - 20}개` : ""}`)].filter(Boolean).join(" / ");
+    `${label} ${items.length}개: ${items.slice(0, 20).map(item => described(graph, node, item)).join(", ")}${items.length > 20 ? ` 외 ${items.length - 20}개` : ""}`)].filter(Boolean).join(" / ");
 }
 
 export function relationsOf(graph: LabGraph, id: string) {
