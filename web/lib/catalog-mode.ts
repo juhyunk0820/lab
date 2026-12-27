@@ -4,4 +4,4 @@ export function catalogReadEnabled() {
 }
 
 /** Addresses with a page of their own in the code. A saved project or note could never be shown there. */
-export const FIXED_PAGES = ["/blog/lab-updates", "/blog/lab-release-card", "/projects/kis-signals", "/projects/kis-portfolio"];
+export const FIXED_PAGES = ["/blog/lab-updates", "/blog/lab-release-card", "/projects/kis-signals", "/projects/kis-portfolio", "/projects/lab-graph"];

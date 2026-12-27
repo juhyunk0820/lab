@@ -40,6 +40,16 @@ assert.match(await releaseCard.text(), /<svg[^>]+xmlns=/);
 console.log("200 /blog/lab-release-card (public, bounded SVG)");
 const trading = await publicPage("/projects/kis-signals");
 assert(trading.includes("오늘의 시그널") && trading.includes("신호 성적표") && trading.includes("추천 전략"), "trading showcase sections exist");
+const graph = await publicPage("/projects/lab-graph");
+assert(graph.includes("Lab의 지식 그래프") && graph.includes("이 그래프의 온톨로지"), "knowledge graph sections exist");
+assert(!graph.includes("lab-question"), "visitors see no question form");
+// Only the owner may ask: a visitor is refused before anything is searched or sent to OpenAI.
+for (const headers of [{}, { Cookie: `lab_owner_session=${"x".repeat(43)}` }, { "X-Role": "owner", Authorization: "Bearer forged" }]) {
+  const refused = await fetch(new URL("/projects/lab-graph/ask", base), { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify({ question: "Docker로 만든 프로젝트는?" }), signal: AbortSignal.timeout(30_000) });
+  assert([401, 503].includes(refused.status), `anonymous question answered ${refused.status}`);
+  assert.deepEqual(Object.keys(await refused.json()).sort(), ["code", "login", "message"]);
+}
+console.log("401/503 /projects/lab-graph/ask (owner only)");
 const projects = await publicPage("/projects");
 const blog = await publicPage("/blog");
 assert(blog.includes('id="development"') && blog.includes('id="stories"'), "story category anchors exist");

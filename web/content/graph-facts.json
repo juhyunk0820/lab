@@ -1,0 +1,250 @@
+{
+  "version": 1,
+  "facts": [
+    {
+      "project": "lab",
+      "relation": "decided",
+      "name": "공용 저장소",
+      "summary": "맥북과 Windows에서 같은 저장소를 사용하도록 구성했습니다.",
+      "technologies": [],
+      "quote": "맥북과 Windows에서 같은 저장소를 사용하고, 사이트는 Windows의 Docker에서 실행합니다."
+    },
+    {
+      "project": "lab",
+      "relation": "decided",
+      "name": "Windows Docker 실행",
+      "summary": "사이트를 집의 Windows 서버에서 Docker로 실행합니다.",
+      "technologies": [
+        "Docker"
+      ],
+      "quote": "사이트는 Windows의 Docker에서 실행합니다."
+    },
+    {
+      "project": "lab",
+      "relation": "decided",
+      "name": "개발·운영 분리",
+      "summary": "개발용 웹과 DB를 운영 환경과 분리했습니다.",
+      "technologies": [],
+      "quote": "개발용 웹과 DB는 운영 환경과 분리했습니다."
+    },
+    {
+      "project": "lab",
+      "relation": "decided",
+      "name": "운영 버전 적용",
+      "summary": "테스트를 통과한 변경을 운영 브랜치에 합치면 데스크탑이 새 버전을 적용하도록 구성했습니다.",
+      "technologies": [],
+      "quote": "테스트를 통과한 변경을 운영 브랜치에 합치면 데스크탑이 새 버전을 적용합니다."
+    },
+    {
+      "project": "lab",
+      "relation": "provides",
+      "name": "공개 글 열람",
+      "summary": "방문자는 외부 HTTPS 주소로 공개 글을 읽을 수 있습니다.",
+      "technologies": [],
+      "quote": "방문자는 외부 HTTPS 주소로 공개 글을 읽을 수 있습니다."
+    },
+    {
+      "project": "lab",
+      "relation": "provides",
+      "name": "서비스 상태 확인",
+      "summary": "오너는 별도로 로그인해서 웹 서비스의 상태 변화를 확인합니다.",
+      "technologies": [],
+      "quote": "오너는 별도로 로그인해서 웹 서비스의 상태 변화를 확인합니다."
+    },
+    {
+      "project": "ai-petdoctor",
+      "relation": "provides",
+      "name": "반려동물 건강관리",
+      "summary": "반려동물 건강관리 앱을 제공합니다.",
+      "technologies": [],
+      "quote": "반려동물 건강관리 앱"
+    },
+    {
+      "project": "ai-petdoctor",
+      "relation": "decided",
+      "name": "양대 OS 동일 흐름",
+      "summary": "iOS와 Android에서 같은 흐름으로 사용할 수 있도록 앱을 재구축했습니다.",
+      "technologies": [],
+      "quote": "두 운영체제에서 같은 흐름으로 사용할 수 있게 앱을 재구축했습니다."
+    },
+    {
+      "project": "healing-sound",
+      "relation": "decided",
+      "name": "기기 기준 타이머",
+      "summary": "연결된 기기의 시간을 기준으로 타이머를 표시하도록 정했습니다.",
+      "technologies": [
+        "BLE",
+        "Android"
+      ],
+      "quote": "연결된 기기의 시간을 기준으로 타이머를 표시했습니다."
+    },
+    {
+      "project": "healing-sound",
+      "relation": "provides",
+      "name": "연결 종료 대응",
+      "summary": "연결이 끊기면 타이머를 일시정지하고 사용 기록은 휴대폰에 남깁니다.",
+      "technologies": [
+        "BLE",
+        "Android"
+      ],
+      "quote": "연결이 끊기면 일시정지하고 사용 기록은 휴대폰에 남도록 구현했습니다."
+    },
+    {
+      "project": "artiv",
+      "relation": "provides",
+      "name": "창작물 커뮤니티",
+      "summary": "창작물을 올리고 읽는 커뮤니티를 제공합니다.",
+      "technologies": [],
+      "quote": "창작물을 올리고 읽는 커뮤니티를 만들며"
+    },
+    {
+      "project": "artiv",
+      "relation": "decided",
+      "name": "작품·회차 저장 방식",
+      "summary": "작품과 회차의 저장 방식을 정했습니다.",
+      "technologies": [],
+      "quote": "작품과 회차를 어떻게 저장할지 정하고"
+    },
+    {
+      "project": "artiv",
+      "relation": "decided",
+      "name": "웹·앱 API 통합",
+      "summary": "웹과 앱 화면에서 같은 API를 사용하도록 연결했습니다.",
+      "technologies": [],
+      "quote": "웹·앱 화면에서 같은 API를 사용하도록 연결했습니다."
+    },
+    {
+      "project": "artiv",
+      "relation": "decided",
+      "name": "API·데이터 권한 설계",
+      "summary": "API와 데이터 접근 권한을 직접 설계하고 있습니다.",
+      "technologies": [],
+      "quote": "API와 데이터 접근 권한을 직접 설계하고 있습니다."
+    },
+    {
+      "project": "malsami",
+      "relation": "provides",
+      "name": "모바일 자료 게시판",
+      "summary": "세종대학교 자료 게시판을 휴대폰에서도 이용할 수 있는 앱을 개발했습니다.",
+      "technologies": [],
+      "quote": "세종대학교 자료 게시판을 휴대폰에서도 이용할 수 있도록 앱 확장을 제안하고 개발했습니다."
+    },
+    {
+      "project": "malsami",
+      "relation": "decided",
+      "name": "앱 이용 흐름",
+      "summary": "기존 웹 게시판 기능을 휴대폰에서 이용할 순서를 정하고 앱 화면을 구현했습니다.",
+      "technologies": [],
+      "quote": "기존 웹 게시판의 기능을 휴대폰에서 어떤 순서로 이용할지 정하고 앱 화면을 구현했습니다."
+    },
+    {
+      "project": "malsami",
+      "relation": "solved",
+      "name": "학번 로그인 연동",
+      "summary": "앱에서 학번 로그인을 사용할 수 있도록 백엔드 담당자와 API 규격을 맞췄습니다.",
+      "technologies": [],
+      "quote": "학번 로그인을 앱에서 사용할 수 있도록 백엔드 담당자와 API 규격을 맞췄습니다."
+    },
+    {
+      "project": "malsami",
+      "relation": "decided",
+      "name": "토큰 암호화 저장",
+      "summary": "로그인 후 발급받은 토큰을 기기의 암호화 저장소에서 관리했습니다.",
+      "technologies": [],
+      "quote": "로그인 후 발급받은 토큰은 기기의 암호화 저장소에서 관리했습니다."
+    },
+    {
+      "project": "plane-black-box",
+      "relation": "provides",
+      "name": "사고 이력 조회",
+      "summary": "항공편·사고 이력을 검색하고 조회하는 흐름을 제공합니다.",
+      "technologies": [],
+      "quote": "앱 화면과 항공편·사고 이력의 검색 및 조회 흐름을 구현했습니다."
+    },
+    {
+      "project": "wit",
+      "relation": "provides",
+      "name": "여행 동행 찾기",
+      "summary": "여행 동행을 찾는 서비스를 제공합니다.",
+      "technologies": [],
+      "quote": "여행 동행 찾기 서비스를 개발했습니다."
+    },
+    {
+      "project": "wit",
+      "relation": "provides",
+      "name": "인증 흐름",
+      "summary": "앱 인증 흐름을 제공합니다.",
+      "technologies": [],
+      "quote": "앱 화면과 인증 흐름을 구현하고"
+    },
+    {
+      "project": "wit",
+      "relation": "provides",
+      "name": "테스트 배포 자동화",
+      "summary": "내부 테스트 배포를 자동화해 팀이 앱을 검증할 수 있게 합니다.",
+      "technologies": [
+        "GitHub Actions",
+        "Fastlane"
+      ],
+      "quote": "GitHub Actions와 Fastlane으로 TestFlight·Play Console 내부 테스트 배포를 자동화하고 팀이 앱을 검증할 수 있게 했습니다."
+    },
+    {
+      "project": "hiff",
+      "relation": "decided",
+      "name": "React Native 브리지 연결",
+      "summary": "Android SDK와 Kotlin 모듈을 React Native 브리지로 연결했습니다.",
+      "technologies": [
+        "Kotlin",
+        "React Native",
+        "Android"
+      ],
+      "quote": "Android SDK와 Kotlin 모듈을 React Native 브리지로 연결했습니다."
+    },
+    {
+      "project": "hiff",
+      "relation": "provides",
+      "name": "얼굴 감지 촬영",
+      "summary": "얼굴이 감지된 상태가 2초간 유지되면 촬영하는 흐름을 구현했습니다.",
+      "technologies": [
+        "Android"
+      ],
+      "quote": "얼굴이 감지된 상태를 2초간 유지하면 촬영하는 흐름을 구현했습니다."
+    },
+    {
+      "project": "ai-traffic-navigation",
+      "relation": "solved",
+      "name": "결측 교통 데이터 보완",
+      "summary": "VDS 교통 데이터를 전처리하고 LightGBM으로 결측 데이터를 보완했습니다.",
+      "technologies": [
+        "LightGBM"
+      ],
+      "quote": "VDS 교통 데이터를 전처리하고 LightGBM으로 결측 데이터를 보완했습니다."
+    },
+    {
+      "project": "ai-traffic-navigation",
+      "relation": "decided",
+      "name": "A* 경로 탐색",
+      "summary": "A* 기반 경로 탐색을 구현했습니다.",
+      "technologies": [],
+      "quote": "A* 기반 경로 탐색을 구현했으며"
+    },
+    {
+      "project": "ai-traffic-navigation",
+      "relation": "provides",
+      "name": "지도·도착 시간 화면",
+      "summary": "React 지도와 ETA 화면을 공동 개발했습니다.",
+      "technologies": [
+        "React"
+      ],
+      "quote": "React 지도와 ETA 화면은 공동 개발했습니다."
+    },
+    {
+      "project": "ai-traffic-navigation",
+      "relation": "provides",
+      "name": "경로·도착 시간 안내",
+      "summary": "교통 예측을 경로 및 도착 시간 안내로 연결했습니다.",
+      "technologies": [],
+      "quote": "팀으로 교통 예측을 경로 및 도착 시간 안내로 연결했고"
+    }
+  ]
+}
