@@ -64,7 +64,7 @@ test("HTML route-handler destinations use native anchors while public pages reta
     for (const href of ["/", "/projects", "/blog", "/#github-activity"]) {
       assert.ok(pendingTargets.includes(href), `${href} retains public client navigation`);
     }
-    for (const href of isOwner ? ["/admin", "/admin/logs", "/admin/kis-reports"] : ["/login"]) {
+    for (const href of isOwner ? ["/admin", "/admin/ai", "/admin/logs", "/admin/kis-reports"] : ["/login"]) {
       assert.ok(html.includes(`href="${href}"`));
     }
   }
@@ -97,8 +97,11 @@ test("management groups the owner overview, logs and KIS reports while the foote
     const group = html.match(/<details id="studio-management"[\s\S]*?<\/details>/)?.[0];
     assert.ok(group);
     assert.ok(!/<details[^>]*\bopen(?:[\s=>])/.test(group));
-    assert.deepEqual([...group.matchAll(/href="([^"]+)"/g)].map(match => match[1]), ["/admin", "/admin/logs", "/admin/kis-reports"]);
-    assert.match(group, /href="\/admin">관리 개요/);
+    assert.deepEqual([...group.matchAll(/href="([^"]+)"/g)].map(match => match[1]), ["/admin", "/admin/ai", "/admin/logs", "/admin/kis-reports"]);
+    assert.match(group, /href="\/admin">오너 홈/);
+    const away = render("/admin/ai", true, { ...syntheticOwner, away: true }).match(/<details id="studio-management"[\s\S]*?<\/details>/)?.[0];
+    assert.deepEqual([...away.matchAll(/href="([^"]+)"/g)].map(match => match[1]), ["/admin", "/admin/ai", "/admin/logs"]);
+    assert.match(away, /href="\/admin\/ai" aria-current="page">AI 사용량/);
     assert.match(group, /href="\/admin\/logs" aria-current="page">서버 로그/);
     const account = html.slice(html.indexOf('<div class="studio-menu-account">'));
     assert.match(account, /class="studio-account-id">menu-test-owner/);

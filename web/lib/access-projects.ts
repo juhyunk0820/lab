@@ -55,7 +55,7 @@ function browserError(request: Request, response: Response, key: string | null, 
   return ownerHtml(title, `<section class="owner-card owner-auth-boundary"><h1>${title}</h1>
     <p role="alert">${escapeHtml(message ?? (status === 401 ? "오너 로그인이 필요합니다." : "등록한 루프백 주소와 요청 조건을 확인해 주세요."))}</p>
     <div class="owner-actions"><a class="button primary" href="${escapeHtml(destination)}">${auth ? "오너 로그인" : status === 409 && retry.get("tab") === "events" ? "첫 페이지 다시 조회" : "프로젝트 다시 열기"}</a>
-    <a class="button" href="/admin">관리 개요</a></div></section>`, request.method, destination, status, ownerMenuView(session ?? null), Boolean(session));
+    <a class="button" href="/admin">오너 홈</a></div></section>`, request.method, destination, status, ownerMenuView(session ?? null), Boolean(session));
 }
 
 function report(request: Request, error: unknown, key: string | null, session: Session): Response {

@@ -73,7 +73,7 @@ export async function ownerLogin(stack) {
     method: "POST", body, headers: { origin: stack.webOrigin, "content-type": "application/x-www-form-urlencoded" },
   });
   assert.equal(login.status, 303, "fixture owner authenticated");
-  assert.equal(login.headers.get("location"), "/");
+  assert.equal(login.headers.get("location"), "/admin");
   const cookie = login.headers.get("set-cookie")?.split(";")[0];
   assert.ok(cookie?.startsWith(`${stack.ownerCookie ?? "lab_owner_session"}=`), "owner session issued");
   return cookie;

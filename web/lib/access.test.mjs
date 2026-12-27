@@ -96,7 +96,7 @@ test("single-owner credentials, server sessions, request boundaries and log scop
       assert.ok(stalePage.includes('href="/login">로그인 화면 새로 열기</a>') && !stalePage.includes(username) && !stalePage.includes(password));
       const response = await signIn();
       assert.equal(response.status, 303);
-      assert.equal(response.headers.get("Location"), "/");
+      assert.equal(response.headers.get("Location"), "/admin");
       const rawCookie = response.headers.get("Set-Cookie");
       assert.ok(rawCookie?.includes("HttpOnly") && rawCookie.includes("SameSite=Strict") && !rawCookie.includes("Domain="));
       cookie = rawCookie.split(";")[0];
@@ -107,7 +107,7 @@ test("single-owner credentials, server sessions, request boundaries and log scop
       assert.equal((await root.GET(request("/admin", cookie))).status, 200);
       const loginAgain = await login.GET(request("/login", cookie));
       assert.equal(loginAgain.status, 303);
-      assert.equal(loginAgain.headers.get("Location"), "/");
+      assert.equal(loginAgain.headers.get("Location"), "/admin");
       const disconnected = await nested.GET(request("/admin/logs", cookie));
       const disconnectedHtml = await disconnected.text();
       assert.equal(disconnected.status, 200);

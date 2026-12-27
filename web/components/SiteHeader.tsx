@@ -4,7 +4,7 @@ import { PendingLink as Link } from "@/components/PendingLink";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { STUDIO_NAME, STUDIO_PRIMARY_NAV, STUDIO_ACTIVITY_NAV, STUDIO_ACTIVITY_LABEL, STUDIO_MANAGEMENT_NAV, STUDIO_MANAGEMENT_LABEL, STUDIO_MARK, STUDIO_MENU_ICON, STUDIO_ACTIVITY_ICON, STUDIO_ACCOUNT_ICON, activeStudioItem, installStudioControls, type StudioOwnerView } from "@/lib/studio-shell";
+import { STUDIO_NAME, STUDIO_PRIMARY_NAV, STUDIO_ACTIVITY_NAV, STUDIO_ACTIVITY_LABEL, managementNav, STUDIO_MANAGEMENT_LABEL, STUDIO_MARK, STUDIO_MENU_ICON, STUDIO_ACTIVITY_ICON, STUDIO_ACCOUNT_ICON, activeStudioItem, installStudioControls, type StudioOwnerView } from "@/lib/studio-shell";
 
 export function SiteHeader({ isOwner = false, owner = null, catalogEditor = false, catalogRead = false }: {
   isOwner?: boolean; owner?: StudioOwnerView | null; catalogEditor?: boolean; catalogRead?: boolean;
@@ -32,7 +32,7 @@ export function SiteHeader({ isOwner = false, owner = null, catalogEditor = fals
           </details>
           {accountOwner && <details id="studio-management" className="studio-activity-group" aria-labelledby="studio-management-title">
             <summary id="studio-management-title" className="studio-activity-label">{STUDIO_MANAGEMENT_LABEL}<span className="studio-activity-chevron" dangerouslySetInnerHTML={{ __html: STUDIO_ACTIVITY_ICON }} /></summary>
-            <div className="studio-activity-children">{STUDIO_MANAGEMENT_NAV.map(item => <a key={item.key} href={item.href} aria-current={active === item.key ? "page" : undefined}>{item.label}</a>)}{catalogEditor && <a href="/admin/catalog">콘텐츠 편집</a>}</div>
+            <div className="studio-activity-children">{managementNav(accountOwner).map(item => <a key={item.key} href={item.href} aria-current={active === item.key ? "page" : undefined}>{item.label}</a>)}{catalogEditor && <a href="/admin/catalog">콘텐츠 편집</a>}</div>
           </details>}
         </nav>
         <div className="studio-menu-account">

@@ -4,6 +4,8 @@ services:
     environment:
       LAB_CATALOG_REQUIRED: "1"
       LAB_CATALOG_MEDIA_DIR: /var/lib/lab-catalog-media
+      # Shown to the owner as a link, and only when the owner home is opened on this computer.
+      LAB_CATALOG_EDITOR_LINK: http://127.0.0.1:13181
     volumes:
       - catalog_media:/var/lib/lab-catalog-media:ro
 

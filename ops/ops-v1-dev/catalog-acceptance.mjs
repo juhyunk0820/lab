@@ -575,7 +575,7 @@ try {
     const rejectedPost = await request(stack.gatewayOrigin,editPath,{method:"POST",cookie:editorCookie,body:new URLSearchParams("action=create")});
     assert.equal(rejectedPost.status,404);
     const publicDetail = await read("/projects/catalog-first", { cookie:publicCookie });
-    assert.match(publicDetail.text,/관리 개요/,"existing owner session is available in the catalog document");
+    assert.match(publicDetail.text,/오너 홈/,"existing owner session is available in the catalog document");
     if (process.env.LAB_CATALOG_WEB_TARGET === "runner") {
       const rendered = await request(stack.gatewayOrigin,"/projects/catalog-first");
       assert.equal(rendered.status,200);
