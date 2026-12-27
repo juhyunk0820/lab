@@ -65,6 +65,14 @@ test("two named technologies are intersected by the graph, not by GPT", () => {
   assert.ok(!retrieve(graph, "React Native로 만든 프로젝트는?").sources.some(source => source.text.includes("모두와 이어진 것")));
 });
 
+test("every project is in view, and the added ones are marked", () => {
+  const { sources, steps } = retrieve(graph, "지금도 진행 중인 프로젝트는?");
+  assert.equal(sources.filter(source => source.type === "project").length, content.projects.length);
+  assert.deepEqual(sources.map(source => source.n), sources.map((_, index) => index + 1));
+  const added = sources.filter(source => source.overview);
+  assert.ok(added.length && added.every(source => source.type === "project" && !steps.some(step => step.to === source.id)));
+});
+
 test("a node GPT picked leads to its project", () => {
   const trail = retrieve(graph, "머신러닝을 써 본 프로젝트가 있나요?", undefined, ["technology:lightgbm", "technology:none"]);
   assert.deepEqual([trail.starts[0].name, trail.starts[0].by], ["LightGBM", "picked"]);

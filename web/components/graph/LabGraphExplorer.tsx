@@ -47,13 +47,14 @@ export function LabGraphExplorer({ map, answers }: { map: GraphMap; answers: boo
   }
 
   const starts = new Set(result?.starts.map(item => item.id));
-  const found = new Set(result?.sources.map(item => item.id));
+  const used = new Set(result?.sentences.flatMap(sentence => sentence.sources));
+  // Projects added only for the overview light up when the answer uses them.
+  const found = new Set(result?.sources.filter(item => !item.overview || used.has(item.n)).map(item => item.id));
   const walked = new Set(result?.steps.map(step => [step.from, step.to].sort().join(" ")));
   const current = picked ? byId.get(picked) : undefined;
   const near = new Set(current?.relations.flatMap(group => group.items.map(item => item.id)));
   const lit = (id: string) => current ? id === current.id || near.has(id) : result ? found.has(id) : true;
   const edgeLit = (from: string, to: string) => current ? from === current.id || to === current.id : walked.has([from, to].sort().join(" "));
-  const used = new Set(result?.sentences.flatMap(sentence => sentence.sources));
   const sources = result ? [...result.sources].sort((a, b) => Number(used.has(b.n)) - Number(used.has(a.n)) || a.n - b.n) : [];
   // Every source the answer cites stays in view; the rest is folded away.
   const shown = used.size || 6;

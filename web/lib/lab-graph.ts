@@ -159,6 +159,8 @@ const MAX_STARTS = 5;
 export const MAX_PICKED = 3;
 const MAX_ENTITIES = 16;
 const MAX_PASSAGES = 7;
+/** With more projects than this the overview would crowd out what the search found. */
+const MAX_OVERVIEW = 20;
 const bigrams = (value: string) => { const text = plain(value); return new Set(Array.from({ length: Math.max(0, text.length - 1) }, (_, i) => text.slice(i, i + 2))); };
 
 export function cosine(a: ArrayLike<number>, b: ArrayLike<number>) {
@@ -168,7 +170,7 @@ export function cosine(a: ArrayLike<number>, b: ArrayLike<number>) {
 }
 
 export type FoundBy = "name" | "picked" | "meaning" | "words";
-export type Source = { n: number; id: string; type: NodeType; name: string; text: string; href?: string };
+export type Source = { n: number; id: string; type: NodeType; name: string; text: string; href?: string; /** Not found by the search, only added so that every project is in view. */ overview?: true };
 export type Trail = {
   starts: { id: string; name: string; type: NodeType; by: FoundBy }[];
   steps: { from: string; to: string; fromName: string; toName: string; label: string; hop: number }[];
@@ -181,6 +183,7 @@ export type Trail = {
  * 2. Follow relations for two hops. Going on through a busy node counts for less, so one shared
  *    technology does not pull in every project.
  * 3. Add the passages that fit the question best, preferring those that belong to a node already reached.
+ * 4. Add the projects not found so far. "Which ones are still running?" needs all of them, not the closest few.
  */
 export function retrieve(graph: LabGraph, question: string, vectors?: { query: ArrayLike<number>; nodes: Map<string, ArrayLike<number>> }, picked: string[] = []): Trail {
   const all = [...graph.nodes.values()];
@@ -264,7 +267,8 @@ export function retrieve(graph: LabGraph, question: string, vectors?: { query: A
   }
   steps.sort((a, b) => a.hop - b.hop);
   const nodes = [...entities.map(id => graph.nodes.get(id)!), ...texts];
-  return { starts, steps, sources: nodes.map((node, index) => ({ n: index + 1, id: node.id, type: node.type, name: node.name, text: [shared.get(node.id), sourceText(graph, node)].filter(Boolean).join(" / "), href: node.href })) };
+  const others = nodes.length ? all.filter(node => node.type === "project" && !chosen.has(node.id)).slice(0, MAX_OVERVIEW) : [];
+  return { starts, steps, sources: [...nodes, ...others].map((node, index) => ({ n: index + 1, id: node.id, type: node.type, name: node.name, text: [shared.get(node.id), sourceText(graph, node)].filter(Boolean).join(" / "), href: node.href, ...(index >= nodes.length ? { overview: true as const } : {}) })) };
 }
 
 /** The names GPT may pick starting points from. Releases and passages are left to the vectors. */
