@@ -2,15 +2,17 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import facts from "@/content/graph-facts.json";
-import { buildGraph, nodeText, retrieve, type AskResult, type GraphFact, type LabGraph } from "./lab-graph";
+import { buildGraph, nodeText, pickable, retrieve, type AskResult, type GraphFact, type LabGraph } from "./lab-graph";
 import { layoutGraph, type GraphMap } from "./lab-graph-layout";
-import { answer, embed } from "./lab-graph-openai";
+import { answer, embed, pickStarts } from "./lab-graph-openai";
 import { AskBudget } from "./lab-graph-budget";
 import { getPublicCatalog } from "./public-catalog";
 import { sourceReleases } from "./release-notes";
 
 /** The gateway gives up after 20 seconds, so a whole question has to finish before that. */
 const DEADLINE_MS = 18_000;
+/** Picking starting points is a help, not a must: past this the question goes on without it. */
+const PICK_MS = 5_000;
 const hash = (text: string) => createHash("sha256").update(text).digest("base64url");
 
 /** Exactly the content the public pages show right now. Unpublished drafts are never read here. */
@@ -81,16 +83,18 @@ export async function askLab(question: string): Promise<AskResult | null> {
   if (!release) return found("지금은 질문이 많아 GPT 답변을 쉬고 있습니다. 그래프에서 찾은 근거만 보여 드립니다.");
   try {
     const signal = AbortSignal.timeout(DEADLINE_MS);
+    const model = process.env.LAB_GRAPH_MODEL || undefined;
+    const picking = pickStarts(question, pickable(graph), { key, signal: AbortSignal.timeout(PICK_MS) }, model).catch(error => { failed("starts", error); return []; });
     let trail = null;
     try {
       const [nodes, [query]] = await Promise.all([indexGraph(graph, key, signal), embed([question], { key, signal })]);
-      trail = retrieve(graph, question, { query, nodes });
+      trail = retrieve(graph, question, { query, nodes }, await picking);
     } catch (error) { failed("embedding", error); }
     const byMeaning = trail !== null;
-    trail ??= retrieve(graph, question);
+    trail ??= retrieve(graph, question, undefined, await picking);
     if (!trail.sources.length) return found("Lab의 공개 내용에서 관련된 것을 찾지 못했습니다.", trail, byMeaning);
     let sentences;
-    try { sentences = await answer(question, trail.sources, { key, signal }, process.env.LAB_GRAPH_MODEL || undefined); }
+    try { sentences = await answer(question, trail.sources, { key, signal }, model); }
     catch (error) { failed("answer", error); return found("GPT가 답하지 못했습니다. 그래프에서 찾은 근거만 보여 드립니다.", trail, byMeaning); }
     const result: AskResult = { ...trail, sentences, answered: true, byMeaning, ...(sentences.length ? {} : { notice: "Lab의 공개 내용만으로는 답할 수 없는 질문입니다. 가까운 내용을 아래에 모았습니다." }) };
     if (byMeaning) {

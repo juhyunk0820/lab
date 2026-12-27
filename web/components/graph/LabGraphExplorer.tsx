@@ -6,7 +6,7 @@ import { MAP_HEIGHT, MAP_WIDTH, type GraphMap } from "@/lib/lab-graph-layout";
 import styles from "./LabGraph.module.css";
 
 const EXAMPLES = ["React Native로 만든 프로젝트는 무엇인가요?", "집 데스크탑에는 새 버전을 어떻게 배포하나요?", "대모산개발단과 어떤 일을 했나요?"];
-const FOUND_BY: Record<FoundBy, string> = { name: "질문에 적힌 이름", meaning: "뜻이 가까움", words: "낱말이 겹침" };
+const FOUND_BY: Record<FoundBy, string> = { name: "질문에 적힌 이름", picked: "GPT가 고름", meaning: "뜻이 가까움", words: "낱말이 겹침" };
 const FAILED = "질문을 보내지 못했습니다. 잠시 뒤 다시 시도해 주세요.";
 
 function Badge({ type }: { type: NodeType }) {

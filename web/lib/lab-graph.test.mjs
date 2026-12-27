@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { buildGraph, cleanQuestion, factHolds, passages, RELATIONS, retrieve, sourceText } from "./lab-graph.ts";
 import { AskBudget } from "./lab-graph-budget.ts";
 import { layoutGraph, MAP_HEIGHT, MAP_WIDTH } from "./lab-graph-layout.ts";
-import { answer, checkedSentences, embed } from "./lab-graph-openai.ts";
+import { answer, checkedSentences, embed, pickStarts } from "./lab-graph-openai.ts";
 
 const load = async path => JSON.parse(await readFile(new URL(path, import.meta.url), "utf8"));
 const content = await load("../content/public.json");
@@ -55,6 +55,22 @@ test("vectors find a node that shares no words with the question", () => {
   assert.ok(trail.steps.some(step => step.toName === "Spring Boot"));
 });
 
+test("two named technologies are intersected by the graph, not by GPT", () => {
+  const trail = retrieve(graph, "PostgreSQL과 React Native를 함께 쓴 프로젝트는?");
+  const line = trail.sources.map(source => source.text).find(text => text.includes("모두와 이어진 것"));
+  assert.match(line, /모두와 이어진 것 1개: 프로젝트 Artiv \//);
+  assert.ok(trail.sources.some(source => source.name === "Artiv"));
+  const none = retrieve(graph, "LightGBM과 Expo를 함께 쓴 프로젝트는?");
+  assert.ok(none.sources.some(source => source.text.includes("모두와 이어진 것 0개")));
+  assert.ok(!retrieve(graph, "React Native로 만든 프로젝트는?").sources.some(source => source.text.includes("모두와 이어진 것")));
+});
+
+test("a node GPT picked leads to its project", () => {
+  const trail = retrieve(graph, "머신러닝을 써 본 프로젝트가 있나요?", undefined, ["technology:lightgbm", "technology:none"]);
+  assert.deepEqual([trail.starts[0].name, trail.starts[0].by], ["LightGBM", "picked"]);
+  assert.ok(trail.steps.some(step => step.hop === 1 && step.to === "project:ai-traffic-navigation"));
+});
+
 test("an extracted fact stays only while its quote is published", () => {
   const project = content.projects.find(item => item.id === "healing-sound");
   assert.equal(factHolds(fact, project), true);
@@ -69,6 +85,7 @@ test("an extracted fact stays only while its quote is published", () => {
 test("the committed facts file is valid", async () => {
   const file = await load("../content/graph-facts.json");
   assert.equal(file.version, 1);
+  for (const item of file.facts) assert.ok(factHolds(item, content.projects.find(project => project.id === item.project)), item.name);
   for (const item of file.facts) {
     assert.ok(["solved", "decided", "provides"].includes(item.relation));
     for (const key of ["project", "name", "summary", "quote"]) assert.ok(typeof item[key] === "string" && item[key].trim(), key);
@@ -136,6 +153,13 @@ test("GPT gets the numbered sources, a strict schema and no storage", async () =
   assert.equal(sent.body.store, false);
   assert.equal(sent.body.text.format.strict, true);
   assert.ok(sent.body.input[1].content.includes('[2] 글 "B": 나') && !sent.init.body.includes("sk-test"));
+});
+
+test("GPT can only pick starting points from the list", async () => {
+  const nodes = [{ id: "a", type: "technology", name: "A", text: "" }, { id: "b", type: "project", name: "B", text: "" }];
+  const output = numbers => call(reply({ status: "completed", output: [{ type: "message", content: [{ type: "output_text", text: JSON.stringify({ numbers }) }] }] }));
+  assert.deepEqual(await pickStarts("q", nodes, output([2, 2, 0, 9, 1.5, 1])), ["b", "a"]);
+  assert.deepEqual(await pickStarts("q", nodes, output([])), []);
 });
 
 test("refusals, unfinished answers and errors never become an answer", async () => {

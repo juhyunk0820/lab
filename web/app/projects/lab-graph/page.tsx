@@ -11,7 +11,7 @@ export const generateMetadata = () => toMetadata(shareMeta("/projects/lab-graph"
 export const dynamic = "force-dynamic";
 
 const STEPS = [
-  { title: "출발점 찾기", text: "질문에 적힌 이름과, 뜻이 가까운 내용을 벡터 검색으로 찾습니다." },
+  { title: "출발점 찾기", text: "질문에 적힌 이름, GPT가 목록에서 고른 항목, 벡터로 뜻이 가까운 내용을 찾습니다." },
   { title: "관계 따라가기", text: "출발점에서 이어진 프로젝트, 기술, 기록을 두 단계까지 따라갑니다." },
   { title: "근거 모으기", text: "찾은 항목과 설명 문단에 번호를 붙입니다." },
   { title: "답 쓰기", text: "GPT가 그 근거만 읽고 답합니다. 근거 번호가 없는 문장은 버립니다." },

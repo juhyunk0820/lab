@@ -156,6 +156,7 @@ export const nodeText = (node: GraphNode) => squash(`${NODE_TYPES[node.type]} ${
 // ---------- retrieval ----------
 
 const MAX_STARTS = 5;
+export const MAX_PICKED = 3;
 const MAX_ENTITIES = 16;
 const MAX_PASSAGES = 7;
 const bigrams = (value: string) => { const text = plain(value); return new Set(Array.from({ length: Math.max(0, text.length - 1) }, (_, i) => text.slice(i, i + 2))); };
@@ -166,7 +167,7 @@ export function cosine(a: ArrayLike<number>, b: ArrayLike<number>) {
   return left && right ? dot / Math.sqrt(left * right) : 0;
 }
 
-export type FoundBy = "name" | "meaning" | "words";
+export type FoundBy = "name" | "picked" | "meaning" | "words";
 export type Source = { n: number; id: string; type: NodeType; name: string; text: string; href?: string };
 export type Trail = {
   starts: { id: string; name: string; type: NodeType; by: FoundBy }[];
@@ -175,12 +176,13 @@ export type Trail = {
 };
 
 /**
- * 1. Find starting nodes: names written in the question, then nodes close in meaning (vectors) or in words.
+ * 1. Find starting nodes: names written in the question, then names GPT picked for it (`picked`), then nodes
+ *    close in meaning (vectors) or in words.
  * 2. Follow relations for two hops. Going on through a busy node counts for less, so one shared
  *    technology does not pull in every project.
  * 3. Add the passages that fit the question best, preferring those that belong to a node already reached.
  */
-export function retrieve(graph: LabGraph, question: string, vectors?: { query: ArrayLike<number>; nodes: Map<string, ArrayLike<number>> }): Trail {
+export function retrieve(graph: LabGraph, question: string, vectors?: { query: ArrayLike<number>; nodes: Map<string, ArrayLike<number>> }, picked: string[] = []): Trail {
   const all = [...graph.nodes.values()];
   const asked = plain(question);
   let named = all.filter(node => node.type !== "passage" && plain(node.name).length >= 2 && asked.includes(plain(node.name)));
@@ -211,7 +213,21 @@ export function retrieve(graph: LabGraph, question: string, vectors?: { query: A
     reached.set(node.id, { score, hop: 0 });
   };
   for (const node of named) start(node, "name", 1);
-  for (const node of ranked.slice(0, MAX_STARTS)) start(node, (byMeaning.get(node.id) ?? 0) >= 0.2 ? "meaning" : "words", (named.length ? 0.45 : 0.9) - starts.length * 0.04);
+  for (const id of picked.slice(0, MAX_PICKED)) { const node = graph.nodes.get(id); if (node) start(node, "picked", 0.9); }
+  const sure = starts.length > 0;
+  for (const node of ranked.slice(0, MAX_STARTS)) start(node, (byMeaning.get(node.id) ?? 0) >= 0.2 ? "meaning" : "words", (sure ? 0.45 : 0.9) - starts.length * 0.04);
+
+  // Two technologies in one question usually ask for what has both. That is counted here, not left to GPT.
+  const shared = new Map<string, string>();
+  for (const type of ["technology", "organization", "project"] as const) {
+    const group = named.filter(node => node.type === type && reached.has(node.id));
+    if (group.length < 2) continue;
+    const around = group.map(node => new Set(graph.links.get(node.id)!.map(edge => edge.from === node.id ? edge.to : edge.from)));
+    const both = [...around[0]].filter(id => graph.nodes.get(id)!.type !== "passage" && around.every(ids => ids.has(id)));
+    for (const id of both) if (!reached.has(id)) reached.set(id, { score: 0.95, hop: 1, edge: graph.links.get(group[0].id)!.find(edge => edge.from === id || edge.to === id) });
+    const names = both.map(id => `${NODE_TYPES[graph.nodes.get(id)!.type]} ${graph.nodes.get(id)!.name}`);
+    shared.set(group[0].id, `${group.map(node => node.name).join(", ")} 모두와 이어진 것 ${both.length}개${names.length ? `: ${names.join(", ")}` : ""}`);
+  }
 
   let frontier = [...reached.keys()];
   for (let hop = 1; hop <= 2; hop++) {
@@ -248,8 +264,11 @@ export function retrieve(graph: LabGraph, question: string, vectors?: { query: A
   }
   steps.sort((a, b) => a.hop - b.hop);
   const nodes = [...entities.map(id => graph.nodes.get(id)!), ...texts];
-  return { starts, steps, sources: nodes.map((node, index) => ({ n: index + 1, id: node.id, type: node.type, name: node.name, text: sourceText(graph, node), href: node.href })) };
+  return { starts, steps, sources: nodes.map((node, index) => ({ n: index + 1, id: node.id, type: node.type, name: node.name, text: [shared.get(node.id), sourceText(graph, node)].filter(Boolean).join(" / "), href: node.href })) };
 }
+
+/** The names GPT may pick starting points from. Releases and passages are left to the vectors. */
+export const pickable = (graph: LabGraph) => [...graph.nodes.values()].filter(node => node.type !== "passage" && node.type !== "release").slice(0, 300);
 
 /** What a node says, together with its relations written as words. A list is complete or says how many are missing. */
 export function sourceText(graph: LabGraph, node: GraphNode) {
