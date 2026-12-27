@@ -1,6 +1,6 @@
 import { CatalogLink as Link } from "@/components/CatalogLink";
 import { SilverArt } from "@/components/SilverArt";
-import { ContentSections } from "@/components/ContentSections";
+import { ContentBody } from "@/components/ContentBody";
 import { NoteList } from "@/components/NoteList";
 import { ProjectLinks } from "@/components/ProjectLinks";
 import { PrivateCodeBadge } from "@/components/PrivateCodeBadge";
@@ -18,12 +18,14 @@ import type { KisDesk } from "@/lib/kis-desk";
 import KisChatEvidence from "./KisChatEvidence";
 import styles from "@/app/projects/projects.module.css";
 import type { PublicProject, PublicNote } from "@/lib/content";
+import type { PublicService } from "@/lib/service-status";
+import { ProjectServices } from "@/components/ProjectServices";
 
 export function ProjectView({ project, projects, notes: catalogNotes, trading = null, tradingStale = false,
-  tradingPublication = null, tradingPublicationEnabled = false, kisDesk = null, kisDeskPreview = false }: {
+  tradingPublication = null, tradingPublicationEnabled = false, kisDesk = null, kisDeskPreview = false, bodyHtml, services = [] }: {
   project: PublicProject; projects: PublicProject[]; notes: PublicNote[]; trading?: TradingSnapshot | null; tradingStale?: boolean;
   tradingPublication?: TradingPublication | null; tradingPublicationEnabled?: boolean;
-  kisDesk?: KisDesk | null; kisDeskPreview?: boolean;
+  kisDesk?: KisDesk | null; kisDeskPreview?: boolean; bodyHtml?: string; services?: PublicService[];
 }) {
   const notes = catalogNotes.filter((note) => note.projectId === project.id);
   const sourceUrl = getPortfolioSourceUrl(project.sourceUrl);
@@ -48,7 +50,7 @@ export function ProjectView({ project, projects, notes: catalogNotes, trading = 
       <div>
         <div className={`bodycopy ${styles.content}`}>
           {project.role && <section><h2>맡은 역할</h2><p>{project.role}</p></section>}
-          <ContentSections sections={project.sections} />
+          <ContentBody html={bodyHtml} sections={project.sections} />
         </div>
         {Boolean(project.galleryPhotos?.length) && <section className={styles.related} aria-labelledby="project-gallery">
           <h2 id="project-gallery">프로젝트 사진</h2>
@@ -63,8 +65,9 @@ export function ProjectView({ project, projects, notes: catalogNotes, trading = 
       <aside className={styles.projectInfo} aria-label="프로젝트 정보">
         <div className={styles.visual}>{project.coverPhoto ? <ProjectPhoto photo={project.coverPhoto} /> : <SilverArt variant={project.art} />}</div>
         <ProjectHosting project={project} />
+        <ProjectServices services={services} />
         <dl><div><dt>상태</dt><dd>{project.outcome ?? (project.progress === "complete" ? "완료" : "진행 중")}</dd></div><div><dt>유형</dt><dd>{projectKindLabels[project.kind ?? "personal"]}</dd></div>{project.organization && <div><dt>진행 조직</dt><dd>{project.organization}</dd></div>}{project.engagement && <div><dt>계약 형태</dt><dd>{project.engagement}</dd></div>}{project.period && <div><dt>참여 기간</dt><dd>{project.period}</dd></div>}<div><dt>기록 기준</dt><dd><time dateTime={project.updatedAt}>{formatDate(project.updatedAt)}</time></dd></div></dl>
-        <h2>사용 기술</h2><div className="tags">{project.tags.map((tag) => <span className="tag" key={tag}>{tag}</span>)}</div>
+        <h2>사용 기술</h2><div className="tags">{project.tags.map((tag) => <Link className="tag" key={tag} href={`/projects?tag=${encodeURIComponent(tag)}`}>{tag}</Link>)}</div>
         {project.clientOwnedCode ? <p className="project-code-notice">클라이언트 소유 프로젝트로 소스 코드는 공개하지 않습니다.</p> : project.sourceVisibility === "private" && project.links?.some(link => link.kind === "githubOrganization") ? <p className="project-code-notice">소스 코드는 비공개이며 GitHub 링크는 팀 페이지로 연결됩니다.</p> : null}
         <ProjectLinks links={project.links} title={project.title} />
         <Link href="#related-notes">관련 글 {notes.length}편 보기</Link>

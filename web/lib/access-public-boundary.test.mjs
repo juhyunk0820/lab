@@ -15,3 +15,11 @@ test("public proxy exposes bounded owner reads and two explicit form writes", as
   assert.ok(config.includes('Cache-Control "private, no-store, max-age=0" always;') && config.includes("proxy_cache off;"));
   assert.ok(config.includes("client_max_body_size 4k;") && config.includes("large_client_header_buffers 2 4k;") && config.includes("limit_req_status 429;"));
 });
+
+test("only the gateway decides what counts as a visit, and it forwards no browser detail", async () => {
+  const config = await readFile(new URL("../../ops/public-preview.conf", import.meta.url), "utf8");
+  assert.equal(config.match(/proxy_set_header X-Lab-Visit \$visit;/g)?.length, 1);
+  assert.ok(config.includes('$visit { default ""; "GET::::1" 1; }'));
+  assert.ok(!/proxy_set_header\s+(?:User-Agent|Referer|Sec-Purpose|Purpose)\b/i.test(config));
+  assert.ok(config.includes("access_log off;"));
+});

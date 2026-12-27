@@ -52,7 +52,7 @@ export function FeaturedProjects({ projects }: { projects: FeaturedProject[] }) 
   }, [current, close]);
 
   return <>
-    <div className={styles.featuredGrid}>{projects.map(project => <article className={styles.featured} key={project.slug}>
+    <div className={styles.featuredGrid}>{projects.map(project => <article className={styles.featured} key={project.slug} data-project={project.slug}>
       <button type="button" className={styles.featuredOpen} aria-haspopup="dialog" onClick={event => { opener.current = event.currentTarget; setOpen(project.slug); }}>
         <Tile tile={project.tile} />
         <span className={styles.featuredTitle}>{project.title}</span>

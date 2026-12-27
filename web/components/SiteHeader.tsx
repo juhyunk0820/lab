@@ -32,7 +32,7 @@ export function SiteHeader({ isOwner = false, owner = null, catalogEditor = fals
           </details>
           {accountOwner && <details id="studio-management" className="studio-activity-group" aria-labelledby="studio-management-title">
             <summary id="studio-management-title" className="studio-activity-label">{STUDIO_MANAGEMENT_LABEL}<span className="studio-activity-chevron" dangerouslySetInnerHTML={{ __html: STUDIO_ACTIVITY_ICON }} /></summary>
-            <div className="studio-activity-children">{STUDIO_MANAGEMENT_NAV.map(item => <a key={item.key} href={item.href} aria-current={active === item.key ? "page" : undefined}>{item.label}</a>)}{catalogEditor && <a href="/admin/catalog">프로젝트 카탈로그</a>}</div>
+            <div className="studio-activity-children">{STUDIO_MANAGEMENT_NAV.map(item => <a key={item.key} href={item.href} aria-current={active === item.key ? "page" : undefined}>{item.label}</a>)}{catalogEditor && <a href="/admin/catalog">콘텐츠 편집</a>}</div>
           </details>}
         </nav>
         <div className="studio-menu-account">

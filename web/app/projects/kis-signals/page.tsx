@@ -1,15 +1,15 @@
-import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { CatalogLink as Link } from "@/components/CatalogLink";
 import { SignalBoard } from "@/components/trading/SignalBoard";
 import { Scorecard, Strategies } from "@/components/trading/Strategies";
 import styles from "@/components/trading/Trading.module.css";
 import { readKisShowcase } from "@/lib/kis-desk-node";
-import { KIS_SHOWCASE_EXAMPLE } from "@/lib/kis-showcase-example";
+import { shareMeta, toMetadata } from "@/lib/page-meta";
+import { countView } from "@/lib/page-views";
 
-export const metadata: Metadata = {
-  title: "시그널·전략",
-  description: "KIS AI 트레이딩이 매일 찾는 시장 신호, 신호 성적표, 매주 검증해 고르는 추천 전략을 보여 줍니다.",
-};
+export const generateMetadata = () => toMetadata(shareMeta("/projects/kis-signals", {
+  title: "시그널·전략", summary: "KIS AI 트레이딩이 매일 찾는 시장 신호, 신호 성적표, 매주 검증해 고르는 추천 전략을 보여 줍니다.",
+}));
 export const dynamic = "force-dynamic";
 
 // What the trading program does, grouped by what it is for. Facts come from the kis-ai-trading code (2026-12-08 analysis).
@@ -37,8 +37,10 @@ const FEATURES = [
 ] as const;
 
 export default async function TradingPage() {
-  const live = await readKisShowcase();
-  const data = live ?? KIS_SHOWCASE_EXAMPLE;
+  countView("/projects/kis-signals", (await headers()).get("x-lab-visit"));
+  const read = await readKisShowcase();
+  const data = read?.showcase ?? { signals: [], scorecards: [], recommended: [] };
+  const received = read && new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(read.receivedAt));
   return <div className={styles.page}>
     <header className={styles.intro}>
       <nav className="crumb" aria-label="현재 위치"><Link href="/">홈</Link> / 시그널·전략</nav>
@@ -48,9 +50,10 @@ export default async function TradingPage() {
         <Link className="primary" href="/projects/kis-ai-trading">프로젝트 소개 보기</Link>
         <a className={styles.secondary} href="https://github.com/juhyunk0820/kis-ai-trading" target="_blank" rel="noopener noreferrer">GitHub 저장소<span className="sr-only"> (새 탭)</span></a>
       </div>
-      {live
+      {read?.live
         ? <p className={styles.liveNote}><span className={styles.liveDot} aria-hidden="true" />집 서버의 KIS AI 트레이딩에서 5분마다 받아 온 값입니다.</p>
-        : <p className={styles.exampleNote} role="note">지금은 트레이딩 서버에 연결되지 않아 예시 화면을 보여 드립니다. 종목명은 실제지만 가격과 성적은 화면 설명을 위해 지어낸 값입니다.</p>}
+        : read ? <p className={styles.exampleNote} role="note">지금은 트레이딩 서버가 응답하지 않습니다. {received}에 마지막으로 받은 실제 값을 보여 드립니다.</p>
+        : <p className={styles.exampleNote} role="note">지금은 트레이딩 서버에서 값을 받지 못했습니다. 연결되면 실제 신호와 전략이 여기에 표시됩니다.</p>}
     </header>
 
     <section className={styles.section} aria-labelledby="signals-title">

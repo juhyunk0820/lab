@@ -111,7 +111,7 @@ export function parseKisShowcase(value: unknown): KisShowcase | null {
   return { signals, scorecards, recommended };
 }
 
-// Release default: the showcase is public. LAB_KIS_SHOWCASE=off hides it (and the page falls back to the example).
+// Release default: the showcase is public. LAB_KIS_SHOWCASE=off hides it (and the page says that no values were received).
 export function kisShowcaseEnabled(value = process.env.LAB_KIS_SHOWCASE) {
   return value !== "off";
 }

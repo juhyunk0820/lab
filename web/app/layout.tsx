@@ -3,16 +3,14 @@ import { headers } from "next/headers";
 import { StudioLayout } from "@/components/StudioLayout";
 import { getOwnerSession, ownerMenuView } from "@/lib/access";
 import { STUDIO_THEME_INIT, STUDIO_SHELL_CSS } from "@/lib/studio-shell";
+import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/page-meta";
 import { catalogReadEnabled } from "@/lib/catalog-mode";
 import "./pretendard.css";
 import "./silver.css";
 import "./bright-lab.css";
 
-export const metadata: Metadata = {
-  title: { default: "Juhkang Lab", template: "%s · Juhkang Lab" },
-  description: "사용자 중심의 프로덕트를 만들고 배포하는 개발자 강주현의 Lab. 집의 홈 서버에서 직접 운영하는 프로젝트와 서비스를 볼 수 있습니다.",
-  icons: { icon: "/icon.svg" },
-};
+// The address and share card belong to each page, so only what every page has in common is set here.
+export const metadata: Metadata = { title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` }, description: SITE_DESCRIPTION, icons: { icon: "/icon.svg" } };
 
 const themeInit = STUDIO_THEME_INIT;
 

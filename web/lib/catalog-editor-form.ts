@@ -1,6 +1,7 @@
 import { getPortfolioSourceUrl } from "./content";
 import { getProjectLinkUrl, projectLinkLabels, type ProjectLink, type ProjectLinkKind } from "./project-links";
 import type { Draft, Hosting } from "./catalog-editor-db";
+import { markdownToSections, MAX_MARKDOWN } from "./markdown";
 
 export const CATALOG_PATH = "/admin/catalog";
 export const UUID = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
@@ -8,9 +9,22 @@ export const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const hostingOptions: Record<Hosting, string> = {
   unspecified: "미지정", local: "이 Lab에서 운영", external: "외부 운영", none: "호스팅 없음",
 };
+// Leaves room under the 130,000-byte database limit for the import record, which is added after this check.
+export const MAX_CONTENT_BYTES = 128_000;
 export const covers = { host: "홈서버", mobile: "모바일", rings: "링", pet: "반려동물", tiles: "타일", prism: "프리즘" } as const;
 
-function value(form: URLSearchParams, key: string, limit: number) {
+/** Adds the plain-text copy when it fits; the markdown is what the site shows. */
+export function withSections<T extends { sections: { heading: string; paragraphs: string[] }[]; bodyMarkdown?: string }>(draft: T): T {
+  // The database measures its own spelling, with a space after every comma and colon. An indented copy is never shorter than that.
+  const size = (item: T) => Buffer.byteLength(JSON.stringify(item, null, 1));
+  const full = { ...draft, sections: markdownToSections(draft.bodyMarkdown ?? "") };
+  if (size(full) <= MAX_CONTENT_BYTES) return full;
+  const bare = { ...draft, sections: [] };
+  if (size(bare) > MAX_CONTENT_BYTES) throw new Error("invalid");
+  return bare;
+}
+
+export function value(form: URLSearchParams, key: string, limit: number) {
   const raw = (form.get(key) ?? "").replace(/\r\n/g, "\n").trim();
   if (raw.length > limit || /[\u0000-\u0008\u000b-\u001f\u007f]/.test(raw)) throw new Error("invalid");
   return raw;
@@ -30,14 +44,7 @@ export function parseDraft(form: URLSearchParams): Draft {
   }
   const tags = [...new Set(value(form, "tags", 480).split(",").map(tag => tag.trim()).filter(Boolean))];
   if (tags.length > 16 || tags.some(tag => tag.length > 48)) throw new Error("invalid");
-  const body = value(form, "body", 10000);
-  const sections = body ? body.split(/\n(?=## )/).map(section => {
-    const [heading, ...lines] = section.split("\n");
-    const paragraphs = lines.join("\n").split(/\n\s*\n/).map(part => part.trim()).filter(Boolean);
-    if (!heading.startsWith("## ") || heading.length < 4 || heading.length > 123 || !paragraphs.length || paragraphs.length > 12) throw new Error("invalid");
-    return { heading: heading.slice(3), paragraphs };
-  }) : [];
-  if (sections.length > 12) throw new Error("invalid");
+  const bodyMarkdown = value(form, "body", MAX_MARKDOWN);
   const sourceVisibility = value(form, "sourceVisibility", 12);
   if (!["", "private", "public"].includes(sourceVisibility)) throw new Error("invalid");
   const clientOwnedCode = form.get("clientOwnedCode") === "1";
@@ -52,15 +59,14 @@ export function parseDraft(form: URLSearchParams): Draft {
   const source = value(form, "sourceUrl", 512);
   const sourceUrl = getPortfolioSourceUrl(source);
   if (source && !sourceUrl) throw new Error("invalid");
-  const draft: Draft = { title, summary, kind, progress, art, updatedAt, tags, sections, links, clientOwnedCode };
+  const draft: Draft = { title, summary, kind, progress, art, updatedAt, tags, sections: [], bodyMarkdown, links, clientOwnedCode };
   for (const key of ["cardSummary", "role", "organization", "engagement", "period", "outcome"] as const) {
     const text = value(form, key, key === "role" ? 1000 : 200);
     if (text) draft[key] = text;
   }
   if (sourceVisibility) draft.sourceVisibility = sourceVisibility as Draft["sourceVisibility"];
   if (sourceUrl) draft.sourceUrl = sourceUrl;
-  if (Buffer.byteLength(JSON.stringify(draft)) > 15500) throw new Error("invalid");
-  return draft;
+  return withSections(draft);
 }
 
 export function parseHosting(form: URLSearchParams) {

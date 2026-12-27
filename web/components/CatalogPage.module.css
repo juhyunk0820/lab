@@ -7,6 +7,11 @@
 .tabs a:is(:hover,:focus-visible) { background: var(--interactive-surface); border-color: var(--interactive-edge); border-color: var(--brand-ink); color: var(--brand-ink); box-shadow: none; text-decoration: none; }
 @media (prefers-reduced-motion: reduce) { .tabs a { transition: none; } }
 .tabs span,.heading span,.empty { color: var(--muted); }
+.filter { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.filter button { display: inline-flex; gap: 6px; align-items: center; min-height: 34px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 999px; background: var(--panel); color: var(--body); font: 500 14px/1.4 var(--font); cursor: pointer; }
+.filter button:is(:hover,:focus-visible) { border-color: var(--brand-ink); color: var(--brand-ink); }
+.filter button[aria-pressed="true"] { border-color: var(--brand-ink); background: var(--interactive-surface); color: var(--brand-ink); font-weight: 700; }
+.filter span { color: var(--muted); font-variant-numeric: tabular-nums; }
 .group { margin-top: clamp(48px,6vw,72px); scroll-margin-top: 96px; }
 .heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
 .heading span { font-size: 14px; font-variant-numeric: tabular-nums; }

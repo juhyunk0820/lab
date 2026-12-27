@@ -3,6 +3,8 @@ import { getNotes, getProjects, type ContentCatalog, type PublicProject } from "
 import { getPublicPool } from "./public-db-node";
 import { catalogReadEnabled } from "./catalog-mode";
 import { catalogPhotosEnabled, type ProjectPhoto } from "./catalog-media";
+import { readPublicServices } from "./public-services";
+import type { PublicService } from "./service-status";
 
 const hosting = new Set(["local", "external", "none"]);
 const statuses = new Set(["healthy", "stopped", "partial", "stale", "unknown"]);
@@ -54,8 +56,12 @@ async function readCatalog() {
     } catch {
       await client.query("ROLLBACK TO SAVEPOINT catalog_badge_read");
     }
+    let services: PublicService[] = [];
+    await client.query("SAVEPOINT catalog_services");
+    try { services = await readPublicServices(client); }
+    catch { await client.query("ROLLBACK TO SAVEPOINT catalog_services"); }
     await client.query("COMMIT");
-    return { projects, notes: getNotes(data) };
+    return { projects, notes: getNotes(data), services };
   } catch {
     discard = true;
     throw new Error("Catalog unavailable");
@@ -66,10 +72,10 @@ async function readCatalog() {
 
 /** Metadata, page content and related records read the same request snapshot. */
 export const getPublicCatalog = cache(async () => {
-  if (!catalogReadEnabled()) return { projects: getProjects(), notes: getNotes(), available: true };
+  if (!catalogReadEnabled()) return { projects: getProjects(), notes: getNotes(), services: [], available: true };
   try {
     return { ...await readCatalog(), available: true };
   } catch {
-    return { projects: [], notes: [], available: false };
+    return { projects: [], notes: [], services: [], available: false };
   }
 });

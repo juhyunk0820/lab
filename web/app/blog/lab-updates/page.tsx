@@ -1,11 +1,14 @@
-import type { Metadata } from 'next';
+import { headers } from 'next/headers';
+import { shareMeta, toMetadata } from '@/lib/page-meta';
+import { countView } from '@/lib/page-views';
 import { publishedReleases, sourceReleases, releaseChangeNames, releaseDate } from '@/lib/release-notes';
 import styles from './updates.module.css';
 
-export const metadata: Metadata = { title: 'Lab 업데이트', description: 'Juhkang Lab의 변경 내용과 실제 운영 반영 기록.' };
+export const generateMetadata = () => toMetadata(shareMeta('/blog/lab-updates', { title: 'Lab 업데이트', summary: 'Juhkang Lab의 변경 내용과 실제 운영 반영 기록.' }));
 export const dynamic = 'force-dynamic';
 
 export default async function LabUpdatesPage() {
+  countView('/blog/lab-updates', (await headers()).get('x-lab-visit'));
   const published = await publishedReleases();
   const sources = sourceReleases();
   return <article className={styles.page}>

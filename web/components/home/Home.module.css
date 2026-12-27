@@ -90,6 +90,7 @@
 .state[data-state="healthy"]::before { background: var(--ok); }
 .state[data-state="partial"]::before,.state[data-state="stale"]::before { background: var(--warn); }
 .state[data-state="stopped"]::before { background: var(--err); }
+.open { color: var(--brand-ink); font-weight: 600; white-space: nowrap; }
 .bandFoot { margin-top: 20px; font-size: 15px; }
 .bandFoot a { color: var(--brand-ink); font-weight: 600; }
 

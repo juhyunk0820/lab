@@ -49,6 +49,8 @@ Invoke-SourceCompose @('cp',"db:$containerDump",$dumpPath)
 $containerHashLine = @(Invoke-SourceCompose @('exec','-T','--user','postgres','db','sha256sum',$containerDump))
 $dumpHash = (Get-FileHash -LiteralPath $dumpPath -Algorithm SHA256).Hash.ToLowerInvariant()
 if (($containerHashLine[0] -split ' ')[0] -cne $dumpHash) { throw 'Dump transport checksum differs; files preserved.' }
+# The verified copy is on the host, so a failed restore below leaves no dump inside the source container.
+Invoke-SourceCompose @('exec','-T','--user','postgres','db','rm','--',$containerDump)
 $after = @(Invoke-SourceCompose @('exec','-T','--user','postgres','db','psql','-X','-At','--no-password','-U','postgres','-d','lab','-f','/opt/lab-db/tests/fingerprint.sql'))
 $sourceStable = ($before -join "`n") -ceq ($after -join "`n")
 $restoreVerified = $false
@@ -57,6 +59,8 @@ if ($VerifyRestore) {
     Invoke-RestoreCompose @('up','-d','--wait','db')
     Invoke-RestoreCompose @('exec','-T','--user','postgres','db','sh','/opt/lab-db/apply.sh','--roles-only')
     Invoke-RestoreCompose @('cp',$dumpPath,'db:/tmp/lab-backup-restore.dump')
+    # The catalog and operations roles come from migrations, so roles-only does not create them.
+    Invoke-RestoreCompose @('exec','-T','--user','postgres','db','sh','/opt/lab-db/restore-roles.sh','/tmp/lab-backup-restore.dump')
     # Restore failures can quote data rows. Keep diagnostics in the protected folder.
     $restoreDiagnostics = @(& docker compose --env-file $restoreEnvPath -p $restoreProject -f $layerPath exec -T --user postgres db pg_restore --no-password -U postgres -d lab --exit-on-error --single-transaction /tmp/lab-backup-restore.dump 2>&1)
     if ($LASTEXITCODE -ne 0) {
@@ -74,7 +78,6 @@ if ($VerifyRestore) {
     if ($LASTEXITCODE -ne 0 -or $volumeOwner -cne $restoreProject) { throw 'Restore volume ownership check failed; preserved.' }
     Invoke-RestoreCompose @('down','--volumes')
 }
-Invoke-SourceCompose @('exec','-T','--user','postgres','db','rm','--',$containerDump)
 $result = [ordered]@{
     verifiedAtUtc = [DateTimeOffset]::UtcNow.ToString('o')
     environment = $Environment
