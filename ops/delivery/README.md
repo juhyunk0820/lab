@@ -70,7 +70,7 @@ CI와 Docker Desktop이 동일 이미지에 대해 서로 다른 종류의 ID를
 
 ## 수동 인프라·스키마 경계
 
-`compose.lab-graph.yaml`은 [Lab에 묻기](../../docs/graphrag.md)의 OpenAI 키 파일을 웹에 읽기 전용으로 연결한다. 처음 연결은 수동 인프라 릴리스이고, 이후 배포기는 그 파일이 운영 루트의 `openai-key`인지 확인한다.
+`compose.lab-graph.yaml`은 [지식 그래프 질문 기능](../../docs/graphrag.md)의 OpenAI 키 파일을 웹에 읽기 전용으로 연결한다. 처음 연결은 수동 인프라 릴리스이고, 이후 배포기는 그 파일이 운영 루트의 `openai-key`인지 확인한다.
 
 오너 화면에 KIS 모의 투자 보고서를 처음 연결할 때 거래 앱의 `ops/Initialize-LabReportReader.ps1`로 Windows 홈 서버에 조회 키를 생성한다. 정상 main 릴리스의 CI artifact를 확인한 뒤 `Promote-Lab.ps1`에 `-EnableKisReportReader`를 지정한다. 이 명시적 전환은 인프라 변경 목록이 `compose.kis-reports.yaml` 한 개이고 스키마 변경이 없을 때만 적용된다. 기존 후보·오너 인증·운영 health 검사, 감시기 갱신과 실패 시 이전 웹 구성으로의 롤백 절차를 사용한다. 이후 일반 웹 배포는 같은 파일이 오너 웹에 읽기 전용으로 연결됐는지 검사한다. 운영 모의계좌와 Lab 사이의 URL은 Docker Desktop의 기존 루프백 포트 `http://host.docker.internal:18776/api/lab/reports`이다.
 

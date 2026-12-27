@@ -1,12 +1,13 @@
+import { headers } from "next/headers";
 import { CatalogLink as Link } from "@/components/CatalogLink";
 import { LabGraphExplorer } from "@/components/graph/LabGraphExplorer";
 import styles from "@/components/graph/LabGraph.module.css";
 import { NODE_TYPES, RELATIONS } from "@/lib/lab-graph";
-import { answersEnabled, currentGraph } from "@/lib/lab-graph-node";
+import { answersEnabled, currentGraph, mayAsk } from "@/lib/lab-graph-node";
 import { shareMeta, toMetadata } from "@/lib/page-meta";
 
 export const generateMetadata = () => toMetadata(shareMeta("/projects/lab-graph", {
-  title: "Lab에 묻기", summary: "프로젝트, 기술, 작업 기록을 이은 지식 그래프에서 근거를 찾아 GPT가 답합니다.",
+  title: "지식 그래프", summary: "Lab의 프로젝트, 기술, 작업 기록이 서로 어떻게 이어져 있는지 보여 주는 지식 그래프입니다.",
 }));
 export const dynamic = "force-dynamic";
 
@@ -18,19 +19,19 @@ const STEPS = [
 ];
 
 export default async function LabGraphPage() {
-  const [current, answers] = await Promise.all([currentGraph(), answersEnabled()]);
+  const [current, answers, canAsk] = await Promise.all([currentGraph(), answersEnabled(), headers().then(sent => mayAsk(sent.get("cookie")))]);
   const types = current ? [...new Set([...current.graph.nodes.values()].map(node => node.type))] : [];
   const used = current ? [...new Set(current.graph.edges.map(edge => edge.type))] : [];
   return <div className={styles.page}>
     <header className={styles.intro}>
-      <nav className="crumb" aria-label="현재 위치"><Link href="/">홈</Link> / Lab에 묻기</nav>
-      <h1>Lab에 물어보세요</h1>
-      <p>이 사이트의 프로젝트, 기술, 작업 기록을 하나의 지식 그래프로 이었습니다. 질문하면 그래프에서 근거를 찾고, 어디를 거쳐 찾았는지도 함께 보여 드립니다.</p>
+      <nav className="crumb" aria-label="현재 위치"><Link href="/">홈</Link> / 지식 그래프</nav>
+      <h1>{canAsk ? "Lab에 물어보세요" : "지식 그래프로 보는 Lab"}</h1>
+      <p>이 사이트의 프로젝트, 기술, 작업 기록을 하나의 지식 그래프로 이었습니다. {canAsk ? "질문하면 그래프에서 근거를 찾고, 어디를 거쳐 찾았는지도 함께 보여 드립니다." : "점을 눌러 무엇이 무엇과 이어져 있는지 둘러보세요."}</p>
     </header>
-    {current ? <LabGraphExplorer map={current.map} answers={answers} />
+    {current ? <LabGraphExplorer map={current.map} answers={answers} canAsk={canAsk} />
       : <p className={styles.empty} role="status">공개 내용을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.</p>}
     <section className={styles.section} aria-labelledby="how-title">
-      <div className={styles.heading}><h2 id="how-title">답을 찾는 순서</h2><p>관련 글을 먼저 찾아 GPT에 읽히는 방식이 RAG이고, 그 근거를 지식 그래프에서 가져오면 GraphRAG입니다.</p></div>
+      <div className={styles.heading}><h2 id="how-title">답을 찾는 순서</h2><p>관련 글을 먼저 찾아 GPT에 읽히는 방식이 RAG이고, 그 근거를 지식 그래프에서 가져오면 GraphRAG입니다.{!canAsk && " 질문 기능은 지금 오너만 쓸 수 있습니다."}</p></div>
       <ol className={styles.steps}>{STEPS.map(step => <li key={step.title}><h3>{step.title}</h3><p>{step.text}</p></li>)}</ol>
     </section>
     {current && <section className={styles.section} aria-labelledby="ontology-title">

@@ -1,5 +1,5 @@
 import { cleanQuestion } from "@/lib/lab-graph";
-import { askLab } from "@/lib/lab-graph-node";
+import { askLab, refuseAsk } from "@/lib/lab-graph-node";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -7,6 +7,8 @@ const MAX_BODY = 2048;
 const reply = (status: number, body: unknown) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
 export async function POST(request: Request) {
+  const refused = await refuseAsk(request);
+  if (refused) return refused;
   // A JSON body cannot be sent from another site without a CORS check, which this route never grants.
   if (!/^application\/json(?:;|$)/i.test(request.headers.get("content-type") ?? "")) return reply(415, { message: "질문을 다시 보내 주세요." });
   if (Number(request.headers.get("content-length") ?? MAX_BODY + 1) > MAX_BODY) return reply(413, { message: "질문이 너무 깁니다." });

@@ -42,15 +42,14 @@ const trading = await publicPage("/projects/kis-signals");
 assert(trading.includes("오늘의 시그널") && trading.includes("신호 성적표") && trading.includes("추천 전략"), "trading showcase sections exist");
 const graph = await publicPage("/projects/lab-graph");
 assert(graph.includes("Lab의 지식 그래프") && graph.includes("이 그래프의 온톨로지"), "knowledge graph sections exist");
-// CI has no API key, so this checks the graph search that visitors get without GPT.
-const ask = body => fetch(new URL("/projects/lab-graph/ask", base), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(30_000) });
-const askReply = await ask({ question: "Docker로 만든 프로젝트는?" });
-assert.equal(askReply.status, 200);
-const found = await askReply.json();
-assert(found.starts.some(item => item.name === "Docker") && found.sources.length > 0, "the graph finds a named technology");
-for (const marker of canaries) assert(!JSON.stringify(found).includes(marker), "unpublished fixture leaked into the graph");
-assert.equal((await ask({ question: "x" })).status, 400);
-console.log("200 /projects/lab-graph/ask (sources from the graph)");
+assert(!graph.includes("lab-question"), "visitors see no question form");
+// Only the owner may ask: a visitor is refused before anything is searched or sent to OpenAI.
+for (const headers of [{}, { Cookie: `lab_owner_session=${"x".repeat(43)}` }, { "X-Role": "owner", Authorization: "Bearer forged" }]) {
+  const refused = await fetch(new URL("/projects/lab-graph/ask", base), { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify({ question: "Docker로 만든 프로젝트는?" }), signal: AbortSignal.timeout(30_000) });
+  assert([401, 503].includes(refused.status), `anonymous question answered ${refused.status}`);
+  assert.deepEqual(Object.keys(await refused.json()).sort(), ["code", "login", "message"]);
+}
+console.log("401/503 /projects/lab-graph/ask (owner only)");
 const projects = await publicPage("/projects");
 const blog = await publicPage("/blog");
 assert(blog.includes('id="development"') && blog.includes('id="stories"'), "story category anchors exist");

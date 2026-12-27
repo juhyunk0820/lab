@@ -13,7 +13,7 @@ function Badge({ type }: { type: NodeType }) {
   return <span className={styles.badge} data-type={type}>{NODE_TYPES[type]}</span>;
 }
 
-export function LabGraphExplorer({ map, answers }: { map: GraphMap; answers: boolean }) {
+export function LabGraphExplorer({ map, answers, canAsk }: { map: GraphMap; answers: boolean; canAsk: boolean }) {
   const [question, setQuestion] = useState("");
   const [asked, setAsked] = useState("");
   const [pending, setPending] = useState(false);
@@ -69,7 +69,7 @@ export function LabGraphExplorer({ map, answers }: { map: GraphMap; answers: boo
   const choose = (id: string) => setPicked(old => old === id ? null : id);
 
   return <>
-    <section className={styles.askCard} aria-label="질문하기">
+    {canAsk && <section className={styles.askCard} aria-label="질문하기">
       <form onSubmit={submit} className={styles.form}>
         <label htmlFor="lab-question">궁금한 것을 적어 주세요</label>
         <div className={styles.inputRow}>
@@ -92,7 +92,7 @@ export function LabGraphExplorer({ map, answers }: { map: GraphMap; answers: boo
           {!result.sources.length && !result.notice && <p>Lab의 공개 내용에서 관련된 것을 찾지 못했습니다.</p>}
         </div>}
       </div>
-    </section>
+    </section>}
 
     <section className={styles.section} aria-labelledby="map-title">
       <div className={styles.heading}><h2 id="map-title">Lab의 지식 그래프</h2>

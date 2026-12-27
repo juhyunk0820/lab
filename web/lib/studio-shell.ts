@@ -5,13 +5,13 @@ export const STUDIO_NAME = "Juhkang Lab";
 export const CONTACT_EMAIL = "kjh002899@gmail.com";
 // Under /projects because the public gateway (ops/public-preview.conf) only forwards /, /projects/<slug> and /blog/<slug>.
 export const STUDIO_TRADING_PATH = "/projects/kis-signals";
-/** The knowledge graph and its question form. Under /projects for the same gateway reason. */
+/** The knowledge graph, with a question form for the owner. Under /projects for the same gateway reason. */
 export const STUDIO_GRAPH_PATH = "/projects/lab-graph";
 export const STUDIO_PRIMARY_NAV = [
   { key: "studio", href: "/", label: "홈" },
   { key: "projects", href: "/projects", label: "프로젝트" },
   { key: "trading", href: STUDIO_TRADING_PATH, label: "시그널·전략" },
-  { key: "graph", href: STUDIO_GRAPH_PATH, label: "Lab에 묻기" },
+  { key: "graph", href: STUDIO_GRAPH_PATH, label: "지식 그래프" },
 ] as const;
 export const STUDIO_ACTIVITY_LABEL = "최근 활동";
 export const STUDIO_ACTIVITY_NAV = [

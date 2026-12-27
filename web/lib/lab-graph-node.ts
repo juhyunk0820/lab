@@ -4,10 +4,21 @@ import { readFile } from "node:fs/promises";
 import facts from "@/content/graph-facts.json";
 import { buildGraph, nodeText, pickable, retrieve, type AskResult, type GraphFact, type LabGraph } from "./lab-graph";
 import { layoutGraph, type GraphMap } from "./lab-graph-layout";
+import { getOwnerSession, requireOwner } from "./access";
 import { answer, embed, pickStarts } from "./lab-graph-openai";
 import { AskBudget } from "./lab-graph-budget";
 import { getPublicCatalog } from "./public-catalog";
 import { sourceReleases } from "./release-notes";
+
+/** Who may ask. Everyone sees the graph; a question costs money. Change this one word to "everyone" to open it. */
+const ASK_AUDIENCE: "owner" | "everyone" = "owner";
+export const mayAsk = async (cookie: string | null) => (ASK_AUDIENCE as string) === "everyone" || await getOwnerSession(cookie) !== null;
+/** The refusal, or null when this request may ask. Checked on the server before anything is read or sent to OpenAI. */
+export async function refuseAsk(request: Request): Promise<Response | null> {
+  if ((ASK_AUDIENCE as string) === "everyone") return null;
+  const owner = await requireOwner(request);
+  return owner instanceof Response ? owner : null;
+}
 
 /** The gateway gives up after 20 seconds, so a whole question has to finish before that. */
 const DEADLINE_MS = 18_000;
