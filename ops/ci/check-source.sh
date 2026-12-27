@@ -47,5 +47,7 @@ node --test \
   "$context/lib/service-alert.test.mjs" \
   "$context/lib/editor-watch.test.mjs" \
   "$context/lib/lab-graph.test.mjs" \
+  "$context/lib/lab-usage.test.mjs" \
+  "$context/lib/owner-home.test.mjs" \
   ops/trading/refresh-performance.test.mjs
 printf '%s\n' 'PASS: application source checks; container checks are a separate planned job.'

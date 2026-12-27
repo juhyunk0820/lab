@@ -321,7 +321,8 @@ test("owner disclosure starts closed, marks only the current management child, a
   assert.equal(state.management.open, false);
   assert.equal(state.activity.open, false);
   assert.equal(state.links[6].attrs["aria-current"], undefined);
-  assert.equal(state.links[7].attrs["aria-current"], "page");
+  assert.equal(state.links[7].attrs["aria-current"], undefined);
+  assert.equal(state.links[8].attrs["aria-current"], "page");
   for (const target of [state.managementSummary, state.logoutButton]) {
     state.menu.dispatch("click");
     target.focus();

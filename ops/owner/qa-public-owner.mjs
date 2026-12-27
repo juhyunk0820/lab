@@ -86,6 +86,8 @@ try {
     "web/lib/access-kis-reports.ts",
     "web/lib/access-projects.ts", "web/lib/ops-project-contract.ts", "web/lib/ops-project-db.ts", "web/lib/ops-project-view.ts",
     "web/lib/owner-console-data.ts", "web/lib/owner-console-core.ts", "web/lib/owner-console-view.ts", "web/lib/owner-console-ui.ts",
+    // The owner home and the usage page. Their data module (the graph, the catalog) is left out on purpose: the pages must still open and say so.
+    "web/lib/owner-home-view.ts", "web/lib/owner-home-ui.ts", "web/lib/owner-usage-view.ts", "web/lib/lab-usage.ts",
     "web/lib/studio-shell.ts", "web/lib/public-db.ts", "web/lib/public-db-node.ts", "web/lib/catalog-mode.ts", "web/lib/trading-dashboard.ts",
     "web/app/login/route.ts", "web/app/login/submit/route.ts", "web/app/logout/route.ts", "web/app/admin/route.ts", "web/app/admin/[...path]/route.ts",
   ];
@@ -153,7 +155,7 @@ try {
   const token = await csrf();
   const signedIn = await submit(token);
   const rawCookie = signedIn.headers.get("Set-Cookie");
-  check(signedIn.status === 303 && signedIn.headers.get("Location") === "/", "actual auth route returns home after login through proxy");
+  check(signedIn.status === 303 && signedIn.headers.get("Location") === "/admin", "actual auth route opens the owner home after login through proxy");
   check(rawCookie?.includes("HttpOnly") && rawCookie.includes("SameSite=Strict") && rawCookie.includes("Secure") && !rawCookie.includes("Domain="), "HTTPS login preserves host-only secure session cookie");
   const cookie = rawCookie.split(";")[0];
   check((await submit(token)).status === 403, "one-time login CSRF remains single-use through proxy");
@@ -165,6 +167,8 @@ try {
   check(!ownerHome.headers.has("Set-Cookie") && ownerHome.headers.get("Cache-Control")?.includes("no-store") && ownerHome.headers.get("Vary")?.includes("Cookie"), "public pages cannot set cookies or enter shared caches");
   const asset = await request("/icon.svg", { headers: { Cookie: cookie } });
   check(!JSON.parse(asset.headers.get("X-QA-Received")).headers.cookie, "static assets receive no owner cookie");
+  const fontCss = await request("/fonts/pretendard/pretendard.css", { headers: { Cookie: cookie } });
+  check(fontCss.status === 200 && !JSON.parse(fontCss.headers.get("X-QA-Received")).headers.cookie && (await raw("/fonts/pretendard/other.css")) === 404 && (await raw("/fonts/pretendard.css")) === 404, "only the one font stylesheet the owner pages name passes, without a cookie");
   const otherHostHome = await request("/", { headers: { Host: "other.trycloudflare.com", Cookie: cookie } });
   check(!(await otherHostHome.text()).includes('data-owner-home="true"'), "another Host cannot forward an owner cookie");
   const duplicate = await request("/", { headers: { Cookie: `${cookie}; unrelated=1; ${cookie}` } });
@@ -177,7 +181,15 @@ try {
   check((await anonFlight.text()) === '{"isOwner":false}' && (await ownerFlight.text()) === '{"isOwner":true}', "read-only Flight negotiation preserves source cookie separation");
   const adminResponse = await request("/admin", { headers: { Cookie: cookie } });
   const adminHtml = await adminResponse.text();
-  check(adminResponse.status === 200 && adminHtml.includes("관리 개요") && adminHtml.includes('action="/logout"'), "real owner dashboard route is reachable");
+  check(adminResponse.status === 200 && adminHtml.includes('<h1 id="owner-home-title">오너 홈</h1>') && adminHtml.includes('action="/logout"'), "real owner home route is reachable");
+  check(adminHtml.includes('<span class="oh-chip">공개 주소로 접속</span>') && !adminHtml.includes('href="/admin/kis-reports"') && !adminHtml.includes("13181") && adminHtml.includes('<a class="oh-card" href="/admin/ai">'), "through the gateway the home and the menu link only what the gateway serves");
+  check(adminHtml.includes("웹 생존 상태") && adminHtml.includes("요약을 지금 불러오지 못했습니다"), "the home keeps the server status when its summaries cannot be read");
+  check((await request("/admin/ai")).status === 401, "the usage page needs an owner session through the gateway");
+  const usageResponse = await request("/admin/ai?period=week", { headers: { Cookie: cookie } });
+  const usageHtml = await usageResponse.text();
+  // This fixture stages no usage data module, so the page answers 503 with its own notice; the gateway must pass either answer on.
+  check([200, 503].includes(usageResponse.status) && usageHtml.includes('<h1 id="usage-title">AI 사용량</h1>') && usageHtml.includes(`class="studio-account-id">${username}</span>`), "the gateway serves the usage page to the owner");
+  check((await raw("/admin/ai/x")) === 404 && (await raw("/admin/aix")) === 404 && (await request("/admin/ai", { method: "POST", headers: { Cookie: cookie, Origin: publicOrigin } })).status === 405, "nothing beside the usage page itself is opened, and only for reading");
   check(adminHtml.includes('id="studio-management"') && adminHtml.includes(`class="studio-account-id">${username}</span>`) && !adminHtml.includes('class="owner-nav"') && !adminHtml.includes('class="studio-owner-link"'), "real proxy preserves the owner-only management group and account identity without duplicate navigation");
   const logsResponse = await request("/admin/logs?level=ERROR&range=1h&q=%EC%9B%B9", { headers: { Cookie: cookie } });
   check((await request("/admin/kis-reports", { headers: { Cookie: cookie } })).status === 404, "the public gateway denies KIS reports even with a valid owner session");

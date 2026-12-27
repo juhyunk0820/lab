@@ -9,7 +9,7 @@ test("public proxy exposes bounded owner reads and two explicit form writes", as
   assert.ok(config.includes("if ($owner_origin = \"\") { return 404; }"));
   assert.ok(!/proxy_set_header\s+(?:Authorization|X-Role|X-User-Id|X-Forwarded-For|X-Forwarded-Host|X-Forwarded-Proto|CF-Connecting-IP)\b/i.test(config));
   assert.ok(config.includes("proxy_set_header Cookie $page_cookie;") && config.includes("proxy_set_header Cookie $trusted_owner_cookie;"));
-  assert.ok(config.includes("location ~ ^/(?:login|admin(?:/logs)?)$") && config.includes("location ~ ^/(?:login/submit|logout)$"));
+  assert.ok(config.includes("location ~ ^/(?:login|admin(?:/(?:logs|ai))?)$") && config.includes("location ~ ^/(?:login/submit|logout)$"));
   assert.ok(config.includes("if ($http_origin != $owner_origin) { return 403; }") && config.includes("if ($http_next_action != \"\") { return 405; }"));
   assert.ok(config.includes("location / { return 404; }") && config.includes("return 405;"));
   assert.ok(config.includes('Cache-Control "private, no-store, max-age=0" always;') && config.includes("proxy_cache off;"));

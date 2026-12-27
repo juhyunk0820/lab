@@ -13,8 +13,8 @@ const SCRYPT = { N: 131072, r: 8, p: 1, maxmem: 192 * 1024 * 1024 };
 type OwnerConfig = { username: string; salt: string; hash: string; origins: string[]; fingerprint: string; passwordMaxCodePoints: number };
 type OwnerSession = { owner: string; fingerprint: string; expiresAt: number; idleUntil: number; csrf: string };
 /** Project only the verified identity and logout token across the UI boundary. */
-export function ownerMenuView(session: OwnerSession | null): StudioOwnerView | null {
-  return session ? { id: session.owner, csrf: session.csrf } : null;
+export function ownerMenuView(session: OwnerSession | null, away = false): StudioOwnerView | null {
+  return session ? { id: session.owner, csrf: session.csrf, ...(away ? { away } : {}) } : null;
 }
 /** Attempts are counted for each configured origin, so guesses from the public address cannot lock the desktop out.
  * The public gateway replaces Origin with its own, so a request through it cannot spend the loopback budget. */
@@ -246,7 +246,7 @@ export async function loginOwner(request: Request): Promise<Response> {
     const now = Date.now();
     store.sessions.set(digest(token), { owner: config.username, fingerprint: config.fingerprint, expiresAt: now + ABSOLUTE_TTL, idleUntil: now + IDLE_TTL, csrf: randomBytes(32).toString("base64url") });
     store.attempts = store.attempts.filter(attempt => attempt.origin !== origin);
-    return redirectResponse("/", sessionCookie(token, origin.startsWith("https:")));
+    return redirectResponse("/admin", sessionCookie(token, origin.startsWith("https:")));
   } catch { return accessError(request, 503, "LOGIN_UNAVAILABLE", "로그인을 일시적으로 사용할 수 없습니다."); }
   finally { store.hashing = false; }
 }
