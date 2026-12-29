@@ -1,5 +1,7 @@
 # 운영 수집기 v1 · Windows 강제 종료 복구
 
+[프로젝트 개요](../README.md) / [문서 목차](README.md) / [06 · 서버 운영과 복구](guide/operations.md)　·　**복구 시험**
+
 2026-11-10, Asia/Seoul. [이벤트 규약 v1](operations-contract-v1.md)의 배치 저장·ACK 순서를 Windows 호스트에서 검증했다. 이 절차의 적용 범위는 격리 개발 큐다.
 
 ## 잠금과 복구 원칙

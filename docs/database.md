@@ -1,5 +1,7 @@
 # PostgreSQL 개발·운영 DB
 
+[프로젝트 개요](../README.md) / [문서 목차](README.md) / [01 · 시스템과 접근 권한](guide/architecture.md)　·　**저장**
+
 운영 웹은 PostgreSQL의 공개 카탈로그 뷰에서 발행된 프로젝트와 글을 읽고, `/health/ready`는 `lab_public`으로 카탈로그 준비를 확인한다. [운영 편집](project-catalog-media.md)은 별도의 DB 편집 역할과 사진 볼륨을 사용한다. DB·사진을 같은 복구 세트로 백업하고 별도 DB에서 복원했다. `001`만 쓰는 일반 개발 환경은 기존 공개 뷰의 DB 연결을 점검하고 화면은 Git JSON을 사용한다. [실제 운영 인수](STATUS.md#프로젝트-카탈로그-운영-전환--2026-11-11)
 
 ## 합치는 명령과 로컬 파일 계약

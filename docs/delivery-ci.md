@@ -1,5 +1,7 @@
 # 공통 CI와 배포 계획 계약
 
+[프로젝트 개요](../README.md) / [문서 목차](README.md) / [05 · 배포와 버전 관리](guide/delivery.md)　·　**CI**
+
 ## CI → 데스크탑 인계
 
 필수 최종 check 이름은 **`Lab CI gate`**다. 이벤트 진입점 [lab-ci.yml](../.github/workflows/lab-ci.yml)에 두어 재사용 워크플로의 작업 이름과 분리한다. 원격 필수 check 등록과 실제 배포는 총괄 담당이며 이 문서 작성만으로 설치 완료를 뜻하지 않는다.

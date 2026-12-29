@@ -1,5 +1,7 @@
 # 운영 규약 v1 보존과 복원 리허설
 
+[프로젝트 개요](../README.md) / [문서 목차](README.md) / [06 · 서버 운영과 복구](guide/operations.md)　·　**복원 시험**
+
 2026-11-10 KST. Windows 데스크탑의 Docker Desktop과 PostgreSQL 18.6에서 합성 데이터로 검증했다. [운영 규약](operations-contract-v1.md) · [앞선 개발 통합 인수](operations-v1-dev-acceptance.md)
 
 ## 실행 방법

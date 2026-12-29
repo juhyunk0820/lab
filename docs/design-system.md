@@ -1,5 +1,7 @@
 # Bright Lab 디자인 시스템
 
+[프로젝트 개요](../README.md) / [문서 목차](README.md) / [03 · 프로젝트와 콘텐츠 발행](guide/content.md)　·　**디자인**
+
 Juhkang Lab의 공개 화면은 모두 이 문서의 토큰과 컴포넌트로 그립니다. 2026-12-08에 이전 디자인 "실버 A"(무채색 카드와 금속 원반 그림)를 캔버스 시안 "밝은 실험실"로 바꾸면서 정리했습니다. 같은 규칙을 Figma 파일에도 변수와 컴포넌트로 옮겨 두었습니다.
 
 ![Bright Lab 디자인 시스템, 라이트와 다크](screenshots/design-system.jpg)

@@ -1,5 +1,7 @@
 # 홈의 공개 GitHub 커밋
 
+[프로젝트 개요](../README.md) / [문서 목차](README.md) / [04 · 외부 데이터 연동](guide/integrations.md)　·　**커밋**
+
 기준일: 2026-11-06 (Asia/Seoul). 홈은 총괄이 `GitHubActivity`를 배치하고, 이 파트는 공개 조회 모듈·섹션·상태 표시·스타일·단위 검사를 제공한다. 실제 배포와 브라우저 인수 결과는 [STATUS](STATUS.md)에서 별도로 기록한다.
 
 ## 표시 범위

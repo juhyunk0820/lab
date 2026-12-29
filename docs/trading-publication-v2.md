@@ -1,5 +1,9 @@
 # KIS 모의 계좌 성과 공개 연결
 
+[프로젝트 개요](../README.md) / [문서 목차](README.md) / [04 · 외부 데이터 연동](guide/integrations.md)　·　**성과 계약**
+
+> 이 문서는 personal-trading의 파일 기반 계약을 설명합니다. kis-ai-trading과 시그널 화면은 [서버 요약 조회와 캐시](guide/integrations.md)를 참조하세요.
+
 Lab은 거래 앱이 발행한 `lab-export/public/current.json` 한 파일을 읽는다. 마운트 원본은 거래 앱 데이터 루트의 **`lab-export/public` 디렉터리**다. Compose에 브로커 프로필, 원장, 자격 증명 또는 `lab-export` 부모 디렉터리를 전달하면 안 된다. 게시 파일은 읽기 전용으로 연결하며 현재 파일만 요청할 수 있다. 편집기 미리보기에는 같은 공개 산출물이 연결된다. 아직 게시하지 않은 준비본은 거래 앱 내부에 남는다.
 
 ## 서버 계약

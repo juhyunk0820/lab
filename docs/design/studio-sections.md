@@ -1,11 +1,15 @@
 # 중앙 프로필과 확장 가능한 홈 섹션
 
+[프로젝트 개요](../../README.md) / [문서 목차](../README.md) / [07 · 검증 결과와 설계 기록](../guide/verification.md)　·　**초기 설계**
+
+> 이 자료는 작성 당시의 기록입니다. [현재 화면과 발행 절차](../guide/content.md) 문서를 먼저 확인하세요.
+
 2026-11-06. 이번 요청은 전체폭 상단 헤더 아래 약 1100px 중앙 본문에 넉넉한 프로필 카드와 여러 섹션을 쌓는 구조다. Silver A의 흰색·중성 다크·금속 링·원본 프로젝트 표지를 유지하고, 홈의 광원·그림자·카드 간격을 별도 CSS Module로 구성한다. 공통 헤더·메뉴·인증·레이아웃·전역 CSS는 별도 담당 범위다.
 
 ## 파일과 경계
 
 - [홈 조립](../../web/app/page.tsx): 발행 프로젝트·기록을 선택하고 프로필 → 프로젝트 → 최근 활동 순서로 렌더링한다. 최근 활동은 하나의 공통 카드 안에 왼쪽 작업 기록, 오른쪽 GitHub 커밋을 둔다. 모바일은 같은 카드 안에서 위아래 순서로 읽힌다.
-- [Profile](../../web/components/home/Profile.tsx): 이름, 역할, 소개, 확인된 기술 목록, 주요 동작과 외부 링크, 장식 그림을 받는 Server Component다.
+- 초기 `Profile` 구성 요소([현재 홈 구현](../../web/app/page.tsx))는 이름, 역할, 소개, 확인된 기술 목록, 주요 동작과 외부 링크, 장식 그림을 받는 Server Component다.
 - [Section](../../web/components/home/Section.tsx): 제목·설명·동작·본문·하단 영역을 합성하는 Server Component다.
 - [홈 스타일](../../web/components/home/Home.module.css): 세 파일에서 직접 가져온다. 이전 전역 `.hero`, `.profile-copy`, `.home-section`을 사용하지 않는다. 프로젝트 카드·기록의 기존 전역 클래스는 홈의 로컬 컨테이너 안에서만 보정한다.
 - [프로젝트 카드](../../web/components/ProjectCards.tsx): 홈과 프로젝트 목록에 같은 정사각형 카드(`aspect-ratio: 1`)를 사용한다. 실버 표지·제목·`project.cardSummary ?? project.summary` 한 문장의 본문 링크는 상세로 이동한다. 그 아래 [ProjectLinks](../../web/components/ProjectLinks.tsx)가 공개 확인된 GitHub·스토어 주소만 아이콘 pill로 표시한다. 외부 링크를 본문 링크 안에 중첩하지 않는다. 본문·버튼·이미지를 포함한 카드 전체가 정사각형이며 모바일에서 버튼은 줄바꿈하고 표지가 남는 높이를 사용한다. 상세에도 같은 링크 컴포넌트를 사용한다. 역할·기술·상태·긴 설명은 상세에서 읽고 한 줄 소개를 말줄임표로 숨기지 않는다. [주소 근거와 추가 방법](../lab-content.md#프로젝트-외부-링크).

@@ -1,5 +1,9 @@
 # 맥북과 Windows에서 작업을 이어가고 홈서버에 접근하기
 
+[프로젝트 개요](../README.md) / [문서 목차](README.md) / [01 · 시스템과 접근 권한](guide/architecture.md)　·　**두 기기**
+
+> 공개 웹은 [Tailscale Funnel](tailscale-funnel.md)로 연결합니다. 웹 주소가 열려도 사설 원격 관리까지 검증된 것은 아닙니다.
+
 초기 작성 기준: 2026-11-05. 이 문서는 코드 공유와 실행·접속의 권장 흐름이다. **2026-11-07 인계:** Windows 11 Pro 데스크탑에서 Docker 웹·DB와 CI/CD를 운영 중이다. 최신 실측은 [STATUS](STATUS.md), 개발 명령은 [DB 안내](database.md)를 따른다. 맥북 실기 실행·외부 사설 관리 접속과 Tailscale/SSH 검증은 후속 과제로 남아 있다.
 
 ## 1. 추천 구성: 개인 저장소 하나로 시작한다
@@ -25,8 +29,8 @@ flowchart LR
   R -->|main 머지·검사 후 자동 배포| P[데스크탑의 Docker 운영 웹]
   M -. Tailscale 사설망 + OpenSSH .-> H[Windows 호스트]
   H -. WSL 실행·진단 .-> P
-  L[데스크탑에서 로컬 관리] -. wsl.exe .-> P
-  V[공개 방문자] --> T[도메인·HTTPS·Tunnel]
+  L[데스크탑에서 로컬 관리] -.->|"wsl.exe"| P
+  V[공개 방문자] --> T[공개 HTTPS · Tailscale Funnel]
   T --> P
 ```
 

@@ -1,5 +1,7 @@
 # 프로젝트 카탈로그와 운영 상태 연결 설계
 
+[프로젝트 개요](../README.md) / [문서 목차](README.md) / [03 · 프로젝트와 콘텐츠 발행](guide/content.md)　·　**설계**
+
 2026-11-10 KST · 설계 기준. 현재 구현 범위와 검증 결과는 [개발 인수](project-catalog-dev-acceptance.md)를 기준으로 한다. Lab은 Windows 데스크탑에서 각 프로젝트를 독립 운영하고, 맥북은 개발·관리 기기로 사용한다. [현재 상태](STATUS.md) · [프로젝트별 배치](platform.md) · [두 기기 작업 경계](04-two-computers.md)
 
 ## 1. 현재 동작과 연결 지점
