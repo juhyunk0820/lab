@@ -1,5 +1,7 @@
 # 프로젝트 카탈로그 개발 인수
 
+[프로젝트 개요](../README.md) / [문서 목차](README.md) / [03 · 프로젝트와 콘텐츠 발행](guide/content.md)　·　**개발 인수**
+
 조회 중 DB 단절의 503, 실제 Docker 정지 수집, 철회 후 복원과 고정 개발 주소를 보완한 결과는 [후속 재검토](project-catalog-reliability-review.md)에 있다. 아래는 첫 인수 당시의 기록이다.
 
 [설계](project-catalog-operations-design.md)의 오너 카탈로그를 Windows 데스크탑의 격리 Docker 개발 스택에 구현했다. 공개 웹과 오너 편집 웹을 별도 컨테이너·포트·세션 쿠키로 띄운다. 편집 웹과 DB의 전용 네트워크에는 공개 게이트웨이가 연결되지 않는다. 운영 적용은 검토 대기다.

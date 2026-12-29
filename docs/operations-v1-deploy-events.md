@@ -1,5 +1,7 @@
 # 운영 수집 v1 개발 배포 결과
 
+[프로젝트 개요](../README.md) / [문서 목차](README.md) / [06 · 서버 운영과 복구](guide/operations.md)　·　**배포 시험**
+
 ## 입력과 출처
 
 개발 환경의 `sourceKind=deploy` 수집원에서 `selector.receiptFile`을 `dev-deploy-results.json`으로 지정한다. `environmentKey=dev`가 필요하며 Docker 프로젝트 `lab-prod`는 거절한다. `context`, `project`, `service`, `instance`는 기존 Docker 셀렉터와 같은 형식이다. 새 파일명으로 기존 `last-success.json`과 구분한다. 기존 형식에서는 현재 컨테이너와 대조한 최신 성공 한 건을 계속 읽는다. [호스트 설정과 활성화](../ops/operations/README.md)

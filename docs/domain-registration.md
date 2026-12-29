@@ -1,5 +1,9 @@
 # juhkang.kr 등록 조사와 Lab 연결 순서
 
+[프로젝트 개요](../README.md) / [문서 목차](README.md) / [07 · 검증 결과와 설계 기록](guide/verification.md)　·　**조사 기록**
+
+> 이 자료는 작성 당시의 기록입니다. [현재 공개 주소와 쓰기 권한](guide/architecture.md) 문서를 먼저 확인하세요.
+
 **2026-11-16** 공개용 고정 HTTPS 주소를 Tailscale Funnel에 연결했다. [Juhkang Lab 열기](https://juhkang-lab.tail85afb5.ts.net/) · [현재 연결과 복구 절차](tailscale-funnel.md)
 
 조사일: **2026-11-06, Asia/Seoul(KST)**. 도메인클럽 검색에서 `juhkang.kr` 1년 13,200원 표시를 확인했다. 고정 주소가 필요할 때의 후보이며 **지금은 결제나 DNS 변경 없이 기존 무료 HTTPS를 사용한다.** 이 주소는 터널 재생성 시 변경된다. [Cloudflare의 임시 주소 안내](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) · [현재 운영 상태](STATUS.md) · [공개 게이트웨이](../ops/public-preview.conf)

@@ -1,5 +1,9 @@
 # Juhkang Lab 공통 셸
 
+[프로젝트 개요](../../README.md) / [문서 목차](../README.md) / [07 · 검증 결과와 설계 기록](../guide/verification.md)　·　**초기 설계**
+
+> 이 자료는 작성 당시의 기록입니다. [현재 화면과 발행 절차](../guide/content.md) 문서를 먼저 확인하세요.
+
 2026-11-06 구현. 홈·목록·상세·404와 별도 HTML 라우트인 로그인·관리·로그 화면에 같은 상단 탐색을 적용한다. 홈 섹션·카드의 디자인 계약은 [studio-sections](studio-sections.md)를 따른다.
 
 ## 구조와 동작

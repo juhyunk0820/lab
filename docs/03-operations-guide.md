@@ -1,5 +1,9 @@
 # 개인 홈랩 운영 입문서 — 공개 배포부터 백업·복구·확장까지
 
+[프로젝트 개요](../README.md) / [문서 목차](README.md) / [07 · 검증 결과와 설계 기록](guide/verification.md)　·　**초기 설계**
+
+> 이 자료는 작성 당시의 기록입니다. [현재 실행과 복구](guide/operations.md) 문서를 먼저 확인하세요.
+
 작성 기준: 2026-11-05, Asia/Seoul · 설계 초안 v0.1
 
 공유본의 최신 진행 상태는 [STATUS.md](STATUS.md)에 있다. 두 컴퓨터의 GitHub 작업 흐름과 초기 Windows 호스트 관리 경로는 [04 안내서](04-two-computers.md)를 함께 읽는다. 아래 미실행 범위는 초기 홈서버 설계·실습 기준이며, GitHub 공유 기반 준비와 구분한다.

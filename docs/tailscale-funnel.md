@@ -1,5 +1,7 @@
 # Tailscale Funnel로 Lab 공개
 
+[프로젝트 개요](../README.md) / [문서 목차](README.md) / [01 · 시스템과 접근 권한](guide/architecture.md)　·　**접속**
+
 [Juhkang Lab 공개 사이트 열기](https://juhkang-lab.tail85afb5.ts.net/) · [공개 프로젝트](https://juhkang-lab.tail85afb5.ts.net/projects)
 
 Funnel은 같은 Windows 기기 이름과 tailnet 이름을 유지하면 공개 HTTPS 호스트명을 계속 사용한다. `--bg`로 등록하면 재부팅 뒤 Tailscale이 다시 연결될 때 설정을 재개한다. PC·인터넷·Docker·Lab이 작동해야 사이트가 응답한다. 주소는 `juhkang-lab.<tailnet>.ts.net` 형식이다. [Funnel 요구사항](https://tailscale.com/docs/features/tailscale-funnel) · [재기동 동작](https://tailscale.com/docs/reference/tailscale-cli/funnel)

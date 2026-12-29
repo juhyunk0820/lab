@@ -1,5 +1,9 @@
 # Personal Trading 공개 성과 대시보드 설계
 
+[프로젝트 개요](../README.md) / [문서 목차](README.md) / [04 · 외부 데이터 연동](guide/integrations.md)　·　**초기 설계**
+
+> 이 자료는 작성 당시의 기록입니다. [현재 데이터 경로](guide/integrations.md) 문서를 먼저 확인하세요.
+
 2026-11-15 (Asia/Seoul) · 검토안 · [전체 대시보드 디자인 5안과 라이트·다크 화면](design/trading-dashboard/index.html)
 
 ## 주기 갱신 구현
